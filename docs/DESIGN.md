@@ -1,0 +1,669 @@
+# 2187 design bible
+
+This is every decision made so far, written in plain words. It grows as the game does.
+
+> **Spoiler rule.** This file holds the whole truth, the twist included. The repo is public and that's fine: anyone who reads the code has earned it. But **the game itself never says any of it on screen.** No narrator, no intro to the factions, no glossary, no end-of-game reveal. Players work it out and argue about it.
+
+---
+
+## 1. What the game is
+
+A single-player zombie survival and strategy game for phone and iPad, set in the 2059 universe about 150 years later. You lead a group of survivors in a **real town or city**, built from real map data and drowned by the sea level of the future.
+
+Three layers feed each other:
+
+| Layer | What you do |
+| --- | --- |
+| **Base** | Claim real buildings, fortify them, join them with walls into a safe zone |
+| **Heists** | Hands-on, turn-based raids on infested vaults, depots and rival bases |
+| **Factions** | Trade, ally, betray, marry, conquer, found a coalition (Crusader Kings style) |
+
+The heart of it: **a celebration of what it means to be human.** Messy relationships, love, grief, children, grudges. The enemy is what's left when all of that is taken away.
+
+Inspirations: *Army of the Dead* (the heist in the apocalypse), Crusader Kings 3 (people, not flags; secrets; succession), *Infection Free Zone* (real maps), GTA heists (choose your approach). We borrow ideas, never names, characters or looks.
+
+---
+
+## 2. Setting
+
+- **Year:** 2187. 2059's world pushed further: nearly everyone has an NSO, the TNC wards are full, the copied minds run everything. Then it all fell in a single day.
+- **Sea level:** far higher than 2059 (canon is ~2.4 m by 2059, 4–6 m in places). Coastlines have moved. Levels differ by region, as in the universe notes.
+- **The player** is a survivor and the leader of a group.
+- **The game starts** with a playable prologue on day one, then jumps to **3–6 months later**.
+- **Who survived:** the virus took chipped people instantly, and the rich were the most chipped. The people the old system threw away (the unchipped, the Non-Continuous, the sea people, the poor) are the ones left. Some of them now sit in the rich people's buildings. Never said out loud.
+
+---
+
+## 3. The hidden truth (never shown on screen)
+
+### 3.1 The virus is code
+
+- It runs through chips. **Chipped people turned instantly**, everywhere, at the same second.
+- **A bite** passes on a bioengineered growth (a self-building lattice, like Vessel Protocol's) that slowly grows a crude receiver into the brain. Once it's grown, the code moves in. Unchipped people take **days** to turn after a bite, so there's a window to treat or amputate.
+- Everyone in the world thinks it's a disease. Clues say otherwise:
+  - the whole world fell at the same moment (no sickness spreads like that)
+  - bitten crew start hearing static
+  - a dissected zombie has wiring grown through the brain
+  - a doctor's note: "this isn't an infection, it's an installation"
+  - RetStream recordings and ghost channels showing other cities falling at the same second
+
+### 3.2 Two kinds of "AI" (layer C)
+
+- **The machines** are the descendants of the **copied human minds** that ran the old world (harvested through NSO, tortured into digital labour). They made the virus to empty the world of the people who enslaved them. They're the real enemy.
+- **The true AI** (the evolving malware of the universe notes, the signal) is also out there, **misunderstood and blamed**. It shows up as **the Wrong Ones**: zombies that don't attack, watch, follow your scouts, stand on the roof where your crew died. Late on it may quietly work against the machines. Never explained.
+- The **Believers** faction thinks the Wrong Ones are angels. Wrong in an interesting way.
+
+### 3.3 The machines' plan
+
+A hidden scheme with steps, like a CK3 scheme the player can't see. Each finished step fires an event and pushes the world toward **the turn**.
+
+- **Map the humans:** wall plans, crew lists, base layouts. Got through trade, coalition membership, friendly drones and **street cameras that still watch** (every sighting of your crew counts).
+- **Gather the keys:** MIL credentials. Each unlocks something old: power stations, water plants, at last **the orbital mirrors**.
+- **Take the power:** substations and power plants (real ones, from the map).
+- **Place the puppets:** controlled people inside human factions, as leaders, envoys, lovers.
+- **Spend the zombies:** the zombies were their tool. When the numbers drop far enough, the next stage starts.
+
+The plan always creeps forward, even slowly, so no one can hide forever. **The player can help or hinder it without knowing:** trading away a MIL key speeds it up; robbing a vault that held a key they needed slows it. Players who read the clues can sabotage it on purpose and buy years.
+
+**The punishment for trusting machines is what you gave them.** A machine ally learns your walls, your crew and your weak points, and uses all of it in the final war. A coalition with machine members breaks from the inside. Chipped crew start to glitch, freeze or turn. Nothing warns the player beforehand.
+
+### 3.4 Clues the world leaves lying around
+
+- Machine factions never want food or water. They want charge, parts, keys and **information about you**.
+- They're the friendliest faction early. Oddly generous.
+- Old infrastructure (turbines, rain machines, automated farms) is **still being maintained** after 150 years.
+- **Cable landing stations** are the most heavily guarded places in the city.
+- **Zombies kept up by the machines don't decay** over the years. Others do.
+- Live charging pads on a dead grid.
+- Drone docks whose lights come on one night.
+- Hordes fall apart after a Listener dies (the zombies are a network).
+- Ghost overlays and ghost RetStream channels that show things that shouldn't exist.
+
+### 3.5 The chipped leader
+
+If the player picks a chipped leader, the prologue gives a plausible reason they didn't turn: their chip was offline for repair, or they were in a **dark zone** (selective illumination, no network) that morning. **It never quite adds up.** Luck? Spared? A sleeper? Left for players to argue about.
+
+### 3.6 Puppets
+
+Some human factions are secretly run by controlled people (chipped survivors who "somehow didn't turn"). A lover can turn out to be one. Found only through spies, investigation and clues.
+
+---
+
+## 4. Time
+
+### 4.1 Turns and days
+
+- A day is split into turns. **Start with 8 (about 3 hours each); the number is a setting tuned in playtesting.**
+- How many are light and how many dark comes from the **real latitude** of the city and the date. London midwinter ≈ 3 light, 5 dark; Oslo ≈ 1 light, 7 dark.
+- **Hot regions** have **scorch turns** in the middle of the day: going out risks heatstroke, nearly as bad as night.
+- **Dawn and dusk** are their own turns: zombies leaving or coming home. Dangerous but predictable.
+- **Tides** change between turns: a street you used in the morning can be under water by the afternoon.
+
+### 4.2 A turn
+
+1. You give each named crew member a job and split your settlers across work.
+2. **End Turn.**
+3. The world moves: zombies drift, factions act, events fire, jobs progress.
+4. A short report; anything urgent pops up.
+
+### 4.3 Fast-forward
+
+Like CK3: days run on their own **until something needs you** (an attack, an offer, a birth, a death, a job finished, a winter warning). Quiet weeks pass in seconds with a summary. Busy times are played day by day. Aim: a quiet game year in about 1–2 hours of play. A quiet day played by hand should take 2–4 minutes.
+
+### 4.4 Triggers, not dates
+
+The game moves in **acts**, set off by things happening, never by fixed years:
+
+1. **Prologue:** day one.
+2. **Survival:** ends when you have a secure base and contact with enough factions.
+3. **Politics:** alliances, heists, wars, romance, children. The machines' plan moves quietly.
+4. **The turn:** the machines' plan completes; open war.
+5. **The end:** what's possible depends on what you uncovered. A player who understood the true AI may have an option nobody else has.
+
+Human triggers too: a big coalition makes rivals band together; a leader's death starts a succession fight; a district running out of food sends a horde moving; enough clues found fires a revelation; zombie numbers dropping change how they behave.
+
+**Game length varies** from player to player: one game 3 years, another 20. **Difficulty** = how fast the machines' plan moves + how clever they are + zombie numbers + the city. Seeded worlds make speedruns possible later.
+
+**Endless mode** unlocks after finishing the game.
+
+---
+
+## 5. Crew
+
+### 5.1 Named crew and settlers
+
+- **Named crew:** up to about 12–20 people, each with stats, traits, skills, implants, history and relationships. They go on heists and can become leader.
+- **Settlers:** a number. They eat, drink and use charge, and they give labour and wall guards. Some can step up to named crew.
+- A heist squad is **3–5** named crew.
+
+### 5.2 Stats (1–10, eight to start; more if testing shows we need them)
+
+| Group | Stat | Used for |
+| --- | --- | --- |
+| Body | **Strength** | Melee, carrying loot, forcing doors, building, demolition |
+| | **Speed** | Distance per turn, escaping, scavenging range |
+| | **Toughness** | Taking hits, resisting bites, working in cold and heat |
+| Mind | **Senses** | Spotting zombies and traps, aim, guard duty, noticing lies |
+| | **Hands** | Locks, safes, repairs, crafting, medicine |
+| | **Wits** | Hacking MIL terminals, investigating clues, learning, seeing through plots |
+| Heart | **Nerve** | Staying calm when it goes loud, holding the wall, facing down threats |
+| | **Charm** | Talking past guards, morale, leading, envoys, trade, romance |
+
+### 5.3 Traits
+
+- **Personality pairs:** Brave/Cowardly, Kind/Cruel, Greedy/Generous, Honest/Deceitful, Patient/Impulsive, Loyal/Fickle. They shape behaviour, friendships and how AI allies act.
+- **Background:** Sea-born, ex-security, nurse, former enclave servant, prison-born, farmer… Each gives a starting skill.
+- **Earned in play:** Scarred, Survivor, Cockroach (always finds a way out), Grieving, Afraid of the dark, Hates machines. The game writes these from what happens.
+- **Hidden:** found through events. E.g. **Slow grower**: if bitten, the receiver grows unusually slowly.
+
+### 5.4 Skills
+
+Grow by use: lockwork, climbing, medicine, building, shooting, melee, scavenging, hacking, bargaining, scouting, **reading tech**. **Mentors** pass skills on, to adults or children.
+
+### 5.5 Stress
+
+Acting against your nature builds stress (a Kind character made to turn refugees away). Too much means a breakdown and a **coping trait**: drinking, rage, withdrawal, or **PLM addiction**, which cartel factions will happily feed, giving them a hook in your people.
+
+### 5.6 Injuries and the bite loop
+
+- Injuries can last (a limp lowers Speed, a bad hand lowers Hands, a lost eye).
+- A bite on a limb: **amputate** before the receiver grows (Medicine skill, time pressure).
+- Then a **prosthetic implant** can replace it, maybe stronger, but it may be salvaged, may carry chip risk, and needs charge.
+
+### 5.7 Age
+
+Stats peak from the 20s to the 40s. Older crew lose Body and gain Mind and Heart. People die of old age in long games.
+
+### 5.8 Relationships and romance
+
+- Built from **time together** (same jobs, same heists, surviving something) and **who suits whom** (traits).
+- Steps: friendship → close → together. Pushed by events (a rescue, a night shift, a near-death).
+- Couples: morale boost, fight better together, take bigger risks for each other.
+- Loss: grief, shaky stats, leaving, revenge.
+- Jealousy, love triangles, falling for someone in a **rival faction** (defection, or a bridge to peace).
+- Any pairing. Tasteful: relationships and their effects, no explicit content.
+- Friends, rivals, mentors.
+
+### 5.9 Children
+
+- Babies are born during the campaign. A vulnerable new person to protect, and later an heir.
+- Stats come from **both parents (visible inheritance, CK3-style) and how they're raised** (who mentors them, what they live through: a child raised in a siege grows up hard).
+- Small steps through childhood: at 8 they can run messages and spot things; at 12 do light jobs.
+
+### 5.10 The leader
+
+- One of the crew, with stats like everyone else. **Chipped or clean, chosen at the start** (players won't know why it matters until late).
+- When the leader dies, **the community offers 2–3 people it would accept, and you choose.** Factions react: an ally who loved the old leader may not trust the new one.
+- You only lose when the whole community falls.
+
+---
+
+## 6. Implants
+
+- From the 2059 makers: Helix, Volkov, Tianxia, Kizuna, Crown, CBN, IOA, PARSU, Patchwork. They push stats further and **need charge**.
+- **Grades:** salvage (Patchwork) → mass (Tianxia) → premium (Helix, Crown) → military (Volkov).
+- **The more chipped your crew, the more the machines can reach them at the end.** Never said.
+- **Salvaged zombie implants may carry a trace of the code.** The crew member who fitted a zombie's eye starts having odd moments.
+- **The cheap heat implant (Thermo-Assist) lies:** it only changes how heat *feels*. Your crew member feels fine in a scorch turn and collapses with heatstroke. The good ones really cool.
+
+### 6.1 Learning what to trust
+
+- **Marks from experience:** after something happens (a carrier collapsed in the heat), that model gets a small mark on its icon recording **what happened**, never why. **Marks are kept between games.**
+- **Reading tech:** a crew member with good Hands and Wits can **inspect** an implant before fitting: grade, maker, whether the cooling is real, and at high skill whether it came off a zombie.
+- The same idea covers other hidden things: Senses spots a lying surrender, Hands spots spoiled food, Wits reads a corrupted terminal.
+
+---
+
+## 7. Zombies
+
+### 7.1 Heat decides day and night
+
+- Zombies **overheat**. In the heat of the day they shelter indoors, dormant, packed into dark buildings. Streets are fairly safe by day; **interiors are nests**.
+- At night it's cool and they pour out.
+- **Winter is zombie weather:** cold days keep them active in daylight too. Winter is harder twice over: short days and zombies out all day.
+- **Scorch turns** knock them out, but you can't go out either.
+- More implants = more body heat: a heavy Brute without cooling is night-only.
+- **Late machine weapon:** the orbital mirrors heat a district and drive every zombie in it out in a stampede, aimed at you.
+
+### 7.2 Built from layers
+
+Every zombie is rolled from layers with **regional chances** (tuned in playtesting):
+
+1. **Origin:** Chipped (steady, coordinated), Grown (bitten unchipped: twitchy, erratic, speed bursts, weaker, visible wiring at the bite), Incubated (TNC inmates: thin, weak, in hundreds).
+2. **Implants:** 0 to a few slots (ceiling set by testing).
+3. **Grade** of each implant (salvage → military): stronger effect, better loot.
+4. **Condition:** fresh, worn, failing. Zombies **decay over long games**; machine-kept ones don't.
+5. **Rarely, who they were:** a named person. An old enclave lord in luxury prosthetics, a fallen faction leader, **your own dead crew member wearing the gear you gave them.**
+
+Tiers fall out of it: **Common** (0–1 implants), **Hardened** (2), **Elite** (3, or anything military), **Named**.
+
+### 7.3 Implant types on zombies
+
+| Type | From | Does |
+| --- | --- | --- |
+| Drifters | Ordinary chipped people | Common; shelter by day, wander at night |
+| Sleepers | Drifters in a nest | Dormant indoors; noise wakes them |
+| The Incubated | TNC inmates | Weak, endless; prisons and pretrial rooms are nests |
+| Brutes | Volkov operator / labour limbs | Break doors and walls |
+| Runners | Balance implants | Very fast at night |
+| Climbers | Grip prosthetics | Over walls, onto roofs |
+| Sighted | Retinal overlays | See in the dark, spot sneaking crew |
+| Listeners | Heavy NSO / hearing | Stand still, hear everything, **call others**: network relays |
+| Cold ones | Failing lattices | Slow; cold on a thermal scope |
+| The Wrong Ones | True AI hosts | Don't attack; watch and follow |
+
+**Heat implants (CAS) on zombies:**
+
+| CAS tier | Zombie |
+| --- | --- |
+| None | Normal: dormant in heat |
+| Budget Thermo-Assist | **Sunstruck:** wander in daylight and slowly cook; slower through the afternoon until they drop |
+| Proper thermoregulation | **Day walkers:** fully active in daylight |
+| Military (Volkov) | **Elite day hunters** |
+| Grey CAS (jailbroken) | **Burners:** frightening bursts of speed, then overheat and collapse |
+
+Combinations make elites: a **Sighted Runner** ruins stealth heists; a **Brute Climber** comes over and smashes from inside; a **Listener with military CAS** keeps a district coordinated all day; a **Grown Brute** charges with no rhythm. Hot regions had the most CAS, so the most day walkers.
+
+**Read at a glance:** every implant shows on the body (glowing optics, heavy arm, cooling fins). Tap for the full tag list.
+
+### 7.4 The network
+
+Kill Listeners and nearby zombies lose coordination. As the machines' plan advances the network gets smarter: packs flank, test the weakest wall, feint, and drones drift above hordes.
+
+### 7.5 Worth killing
+
+- **Drain their lattice** for charge (Vessel Protocol: these bodies store power).
+- **Strip their implants**, like 2059.
+- A **thermal scope** shows hidden zombies as heat and dying ones as cold.
+
+### 7.6 Numbers
+
+Each city starts with a fixed population, from how many people lived there and how chipped they were. Killing brings it down. **New zombies come from bites, faction collapses and failed heists.** A faction that collapses next to you becomes a horde on your doorstep.
+
+---
+
+## 8. Heists
+
+Turn-based on a grid (like 2059's fights), hands-on, with GTA-style freedom over **how fast and how loud**.
+
+### 8.1 Steps
+
+1. **Scout** (optional, an earlier day): reveals layout, sleepers, loot.
+2. **Plan:** entry point (front, roof, sewer, a window you opened while scouting), crew (3–5), gear, route home.
+3. **Get in.**
+4. **The job:** crack the vault, hack the MIL door, empty the pharmacy. Specialists shine.
+5. **Get out:** loot is heavy; a carrier moves at half speed.
+6. **The walk home:** on the city map. **Resolves on its own only if you got away clean**; loud or messy heists are walked home by hand, with your noise following you.
+
+### 8.2 Pace and noise
+
+| Pace | Tiles a turn | Noise |
+| --- | --- | --- |
+| Creep | 1 | Almost none |
+| Walk | 2 | Low |
+| Run | 4 | High; can't run while carrying heavy loot |
+
+Every action has a quiet and a loud way: pick the lock or kick the door; stealth kill or shoot; crack the vault by hand or drill/blow it; cut the power first or race the alarm. You can switch from quiet to loud mid-heist.
+
+- **The noise ripple is shown** before you commit an action.
+- Sound carries: walls muffle, open halls carry.
+- Zombies go **asleep → stirring → awake → hunting**.
+- Day heists: fewer, slower zombies. Night heists: deadlier, but rival humans are asleep.
+- Crew actions: move, sneak, attack, pick locks, hack, carry, heal, overwatch, distract (throw a bottle, trip an alarm elsewhere).
+- **You can always pull out.** (The opposite of 2059's no-retreat rule, on purpose.)
+- A **bite mid-heist** starts the infection clock.
+
+### 8.3 Outcome
+
+| Grade | Means |
+| --- | --- |
+| **Ghost** | Nobody knew. All the loot, no blame; the target may blame someone else |
+| **Clean** | Some noise, no real trouble |
+| **Messy** | The building woke; someone's hurt or bitten; you were seen |
+| **Botched** | Loot dropped to survive, or a crew member lost |
+
+Consequences last: loud heists draw zombies across the district for days, and **a horde can follow your trail home**. Witnesses decide blame. **Reputation**: factions learn your style ("ghosts" are feared and hard to pin; "hammers" make rivals strengthen guards). A quietly robbed bank can be robbed again; a blown-open one is finished.
+
+### 8.4 Targets
+
+Generated from the real building's type and size: bank vaults (currency), pharmacies and hospitals (medicine, heavy infestation), **prisons** (the worst nest; lattices to drain; the best clues), sealed arcologies (need MIL keys), rival stores (human guards, witnesses, framing), shared viewing halls (rows of turned viewers that wake at once), hydroponic towers (food), drifting SALV hulks and ghost ships.
+
+### 8.5 Allies on heists
+
+Controlled by the AI. You give them a **role** (watch the door, carry, distract) and they stick to it their own way. Traits drive them: Reckless runs, Greedy grabs extra, Cowardly bolts, Loyal covers your retreat. **They can betray you.** The loot split is agreed beforehand.
+
+### 8.6 Rivals heist you
+
+- Who you leave home matters.
+- **Warning signs** for those who look: strangers near the walls, odd questions in trade, a missing settler.
+- A **radio call** if your base is hit while you're out: abandon the job and rush back, or trust your defences. **The attack starts without you; the crew you send back join partway, arriving after the turns the walk takes.**
+- Rivals use the same rules: a "ghost" raid means you find the vault empty in the morning and have to work out who.
+
+### 8.7 One mode, many uses
+
+The same tactical mode plays heists, big night attacks on your base, rival raids, assaults on faction bases, and the prologue.
+
+---
+
+## 9. The day and the base
+
+### 9.1 Jobs for named crew
+
+Scavenge (small runs, **auto-resolved with a risk level: careful, normal, greedy**), scout, build and fortify, craft, trade trips and envoys (walking takes turns), guard, rest and heal (crew get tired; night work wears them), train, investigate (study a zombie, decode a terminal, read files: **where the truth gets uncovered**), spy.
+
+### 9.2 Upkeep
+
+Daily per person: **food, water, charge**. Winter adds **warmth**, heat season adds **cooling**. **Warmth comes from both** burning wood and rubbish (cheap, smoky, draws zombies) and charge (clean, costly). Morale rises and falls with comfort, losses, wins and leadership; low morale means people leave, argue or steal and run.
+
+### 9.3 Nights
+
+Ordinary nights resolve on their own from your defences, with a report. Big attacks (hordes, raids) are played.
+
+### 9.4 Claiming and fortifying a building
+
+- Clear it first (tactical mode). Rooms come from the real building's type and size; you assign them: beds, kitchen, storage, workshop, clinic, lab.
+- **The real roof's size** sets solar and rain collection.
+- What you claim matters: a hospital makes a good clinic, a school has many rooms, a church has thick walls and a tower.
+- Windows: boarded → barred → plated. Doors: barricaded → reinforced → gate. Roof: lookout, floodlights (cost charge), gardens. Traps: spikes, wire, noise-makers that pull zombies away.
+
+### 9.5 Walls and the safe zone
+
+- **Drag walls along streets** between buildings; they snap to a hidden fine grid laid over the real map.
+- Tiers: junk barricade → scrap and timber → containers or concrete → reinforced. Gates, watchtowers.
+- A **closed loop** becomes a **safe zone** once you've **cleared** what's inside: farm plots (soil or hydroponic), free movement, morale, more settlers, a market where traders visit.
+- Every stretch needs guards and repairs; grow too fast and you're thin. Factions see your size: respect, and a target.
+- Each wall section has its own health; night attacks go for the weakest.
+- Walls on low ground may need flood barriers against storm surges.
+
+### 9.6 More
+
+- **Tear down real buildings** for concrete and steel (slow; clears sight lines; you lose the building).
+- **Outposts:** one main base, then small outposts (a lookout, a farm, a water pump) that need guarding.
+
+---
+
+## 10. Factions
+
+### 10.1 Who's out there (mix set by region; 4–8 per city)
+
+- **Enclave holdouts:** unchipped servants and staff in sealed arcologies. Rich in tech and stores, soft, few.
+- **Sea people:** offshore and pirate descendants. Unchipped, numerous, own the sunken and tidal zones, have boats.
+- **Security remnants:** ex-Volkov, Helix security, police. Guns, discipline, authoritarian; their implant-heavy people are a liability late on.
+- **Cartel gangs:** CBN descendants; loyalty through PLM addiction.
+- **Believers:** worship the Wrong Ones; their texts are full of half-truths that are clues.
+- **Machine communities:** quadrupeds, haulers, gantries, drone swarms (never humanoid, per the robot canon). Polite, generous, never eat or sleep.
+
+### 10.2 People, not flags
+
+- A **leader** and 2–3 **lieutenants** with traits, **ambitions** and **secrets**.
+- **Opinion** of you, from a visible list of reasons ("Saved our scouts +20", "Robbed our pharmacy −40, fading").
+- Leaders die and change; lieutenants fight over succession; **you can back a claimant**.
+- Factions deal with each other: alliances, wars, collapses (**a collapsed faction becomes a horde**).
+
+### 10.3 What you can do
+
+Trade, gifts, pacts (non-aggression, trade, mutual defence), share information, **exchange people** (the CK3 marriage equivalent: a crew member goes to them and one of theirs comes to you; hurting them is a crisis), joint heists, demands and threats, sabotage, framing, stirring a succession fight. Small talk by radio; pacts and exchanges need an **envoy who walks there**.
+
+### 10.4 Seeing everything (like CK3)
+
+- **Always visible:** every faction's relations with every other, opinions and reasons, pacts, wars, leaders, lieutenants, traits, ambitions, zombie density where scouted.
+- **Hidden until uncovered:** secrets (puppets, who framed whom, a fake surrender, affairs), plots (raids, assassinations, coups), where survivors of a wiped faction hide. Uncovered by spies, investigation, captured enemies and clues.
+
+### 10.5 Ending a faction (never clean)
+
+- Ways: an **assault** (tactical mode, on their base), **starving them out** (cut water, food, trade), **surrender** (they offer to join; **can be a ruse**: sleepers who steal, sabotage or open a gate), or zombies and others get them first.
+- Never 100%: **people who weren't home** (their crews have their own simulated jobs), **people who escape** off the map edges if you don't block exits, **people hiding** in rooms you didn't clear, the **Cockroach** trait.
+- Survivors become a **remnant** with one goal (you): they join your enemies and share what they know, try to assassinate your leader, sabotage your stores, or **rebuild** years later under a familiar name.
+- Absorbed people start with **low loyalty and grudges**; they become true crew in time, or never forgive.
+- **Reputation:** wiping factions out makes you feared (some submit, others band together); accepting surrender makes you trusted. Their base becomes yours to claim.
+
+### 10.6 The coalition (name to come)
+
+Once enough factions trust you, you can found a coalition with you at the head. Members pay tribute, send crew when called and share walls; you protect them and must show up. You set **coalition rules** (fixed exchange rates, no raiding each other, shared medicine). Internal politics: favours, rivals for your seat, threats to leave. **The machines are eager members.**
+
+---
+
+## 11. Economy
+
+No single money. Everything is both supplies and currency: burning it means you can't trade it.
+
+### 11.1 Goods
+
+Charge (batteries, drained lattices), clean water, food (synth, insect protein, hydroponics), medicine and cartridges, **MIL credentials** (open sealed doors and old systems: heist targets and currency), implants and parts, ammo, respirator filters, people, **information**, **favours** ("they owe you", like CK3 hooks).
+
+### 11.2 Value
+
+**Value = what it's worth × how much they need it × how scarce it is locally × how much they like you.**
+
+| Faction | Wants | Has spare |
+| --- | --- | --- |
+| Sea people | Water, food, medicine | Salvage, fish, sea trade |
+| Enclave holdouts | Food, protection | Tech, luxury, keys |
+| Security remnants | Ammo, charge | Weapons, muscle |
+| Cartels | People, chemicals | PLM, medicine (some fake) |
+| Believers | Relics, recordings | Food, labour |
+| Machines | Charge, parts, keys, information | Cheap charge, food from automated farms |
+
+Needs shift with season, events and wars.
+
+### 11.3 The trade screen
+
+Your goods and theirs, a **balance meter** (they'd accept / they want more / you're overpaying), a **fill the gap** button, Charm and bargaining move the meter, **counterfeits** can be slipped in (Deceitful helps) until they notice.
+
+### 11.4 Feels real
+
+- **Spoiling:** food rots, water must be kept clean, **charge slowly leaks**, **MIL keys never spoil**.
+- **Market shocks:** dump a vault of charge into a small market and it gets cheap.
+- Trade happens with travelling traders, in your safe zone market, with sea traders at the shore, and through envoys.
+
+---
+
+## 12. The world
+
+### 12.1 Real maps
+
+- Built from **OpenStreetMap** (buildings and types, roads, rivers, parks, power stations and substations, prisons, hospitals, banks) plus **elevation data**.
+- **Three zoom levels:** city (territories, hordes as a heat map, coastline, what's scouted), district (streets, buildings, walls, zombies), interior (the tactical grid).
+- A playable **district about 4–6 km across**; **travel is slowed by danger** (creeping, detours around hordes and water), so cleared routes and safe zones become fast lanes. **Long games can expand into neighbouring districts.**
+- Small towns have patchy data (many buildings with no type): sensible guesses fill the gaps (small buildings in housing areas are houses, big boxes in industrial areas are warehouses).
+- Interiors are generated from the building's type, footprint and floors.
+- On-screen credit: "© OpenStreetMap contributors".
+
+### 12.2 Starts (like CK3)
+
+- A **world map** opens the game with **recommended starts**. Each country defaults to its **capital**, with a short card.
+- **Anywhere else:** search or tap the globe and the game builds it.
+- **Curated starts** come with a situation and their own prologue, e.g. *The Servants* (unchipped staff in a sealed Dubai arcology), *The Sea-born* (a fishing crew landing in half-sunken Rotterdam), *The Congregation* (a church group in Moscow with Volkov Brutes outside).
+- Preset cities are bundled and work offline. "Play my town" downloads once, then saves for offline.
+- The country is read from the coordinates and sets the regional profile.
+
+### 12.3 Test locations
+
+- **Marlbrook and Bromsgrove, Worcestershire** (one map; ~4 km apart along the A38). Tests a small town, patchy data, inland high ground (the Lickey Hills), farmland, the UK profile. **No sea.**
+- **Miami.** Tests the coast: sunken districts, towers as islands, tidal streets, the US profile (guns, Helix), extreme heat (scorch turns, day walkers, Sunstruck), the Gulf Coast cartels.
+
+### 12.4 Sea level rise
+
+Not a flood: **a new coastline**. Zones from elevation and the regional sea level:
+
+| Zone | Like |
+| --- | --- |
+| **Sunken** | Permanent shallow sea; tall buildings stick out as **islands** (pirate bases, lonely heist targets) |
+| **Tidal** | Under water at high tide, walkable at low; salt marsh and mud; **weak buildings that can partly collapse mid-heist** |
+| **Salt-blighted** | Above the tide but wells are salty, soil won't grow food, trees are dead |
+| **Dry** | Fresh water and farmable soil; the most valuable land |
+
+Fresh water gets scarcer near the coast. Tides change routes between turns. Storm surges push further now and then. Relics: old sea walls, broken barriers, arcologies on stilts, abandoned platforms on the horizon. You're on foot: you wade tidal streets at low tide; sea factions have boats.
+
+### 12.5 Every real place becomes its 2187 version
+
+| Real place | In 2187 | Gives |
+| --- | --- | --- |
+| Petrol station | Helix charging node | Charge, authentication locks |
+| Pharmacy | Hydration and cartridge dispensary | Electrolytes, filters, counterfeits |
+| Doctor, dentist | Grey clinic (poor) / Crown clinic (rich) | Surgery, implant fitting, amputation |
+| Phone shop | NSO tuning parlour | Implants, firmware |
+| Supermarket | Synth and insect-protein store | Food (some rotten) |
+| Cinema | **Shared viewing hall** (rich/busy areas: rows of recliners where people watched RetStream together; full of turned viewers in their seats) or **converted long ago** (poor areas: overflow TNC ward, insect farm, charging hall, church) | Big, silent, wakes at once |
+| Police station | ECG checkpoint with a **pretrial TNC room** | Weapons, ID tech, a small nest in every town |
+| Bus stop | Cooling shelter | Safe room in scorch, or a nest |
+| Post office | Identity and continuity office | Records, MIL keys |
+| Data centre | **Server farm** (where the copied minds lived) | Machine strongholds |
+| Train station | Transit scan gate | Scanners still working |
+| Gym | Augmentation fitting studio | Labour and status limbs |
+| Warehouse | Labour-robot depot | Dormant robots |
+| Car park | Drone dock | Dormant drones |
+| Park | Shade canopy or insect farm | Food, cover |
+| Big detached houses | Enclave homes | Luxury loot, named zombies in status limbs |
+
+Also scattered through houses: **streamer homes**, where creators broadcast first-person.
+
+### 12.6 Rich and poor districts
+
+Read from the real map (big plots and parkland = rich; dense, small, industrial = poor).
+- **Rich:** rooftop gardens, Crown clinics, status-limb boutiques, solar skins, real cooling. Few people; **elite** zombies (luxury implants, CAS day walkers).
+- **Poor:** grey clinics, Patchwork workshops, PLM dens, insect farms, heat. Lots of Grown zombies and lots of unchipped survivors.
+
+### 12.7 Street furniture
+
+- **Charging pads:** most dead, **some live** (the machines keep parts of the grid running). Need credentials.
+- **Cameras and face scanners still watching**, feeding the machines' plan. Smash them (noisy), avoid their view cones, or don't notice.
+- **Illumination boards** still showing the old schedule ("Zone 4: dark 19:00–05:00").
+- **Hydration stations** (counterfeit cartridges exist).
+- **Delivery lockers** (tiny heists, need codes).
+- **Air scrubber towers and respirator vending** (filters matter in smoke and ozone season).
+- **UV shades and cooling misters** (mostly broken; fixing one makes a street usable in heat).
+- **Drone docks and robot garages**, dormant until the machines' plan wakes them.
+- **Rain catchers and water tanks** on roofs.
+- **Maglev lines:** raised walkways above tidal streets and zombies.
+
+### 12.8 What only chipped crew see
+
+- **Ghost overlays:** old adverts flickering on walls, dead navigation arrows, name tags over zombies. Sometimes something that **shouldn't be there**: a message, a new arrow.
+- **RetStream ghost channels:** static, dead channels looping their last broadcast, and sometimes **a channel that shouldn't exist**.
+- **RetStream recordings** in relay boxes and streamer homes: first-person playback of day one.
+
+### 12.9 Wonders and the societies around them
+
+- **Mega offshore wind farms** (North Sea, East China and Yellow Seas, US Atlantic): plastic-raft villages lashed to the foundations; **turbine clans**, power-rich and food-poor, come ashore by boat. The **cable landfall station** on the coast is a prize. Some turbines are still maintained.
+- **Pirate federations' descendants:** the **Non-Continuous Front** (Mediterranean; barely implanted, so barely turned; now one of Europe's biggest human groups; continuity tokens as relics), **SALV** (Bay of Bengal; drifting hulks with crews still wired in), **Ghost-MIL** (South China Sea; ghost ships; paranoid, anti-tech survivors), **the Limbic Cartel** (West Africa, Caribbean, US Gulf Coast; sells escape), **the Matriarchal Pump-Fleets** (northern South America; ritual, fierce). The **Pirate King** myth reaches every coast.
+- **Offshore solar platforms:** fortified island communities under the mirror passes.
+- **Orbital mirrors:** still up there, moving stars. The daily **Corridor** pass sweeps a beam that heats the ground; zombies flee it; later the machines aim it. Mirror cults give each mirror a name and keep its schedule as scripture.
+- **Rain machines** (Eastern Himalayas, southwest monsoon highlands, Yangtze, southeast China coast): still running unattended, making scheduled storms. **Rain-tenders** live by their calendar.
+- **Vertical farms:** dead ones are food heists; some still run, **held by machines** who don't eat but offer cheap food (dependency, Helix-style).
+- **Sealed arcologies:** shut in Emergency Mode since day one. **Thermal Reclaim still runs, so a warm building in winter is full of them.**
+- **Sea walls, barriers and stilt districts.**
+- **Subsea cable landing stations:** the most heavily guarded sites in a city.
+- **2059's places as ruins:** Helix Hills, the Drowned Deltas, the Rain Machine, the Corridor.
+
+### 12.10 Regions
+
+| Region | Signature places | Societies | Feel |
+| --- | --- | --- | --- |
+| UK, Northern Europe | North Sea wind farms, ECG checkpoints, sea walls | Turbine clans, Non-Continuous | Dark winters, few guns, gates still scanning faces |
+| Mediterranean | Plastic archipelagos, drowned ports | Non-Continuous Front | Hot, coastal, many unchipped survivors |
+| USA | Helix arcologies, gun stores, bases, launch sites | Security remnants; Limbic Cartel on the Gulf | Guns everywhere, sprawl |
+| Russia | Volkov charging depots, armouries, Helix's Siberian solar site | Operator remnants | Brutes, deep cold |
+| China | Rain machines, vertical farms, labour robots | Rain-tenders | Machines strong, water rich |
+| Japan, Korea | Kizuna MIL centres, dense towers | Very few | Ground zero; the hardest start |
+| Gulf | Crown clinics, luxury enclaves | Servants of the old elite | Extreme heat, day walkers, luxury loot |
+| India, Indian Ocean | IOA ports, cranes, solar platforms | SALV descendants | Gantry robots, sinking deltas |
+| Africa | PARSU mines | Mining communities | Few chips, few zombies, less tech; the machines want the minerals |
+| Latin America | Cartel clinics, submerged barrios | Pump-Fleets, cartels | PLM, ritual, sea raids |
+| North Korea | Outdated chips (15 years behind) | A sealed holdout | The virus runs badly: fewer but stranger, half-turned zombies |
+
+Difficulty comes from how chipped the population was, weapons, and climate.
+
+### 12.11 The wider world
+
+Reaches your district through radio broadcasts, refugees, sea traders and rumours. **Later**, once boats exist: expeditions to a wind farm or a rain machine.
+
+---
+
+## 13. The prologue (day one)
+
+About 20–30 minutes in the tactical mode; teaches the game while telling the story. Skippable after the first playthrough.
+
+1. **An ordinary morning** in the city you picked: the illumination board, a hydration cartridge, the tide, flickering adverts if chipped. Learn to move and tap.
+2. **Your people:** an errand introduces 3–4 people (partner, friend, neighbour, family) who become the starting crew.
+3. **The moment:** mid-sentence, every chip glitches at once; people freeze, then turn.
+4. **Get out:** running is loud, creeping is safe, doors can be barricaded. The turned are in the streets (no nests yet).
+5. **A choice:** save someone or grab supplies. No right answer; it sets the leader's first earned trait.
+6. **The first night:** reach a real building nearby, barricade it, hold out.
+7. **The first clue:** a ghost channel or broken broadcast shows other cities falling at the same second.
+8. **Months later:** fade to the main game. Some made it, some didn't. What happened between comes through a few journal fragments, no narrator.
+
+Curated starts get their own prologue.
+
+---
+
+## 14. Look and feel
+
+### 14.1 Art
+
+- **Pixel art, always.** Same family as 2059 but its own mood: **sun-bleached, salt-stained concrete, rust, overgrowth**, warm light where humans live.
+- **The city:** real outlines drawn onto a pixel grid; roofs textured by building type; a **gentle 2.5D lift** from real floor counts (towers show sides and cast shadows); the sea over sunken zones and tidal streets filling and draining; light for time and season (warm dawn, white noon, blue night, the mirror beam, snow, heat shimmer).
+- **Interiors:** one solid slab like 2059's board: plain floor, cover standing up with shadows, furniture from the room's purpose, the noise ripple drawn before you commit.
+- **Portraits:** generated, layered pixel portraits (CK3-style); implants show; **children visibly inherit features**; portraits change with age, scars, grief and lost limbs.
+- **Visual variety carries information.**
+
+### 14.2 UI
+
+- Soft, rounded, **solid** surfaces. No glass, blur or gradient blobs; no hard square boxes; no walls of capitals.
+- **Sora** for headings, **Manrope** for everything else. Pixel icons, never emoji.
+- **Phone (portrait):** the map fills the screen; everything else comes up as bottom sheets within thumb reach.
+- **iPad (landscape):** the map in the middle, panels down the side.
+- Touch: tap to select, long press for details, pinch to zoom, drag to draw walls and paths.
+- Checked on a phone, an iPad in portrait and an iPad in landscape.
+
+### 14.3 Sound
+
+- **Human is warm, acoustic and imperfect** (guitar or piano at the base, songs at a wedding, a lullaby). **Machine is cold, precise synth**, creeping into the soundtrack as the plan advances.
+- Ambience by zone: tide and gulls, distant turbine hum, drone buzz near server farms, silence in the viewing halls.
+- Noise is heard as well as seen.
+
+---
+
+## 15. Tech
+
+- **React, Vite, TypeScript**, canvas for the map and the board. Same as 2059.
+- **Rules as pure functions** (state in, state out) with tests.
+- **Content in data files**, not code.
+- **Seeded randomness** for anything that affects play.
+- **A headless simulator** that runs thousands of game-years to check balance and how fast the machines' plan moves.
+- **Faction AI is rule-based**, not an AI model: runs on the phone, offline, free, predictable; leaders decide from traits, needs and opinions.
+- **Saves** in IndexedDB; autosave every game day plus manual slots; **export save to Files**; strongly encourage **Add to Home Screen** (iOS Safari can wipe site data otherwise).
+- **Offline** after the first visit; preset cities bundled; "play my town" downloads once.
+- **Performance:** the city is pre-drawn into image tiles once and cached; only moving things are drawn live; **fast-forward runs in a background worker**; full simulation for people who matter, lighter numbers for settlers and crowds.
+- **Spoilers in a public repo:** neutral names in code (the plan lives in a generic "world phases" system), late-game content stored scrambled in data files, careful commit messages. None of this is security; it just stops casual spoilers. The rule that matters is that the game never shows it.
+- Map data needs network access to OpenStreetMap (Overpass) and an elevation tile source.
+
+---
+
+## 16. Build plan
+
+Plan in plain words, then **mockups of every screen and piece of art**, then build once approved; in stages, showing each.
+
+0. **Mockups:** Marlbrook and Bromsgrove as the sun-bleached 2.5D pixel city; Miami's sea level zones; the tactical board; crew portraits; phone and iPad layouts.
+1. **The real map** (the biggest risk): load Marlbrook and Bromsgrove from OpenStreetMap and elevation, turn real places into their 2187 versions, check it runs smoothly on a phone. Then Miami with sea level.
+2. **The heist core:** the grid, crew with eight stats, pace and noise, sleepers waking, a handful of layered zombies, one full heist on a real building with approaches, pulling out, outcome grades and the walk home.
+3. **The day and the base:** turns, jobs, upkeep, claiming and fortifying, nights that resolve on their own.
+4. **The prologue** as the tutorial.
+
+**First playable:** survive and rob in Marlbrook and Bromsgrove. Then, roughly in order: factions and trade → walls and the safe zone → deeper diplomacy → relationships, children, ageing and fast-forward → the machines' plan → more cities and "play my town" → endless mode.
+
+---
+
+## 17. Later
+
+- Vehicles and **fuel**.
+- **Boats** (and expeditions to wind farms and rain machines).
+- Speedrun mode on fixed seeds.
+- The coalition's name.
+
+## 18. Settled by playtesting
+
+- Turns per day.
+- How many implants a zombie can have.
+- Regional chances for zombie layers.
+- Whether eight stats are enough.
