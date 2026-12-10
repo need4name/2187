@@ -1,0 +1,10 @@
+{
+  "name": "2187",
+  "short_name": "2187",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2b2420",
+  "theme_color": "#2b2420"
+}

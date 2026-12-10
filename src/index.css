@@ -1,0 +1,46 @@
+:root {
+  --bg: #2b2420;
+  --ink: #efe4d2;
+  --muted: #b59d84;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Manrope", system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+.holding {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  text-align: center;
+}
+
+.holding h1 {
+  font-family: "Sora", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 56px;
+  margin: 0;
+}
+
+.holding p {
+  color: var(--muted);
+  margin: 0;
+}
