@@ -1,0 +1,158 @@
+{
+  "note": "The 2187 palette (locked). Every pixel of game art uses only these colours. Each ramp runs dark to light; shading moves a pixel along its own ramp, never outside the palette.",
+  "ramps": {
+    "ink": {
+      "use": "deepest shadow, outlines",
+      "colours": [
+        "#141011",
+        "#1f1918",
+        "#2c2422",
+        "#3d3330"
+      ]
+    },
+    "dust": {
+      "use": "tarmac, stone, dust",
+      "colours": [
+        "#4b413b",
+        "#665a51",
+        "#857769",
+        "#a69684",
+        "#c6b8a3",
+        "#e2d7c4"
+      ]
+    },
+    "sand": {
+      "use": "bleached concrete, render, salt",
+      "colours": [
+        "#6d604c",
+        "#8d7d63",
+        "#ad9c7d",
+        "#cbbb98",
+        "#e6d9b9"
+      ]
+    },
+    "brick": {
+      "use": "brick, terracotta",
+      "colours": [
+        "#3e2220",
+        "#5c312a",
+        "#7d4535",
+        "#9c5d45",
+        "#b87b5d"
+      ]
+    },
+    "wood": {
+      "use": "timber, boards",
+      "colours": [
+        "#33241e",
+        "#4d3628",
+        "#6b4d36",
+        "#8b6845",
+        "#aa8758"
+      ]
+    },
+    "rust": {
+      "use": "decay: metal, cars, shutters",
+      "colours": [
+        "#3b1f17",
+        "#62301c",
+        "#8a4521",
+        "#b0622e",
+        "#cc8547"
+      ]
+    },
+    "sea": {
+      "use": "the sea; the last shade is foam",
+      "colours": [
+        "#0e1d24",
+        "#143039",
+        "#1c4550",
+        "#2a636a",
+        "#4f8a88",
+        "#a9c9bf"
+      ]
+    },
+    "olive": {
+      "use": "plants, used sparingly",
+      "colours": [
+        "#2c2f20",
+        "#45482d",
+        "#62623c",
+        "#827f50"
+      ]
+    },
+    "denim": {
+      "use": "cloth, faded paint, glass",
+      "colours": [
+        "#262f3c",
+        "#384659",
+        "#506479",
+        "#71869a"
+      ]
+    },
+    "skinA": {
+      "use": "skin",
+      "colours": [
+        "#5b3a2e",
+        "#8a5a43",
+        "#b78463",
+        "#d8a884"
+      ]
+    },
+    "skinB": {
+      "use": "skin",
+      "colours": [
+        "#2f1d17",
+        "#4f3125",
+        "#73503b",
+        "#977055"
+      ]
+    },
+    "skinC": {
+      "use": "skin",
+      "colours": [
+        "#6e4a3c",
+        "#a77560",
+        "#d0a083",
+        "#ecc6a6"
+      ]
+    },
+    "ash": {
+      "use": "the dead's skin",
+      "colours": [
+        "#33362f",
+        "#4c5246",
+        "#69705f",
+        "#8a907c"
+      ]
+    },
+    "gold": {
+      "use": "people: fire, lamps, your territory, UI accent",
+      "colours": [
+        "#5e3a12",
+        "#94601f",
+        "#c98f3e",
+        "#e6b665",
+        "#f6dc9c"
+      ]
+    },
+    "cyan": {
+      "use": "machines only: implants, screens, cameras",
+      "colours": [
+        "#0f3438",
+        "#1b6a6a",
+        "#3eb0a8",
+        "#9ce8dc"
+      ]
+    },
+    "red": {
+      "use": "danger only: blood, wounds, rivals, warnings",
+      "colours": [
+        "#3a1416",
+        "#68201f",
+        "#9a3229",
+        "#c85343"
+      ]
+    }
+  }
+}
