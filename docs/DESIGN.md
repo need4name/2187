@@ -27,7 +27,7 @@ Inspirations: *Army of the Dead* (the heist in the apocalypse), Crusader Kings 3
 ## 2. Setting
 
 - **Year:** 2187. 2059's world pushed further: nearly everyone has an NSO, the TNC wards are full, the copied minds run everything. Then it all fell in a single day.
-- **Sea level:** far higher than 2059 (canon is ~2.4 m by 2059, 4–6 m in places). Coastlines have moved. Levels differ by region, as in the universe notes.
+- **Sea level:** **+50 m** when the game starts (canon is ~2.4 m by 2059). It took about 180 years to rise that far. From day one it **speeds up hugely: +20 m more in about two years**, to the physical ceiling of ~+70 m (all the world's ice gone). See 12.4.
 - **The player** is a survivor and the leader of a group.
 - **The game starts** with a playable prologue on day one, then jumps to **3–6 months later**.
 - **Who survived:** the virus took chipped people instantly, and the rich were the most chipped. The people the old system threw away (the unchipped, the Non-Continuous, the sea people, the poor) are the ones left. Some of them now sit in the rich people's buildings. Never said out loud.
@@ -387,7 +387,7 @@ Ordinary nights resolve on their own from your defences, with a report. Big atta
 ### 10.1 Who's out there (mix set by region; 4–8 per city)
 
 - **Enclave holdouts:** unchipped servants and staff in sealed arcologies. Rich in tech and stores, soft, few.
-- **Sea people:** offshore and pirate descendants. Unchipped, numerous, own the sunken and tidal zones, have boats.
+- **Sea people:** offshore and pirate descendants (12.9). **Not playable, but everywhere:** floating towns of lashed-together ships, turbine clans, communities in the tops of drowned towers. Off the grid for generations, so barely chipped and barely turned on day one: the safest people alive, and they know it (proud, expensive, hard to deal with). They control the sea lanes, carry trade and people, raid coastal bases and salvage drowned cities, and sit in diplomacy like anyone else (exchange people, friends, enemies). Hidden: with few chips and no cameras, the machines can barely see them.
 - **Security remnants:** ex-Volkov, Helix security, police. Guns, discipline, authoritarian; their implant-heavy people are a liability late on.
 - **Cartel gangs:** CBN descendants; loyalty through PLM addiction.
 - **Believers:** worship the Wrong Ones; their texts are full of half-truths that are clues.
@@ -473,18 +473,45 @@ Your goods and theirs, a **balance meter** (they'd accept / they want more / you
 
 - A **world map** opens the game with **recommended starts**. Each country defaults to its **capital**, with a short card.
 - **Anywhere else:** search or tap the globe and the game builds it.
-- **Curated starts** come with a situation and their own prologue, e.g. *The Servants* (unchipped staff in a sealed Dubai arcology), *The Sea-born* (a fishing crew landing in half-sunken Rotterdam), *The Congregation* (a church group in Moscow with Volkov Brutes outside).
+- **Curated starts** come with a situation and their own prologue, e.g. *The Servants* (unchipped staff in a sealed Dubai arcology standing in the sea), *The Sea-born* (a fishing crew landing on the new Dutch coast, Rotterdam's towers out at sea behind them), *The Congregation* (a church group in Moscow with Volkov Brutes outside).
 - Preset cities are bundled and work offline. "Play my town" downloads once, then saves for offline.
 - The country is read from the coordinates and sets the regional profile.
 
 ### 12.3 Test locations
 
-- **Marlbrook and Bromsgrove, Worcestershire** (one map; ~4 km apart along the A38). Tests a small town, patchy data, inland high ground (the Lickey Hills), farmland, the UK profile. **No sea.**
-- **Miami.** Tests the coast: sunken districts, towers as islands, tidal streets, the US profile (guns, Helix), extreme heat (scorch turns, day walkers, Sunstruck), the Gulf Coast cartels.
+Tested in this order:
+
+1. **Land: Marlbrook (with Bromsgrove), Worcestershire.** Small town, patchy data, inland high ground (the Lickey Hills, Marlbrook ~150 m up), farmland, the UK profile. **No sea on the map:** at +50 m the new Severn Sea is ~8 km from Marlbrook (~5–6 km from Bromsgrove), and ~5 km (~3 km) at +70 m. The sea is felt through refugees, sea traders and salt winds, not seen.
+2. **Coast: somewhere as unlike Marlbrook as possible** (to test the extremes). *To be decided; Hong Kong suggested.*
+3. **Popular places** players will try first (London, New York, Tokyo…).
+4. **Then pick the recommended starts** (12.2) from what proved interesting.
+
+Miami is no longer a test location: at +50 m it is entirely sea. It may return as a drowned city reached by sea.
 
 ### 12.4 Sea level rise
 
-Not a flood: **a new coastline**. Zones from elevation and the regional sea level:
+Not a flood: **a new coastline**, and it keeps moving.
+
+**The numbers.** Around 180 years to reach **+50 m** (where a game starts), then **+20 m in about two years** (~10 m a year, ~2–3 cm a day on average) to **~+70 m**, the ceiling. A normal game sees most of the creep; long games and endless mode live at the ceiling. What +50 m means: London, New York, Shanghai, Bangkok, Kolkata, Dhaka, Amsterdam, Houston, Miami, Dubai, Basra and Venice are gone; Tokyo, Berlin, Beijing and Paris are half-drowned; the North China Plain, Bengal, the Low Countries, northern Germany, Denmark, Florida, the Gulf Coast and Mesopotamia are sea. The world still has ~90% of its land, but not the land people lived on.
+
+**Why it speeds up (hidden, never explained):** the 2059-era climate machinery that was holding the ice back needed people and systems to run it. On day one they stopped. Some of the big steps are triggers in the machines' plan (4.4), so the sea is partly their weapon.
+
+**How it rises:** in **steps**, not a smooth slope. A storm or a bad season moves the waterline up a notch (driven by triggers, not dates), with **daily tides** and **winter surges** on top. **No countdown on screen:** the player reads it from tide marks climbing walls, salt crust and streets that flood every high tide.
+
+**Every floor of every building** goes through:
+
+| Floor | Use |
+| --- | --- |
+| **Dry** | Normal |
+| **Damp** | Floods in surges and spring tides; stores spoil, charge leaks |
+| **Tidal** | Usable only at low tide; you can get cut off |
+| **Drowned** | Reached only by diving, to salvage |
+
+**Living with it:** walkways and bridges between buildings at the second floor and above (a "high street" above the water), rooftop farms and rain catchers, moving stores and beds upstairs, sealing stairwells. **Walls become sea walls:** each rise forces a choice between paying to hold low ground (a sea wall can fail in a surge) or giving it up and moving up. Drowned banks, hospitals and armouries become **low-tide heists**: every turn below the waterline is borrowed time. Factions on low ground fall apart, refugees move inland, and high ground becomes what everyone fights over.
+
+**Tide-walkers:** the drowned dead wander the seabed and come up out of the water at low tide. **Salt water slowly ruins implants**, so drowned Chipped zombies are weaker but unpredictable.
+
+Zones from elevation and the current sea level:
 
 | Zone | Like |
 | --- | --- |
@@ -493,7 +520,7 @@ Not a flood: **a new coastline**. Zones from elevation and the regional sea leve
 | **Salt-blighted** | Above the tide but wells are salty, soil won't grow food, trees are dead |
 | **Dry** | Fresh water and farmable soil; the most valuable land |
 
-Fresh water gets scarcer near the coast. Tides change routes between turns. Storm surges push further now and then. Relics: old sea walls, broken barriers, arcologies on stilts, abandoned platforms on the horizon. You're on foot: you wade tidal streets at low tide; sea factions have boats.
+Fresh water gets scarcer near the coast. Tides change routes between turns. Storm surges push further now and then. Relics: old sea walls, broken barriers, arcologies on stilts, abandoned platforms on the horizon. You wade tidal streets at low tide. **Boats:** wanted, but how they work in this universe is still being designed (no fuel economy). Sea factions have them.
 
 ### 12.5 Every real place becomes its 2187 version
 
@@ -644,8 +671,8 @@ Curated starts get their own prologue.
 
 Plan in plain words, then **mockups of every screen and piece of art**, then build once approved; in stages, showing each.
 
-0. **Mockups:** Marlbrook and Bromsgrove as the sun-bleached 2.5D pixel city; Miami's sea level zones; the tactical board; crew portraits; phone and iPad layouts.
-1. **The real map** (the biggest risk): load Marlbrook and Bromsgrove from OpenStreetMap and elevation, turn real places into their 2187 versions, check it runs smoothly on a phone. Then Miami with sea level.
+0. **Mockups:** Marlbrook and Bromsgrove as the sun-bleached 2.5D pixel city; the coastal test site's sea level zones; the tactical board; crew portraits; phone and iPad layouts.
+1. **The real map** (the biggest risk): load Marlbrook and Bromsgrove from OpenStreetMap and elevation, turn real places into their 2187 versions, check it runs smoothly on a phone. Then the coastal test site with sea level and the rising sea.
 2. **The heist core:** the grid, crew with eight stats, pace and noise, sleepers waking, a handful of layered zombies, one full heist on a real building with approaches, pulling out, outcome grades and the walk home.
 3. **The day and the base:** turns, jobs, upkeep, claiming and fortifying, nights that resolve on their own.
 4. **The prologue** as the tutorial.
