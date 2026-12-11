@@ -368,14 +368,32 @@ Ordinary nights resolve on their own from your defences, with a report. Big atta
 
 ### 9.5 Walls and the safe zone
 
-- **Drag walls along streets** between buildings; they snap to a hidden fine grid laid over the real map.
+- **Tap to build:** tap buildings and the wall routes itself along the real street frontage between them, with gates where roads cross.
+- **Posts:** the player can build a **post anywhere**; walls snap to posts as well as to buildings, so the line can go exactly where the player wants. *(How walls look to the player is still being designed.)*
 - Tiers: junk barricade → scrap and timber → containers or concrete → reinforced. Gates, watchtowers.
 - A **closed loop** becomes a **safe zone** once you've **cleared** what's inside: farm plots (soil or hydroponic), free movement, morale, more settlers, a market where traders visit.
 - Every stretch needs guards and repairs; grow too fast and you're thin. Factions see your size: respect, and a target.
 - Each wall section has its own health; night attacks go for the weakest.
 - Walls on low ground may need flood barriers against storm surges.
 
-### 9.6 More
+### 9.6 Sight
+
+Four levels, blended as a **gradient that fades to black**, on the map and inside buildings:
+
+| Level | Looks like | Shows |
+| --- | --- | --- |
+| **Seeing now** | Full colour | Live things: zombies, people, smoke |
+| **Seen recently** | Dimmer, colour fading | The map as last seen, with "last seen" times |
+| **Seen long ago** | Dark and grey | Old memory; may be wrong now |
+| **Never seen** | Black | Nothing; scouts are sent to find out |
+
+Each camp sees a **circle**. It grows with better scouts (Senses), taller guard towers and camping in tall buildings; it shrinks at night and in smoke, rain or heat haze. Scouts sent out reveal as they go. Inside a building, each crew member sees by line of sight and torchlight; rooms seen through windows count as "seen".
+
+### 9.7 Zoom
+
+Pinch from the whole town down to **one building filling the screen**. Zooming in fully, the roof fades away to show the inside: the same building, its real outline, at the same pixel size, so the map and interiors are one picture (proposal, being mocked up).
+
+### 9.8 More
 
 - **Tear down real buildings** for concrete and steel (slow; clears sight lines; you lose the building).
 - **Outposts:** one main base, then small outposts (a lookout, a farm, a water pump) that need guarding.
