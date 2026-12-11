@@ -6,6 +6,8 @@ A mobile-first zombie survival and strategy game in the 2059 universe, about 150
 
 - The owner prefers plain, everyday language in explanations.
 - **Work in stages:** plan it in plain words first, then show every piece of artwork and UI as a mockup (screenshots), and only build once the owner is happy. Build big things in stages, showing each. Never build new art or screens unseen.
+- **One problem at a time.** The owner wants the game meticulous, deliberate and hand-crafted, never slop. Each piece goes: talk it through in words → agree exactly what it is → one small, focused mockup of just that piece → refine together → lock it and write it into the design bible. Don't bundle extra mockups or ideas that weren't asked for. Anything made before this agreement (map style, pub interior, sight, zoom) is a rough sketch, not a decision.
+- Current order: art direction foundations → town map → sight → walls and posts → zoom and going inside → interiors (one building type at a time) → heists.
 - Things marked "settled by playtesting" in the design get tuned from the owner's playtests, not decided up front.
 
 ## The spoiler rule
@@ -33,5 +35,5 @@ A mobile-first zombie survival and strategy game in the 2059 universe, about 150
 - React, Vite, TypeScript; canvas for the map and the tactical board.
 - Rules are pure functions (state in, state out) with tests. Content lives in data files.
 - Anything that affects play uses the seeded random generator, never `Math.random()`.
-- Map data comes from OpenStreetMap and an elevation source; show "© OpenStreetMap contributors".
+- Map data comes from Overture Maps (built largely from OpenStreetMap) and an elevation source; show "© OpenStreetMap contributors, Overture Maps Foundation".
 - Test locations: Marlbrook (with Bromsgrove), Worcestershire, for land; Hong Kong for the coast (see DESIGN 12.3).
