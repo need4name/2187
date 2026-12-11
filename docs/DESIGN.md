@@ -467,7 +467,8 @@ Your goods and theirs, a **balance meter** (they'd accept / they want more / you
 - A playable **district about 4–6 km across**; **travel is slowed by danger** (creeping, detours around hordes and water), so cleared routes and safe zones become fast lanes. **Long games can expand into neighbouring districts.**
 - Small towns have patchy data (many buildings with no type): sensible guesses fill the gaps (small buildings in housing areas are houses, big boxes in industrial areas are warehouses).
 - Interiors are generated from the building's type, footprint and floors.
-- On-screen credit: "© OpenStreetMap contributors".
+- Map data comes from **Overture Maps** (built largely from OpenStreetMap, plus open building outlines), read straight from its public files. On-screen credit: "© OpenStreetMap contributors, Overture Maps Foundation".
+- **Readable map rules:** about five flat colours, no texture noise; **show decisions, not data** (only a few labelled places: home, targets, rivals); the same pixel size, palette and 2.5D lift as interiors, so the town map and a heist board look like one world at two zooms.
 
 ### 12.2 Starts (like CK3)
 

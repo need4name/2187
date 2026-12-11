@@ -4,4 +4,4 @@ A zombie survival and strategy game for phone and iPad, set in the 2059 universe
 
 Nothing is built yet. The design is in [`docs/DESIGN.md`](docs/DESIGN.md). It's full of spoilers.
 
-Map data © OpenStreetMap contributors.
+Map data © OpenStreetMap contributors, Overture Maps Foundation.
