@@ -117,6 +117,42 @@
         "#ecc6a6"
       ]
     },
+    "skinP": {
+      "use": "skin, palest (cool, burns easily)",
+      "colours": [
+        "#6b4b43",
+        "#a87b6e",
+        "#d6ad9b",
+        "#f2d6c6"
+      ]
+    },
+    "skinCA": {
+      "use": "skin, between light and mid",
+      "colours": [
+        "#644235",
+        "#986751",
+        "#c39273",
+        "#e2b795"
+      ]
+    },
+    "skinAB": {
+      "use": "skin, between mid and dark",
+      "colours": [
+        "#452b22",
+        "#6c4534",
+        "#956a4f",
+        "#b78c6c"
+      ]
+    },
+    "skinD": {
+      "use": "skin, deepest",
+      "colours": [
+        "#1d120e",
+        "#36211a",
+        "#52372a",
+        "#73513f"
+      ]
+    },
     "ash": {
       "use": "the dead's skin",
       "colours": [
@@ -154,5 +190,14 @@
         "#c85343"
       ]
     }
-  }
+  },
+  "skin_order": [
+    "skinP",
+    "skinC",
+    "skinCA",
+    "skinA",
+    "skinAB",
+    "skinB",
+    "skinD"
+  ]
 }
