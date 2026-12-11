@@ -34,4 +34,4 @@ A mobile-first zombie survival and strategy game in the 2059 universe, about 150
 - Rules are pure functions (state in, state out) with tests. Content lives in data files.
 - Anything that affects play uses the seeded random generator, never `Math.random()`.
 - Map data comes from OpenStreetMap and an elevation source; show "© OpenStreetMap contributors".
-- Test locations: Marlbrook (with Bromsgrove), Worcestershire, for land; a coastal site still to be chosen (see DESIGN 12.3).
+- Test locations: Marlbrook (with Bromsgrove), Worcestershire, for land; Hong Kong for the coast (see DESIGN 12.3).

@@ -482,7 +482,7 @@ Your goods and theirs, a **balance meter** (they'd accept / they want more / you
 Tested in this order:
 
 1. **Land: Marlbrook (with Bromsgrove), Worcestershire.** Small town, patchy data, inland high ground (the Lickey Hills, Marlbrook ~150 m up), farmland, the UK profile. **No sea on the map:** at +50 m the new Severn Sea is ~8 km from Marlbrook (~5–6 km from Bromsgrove), and ~5 km (~3 km) at +70 m. The sea is felt through refugees, sea traders and salt winds, not seen.
-2. **Coast: somewhere as unlike Marlbrook as possible** (to test the extremes). *To be decided; Hong Kong suggested.*
+2. **Coast: Hong Kong**, chosen to be as unlike Marlbrook as possible. One of the densest cities on Earth; 40–60 storey towers; steep mountains straight out of the sea; tropical heat and typhoons; South China Sea region (Ghost-MIL). At +50 m the low ground and the tower districts on it are sea, with tower tops standing out like a drowned forest, and about half the land survives as mountain islands. Tests sunken and tidal zones, towers as islands, walkways between buildings high up, boats, scorch turns and typhoon surges.
 3. **Popular places** players will try first (London, New York, Tokyo…).
 4. **Then pick the recommended starts** (12.2) from what proved interesting.
 
@@ -518,7 +518,13 @@ Zones from elevation and the current sea level:
 | **Salt-blighted** | Above the tide but wells are salty, soil won't grow food, trees are dead |
 | **Dry** | Fresh water and farmable soil; the most valuable land |
 
-Fresh water gets scarcer near the coast. Tides change routes between turns. Storm surges push further now and then. Relics: old sea walls, broken barriers, arcologies on stilts, abandoned platforms on the horizon. You wade tidal streets at low tide. **Boats:** wanted, but how they work in this universe is still being designed (no fuel economy). Sea factions have them.
+Fresh water gets scarcer near the coast. Tides change routes between turns. Storm surges push further now and then. Relics: old sea walls, broken barriers, arcologies on stilts, abandoned platforms on the horizon. You wade tidal streets at low tide. **Boats** (no fuel economy), in three tiers:
+
+1. **Built:** rafts, rowing boats, small sailing boats from scavenged wood, rope and plastic. Short hops across flooded streets and bays. Oars are quiet; sails depend on the wind.
+2. **Passage with the sea peoples:** how long journeys happen. They choose where they'll go, what it costs, and whether they keep one of your people as "insurance".
+3. **Electric:** rare, salvaged, late. They run on **charge** (already a currency), so every trip costs charge. Fast but loud: they draw attention.
+
+Water mostly means safety, but tide-walkers come up from below. Boats give heists a getaway by water, can be stolen or raided, and long trips face storms and sea-people tolls.
 
 ### 12.5 Every real place becomes its 2187 version
 
