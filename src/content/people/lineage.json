@@ -1,0 +1,39 @@
+{
+  "name": "2187 people",
+  "mutationRate": 0.002,
+  "traits": [
+    { "id": "skin", "kind": "blend", "alleles": ["skinP", "skinC", "skinCA", "skinA", "skinAB", "skinB", "skinD"] },
+    { "id": "hairColour", "kind": "dominant", "alleles": ["black", "brown", "red", "blonde"] },
+    { "id": "hairTexture", "kind": "blend", "alleles": ["straight", "wavy", "curly", "coily"] },
+    { "id": "face", "kind": "dominant", "alleles": ["broad", "round", "average", "narrow"] },
+    { "id": "nose", "kind": "dominant", "alleles": ["broad", "hooked", "straight", "small"] },
+    { "id": "brows", "kind": "dominant", "alleles": ["heavy", "arched", "light"] },
+    { "id": "ears", "kind": "dominant", "alleles": ["flat", "out"] },
+    { "id": "freckles", "kind": "dominant", "alleles": ["none", "freckles"] },
+    { "id": "balding", "kind": "dominant", "alleles": ["balding", "keeps"] },
+    { "id": "height", "kind": "additive", "loci": 8 },
+    { "id": "build", "kind": "additive", "loci": 6 }
+  ],
+  "populations": {
+    "marlbrook": {
+      "skin": { "skinP": 1, "skinC": 2, "skinCA": 2, "skinA": 2, "skinAB": 1.5, "skinB": 1, "skinD": 0.6 },
+      "hairColour": { "black": 5, "brown": 4, "red": 1, "blonde": 1.2 },
+      "hairTexture": { "straight": 3, "wavy": 3, "curly": 2, "coily": 1.5 },
+      "face": { "broad": 1, "round": 1, "average": 3, "narrow": 2 },
+      "nose": { "broad": 1.5, "hooked": 1, "straight": 3, "small": 2 },
+      "brows": { "heavy": 1, "arched": 1, "light": 2 },
+      "ears": { "flat": 4, "out": 1 },
+      "freckles": { "none": 4, "freckles": 1 },
+      "balding": { "balding": 1, "keeps": 2 }
+    },
+    "hong-kong": {
+      "skin": { "skinP": 0.3, "skinC": 2, "skinCA": 3, "skinA": 2, "skinAB": 1, "skinB": 0.5, "skinD": 0.3 },
+      "hairColour": { "black": 9, "brown": 2, "red": 0.1, "blonde": 0.1 },
+      "hairTexture": { "straight": 6, "wavy": 2, "curly": 0.6, "coily": 0.4 },
+      "face": { "broad": 1, "round": 2, "average": 3, "narrow": 1 },
+      "nose": { "broad": 1, "hooked": 0.3, "straight": 2, "small": 3 },
+      "freckles": { "none": 9, "freckles": 0.3 },
+      "balding": { "balding": 1, "keeps": 3 }
+    }
+  }
+}
