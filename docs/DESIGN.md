@@ -27,7 +27,7 @@ Inspirations: *Army of the Dead* (the heist in the apocalypse), Crusader Kings 3
 ## 2. Setting
 
 - **Year:** 2187. 2059's world pushed further: nearly everyone has an NSO, the TNC wards are full, the copied minds run everything. Then it all fell in a single day.
-- **Sea level:** **+50 m** when the game starts (canon is ~2.4 m by 2059). It took about 180 years to rise that far. From day one it **speeds up hugely: +20 m more in about two years**, to the physical ceiling of ~+70 m (all the world's ice gone). See 12.4.
+- **Sea level:** **+50 m** when the game starts (canon is ~2.4 m by 2059). It took about 180 years to rise that far, and **it keeps rising at that same pace** during play. See 12.4.
 - **The player** is a survivor and the leader of a group.
 - **The game starts** with a playable prologue on day one, then jumps to **3–6 months later**.
 - **Who survived:** the virus took chipped people instantly, and the rich were the most chipped. The people the old system threw away (the unchipped, the Non-Continuous, the sea people, the poor) are the ones left. Some of them now sit in the rich people's buildings. Never said out loud.
@@ -492,11 +492,9 @@ Miami is no longer a test location: at +50 m it is entirely sea. It may return a
 
 Not a flood: **a new coastline**, and it keeps moving.
 
-**The numbers.** Around 180 years to reach **+50 m** (where a game starts), then **+20 m in about two years** (~10 m a year, ~2–3 cm a day on average) to **~+70 m**, the ceiling. A normal game sees most of the creep; long games and endless mode live at the ceiling. What +50 m means: London, New York, Shanghai, Bangkok, Kolkata, Dhaka, Amsterdam, Houston, Miami, Dubai, Basra and Venice are gone; Tokyo, Berlin, Beijing and Paris are half-drowned; the North China Plain, Bengal, the Low Countries, northern Germany, Denmark, Florida, the Gulf Coast and Mesopotamia are sea. The world still has ~90% of its land, but not the land people lived on.
+**The numbers.** Around 180 years to reach **+50 m** (where a game starts), and **the same steady pace carries on** (roughly 25–30 cm a year; exact figure to tune in playtesting). No sudden acceleration. The ceiling is ~+70 m (all the world's ice gone), decades away, so only very long endless games get near it. Most of the damage a player sees comes from what rides on top of the slow rise: tides and storm surges reaching further, salt soaking into walls and ground, foundations giving way. What +50 m means: London, New York, Shanghai, Bangkok, Kolkata, Dhaka, Amsterdam, Houston, Miami, Dubai, Basra and Venice are gone; Tokyo, Berlin, Beijing and Paris are half-drowned; the North China Plain, Bengal, the Low Countries, northern Germany, Denmark, Florida, the Gulf Coast and Mesopotamia are sea. The world still has ~90% of its land, but not the land people lived on.
 
-**Why it speeds up (hidden, never explained):** the 2059-era climate machinery that was holding the ice back needed people and systems to run it. On day one they stopped. Some of the big steps are triggers in the machines' plan (4.4), so the sea is partly their weapon.
-
-**How it rises:** in **steps**, not a smooth slope. A storm or a bad season moves the waterline up a notch (driven by triggers, not dates), with **daily tides** and **winter surges** on top. **No countdown on screen:** the player reads it from tide marks climbing walls, salt crust and streets that flood every high tide.
+**How it rises:** felt in **steps**, not a smooth slope. A big storm or a bad season moves the line where the water reaches up a notch, with **daily tides** and **winter surges** on top. **No countdown on screen:** the player reads it from tide marks climbing walls, salt crust and streets that flood every high tide.
 
 **Every floor of every building** goes through:
 
