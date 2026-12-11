@@ -651,6 +651,7 @@ Curated starts get their own prologue.
 
 ### 14.1 Art
 
+- **Viewing angle (locked):** top-down, tilted slightly (like *Stardew Valley* or older *Zelda*). Floors and the map are seen from straight above, so real outlines are drawn exactly; anything that stands up (walls, furniture, people, the fronts of buildings) shows a little of its front, so people have faces and character. Not isometric, not straight down.
 - **Pixel art, always.** Same family as 2059 but its own mood: **sun-bleached, salt-stained concrete, rust, overgrowth**, warm light where humans live.
 - **The city:** real outlines drawn onto a pixel grid; roofs textured by building type; a **gentle 2.5D lift** from real floor counts (towers show sides and cast shadows); the sea over sunken zones and tidal streets filling and draining; light for time and season (warm dawn, white noon, blue night, the mirror beam, snow, heat shimmer).
 - **Interiors:** one solid slab like 2059's board: plain floor, cover standing up with shadows, furniture from the room's purpose, the noise ripple drawn before you commit.
