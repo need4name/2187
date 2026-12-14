@@ -2,7 +2,8 @@
 //
 // Each person carries two copies of every trait, one from each parent. What shows depends on the
 // trait's rule:
-//   dominant  the stronger of the two copies shows (list order = strength, first is strongest);
+//   dominant  the stronger of the two copies shows (`wins` lists strength, strongest first; without it,
+//             list order is strength);
 //             the weaker one can hide and reappear in grandchildren.
 //   blend     the two copies meet in the middle of an ordered scale (light..dark, straight..coily);
 //             an exact tie between two steps is settled per person, so siblings can differ.
@@ -12,7 +13,7 @@
 import { Rng, fork, makeRng } from './rng';
 
 export type TraitDef =
-  | { id: string; kind: 'dominant'; alleles: string[] }
+  | { id: string; kind: 'dominant'; alleles: string[]; /** strongest first; defaults to `alleles` order */ wins?: string[] }
   | { id: string; kind: 'blend'; alleles: string[] }
   | { id: string; kind: 'additive'; loci: number };
 
@@ -54,6 +55,9 @@ export function validatePack(pack: Pack): void {
       if (!(t.loci >= 1)) throw new Error(`${t.id}: loci must be >= 1`);
     } else if (t.alleles.length < 2 || new Set(t.alleles).size !== t.alleles.length) {
       throw new Error(`${t.id}: needs two or more distinct alleles`);
+    } else if (t.kind === 'dominant' && t.wins) {
+      const ok = t.wins.length === t.alleles.length && t.alleles.every((a) => t.wins!.includes(a));
+      if (!ok) throw new Error(`${t.id}: wins must list every allele exactly once`);
     }
   }
   for (const [name, pop] of Object.entries(pack.populations)) {
@@ -70,13 +74,18 @@ export function validatePack(pack: Pack): void {
   }
 }
 
+/** Strength of each allele (by list index) for a dominant trait: 0 is strongest. */
+function strength(t: Exclude<TraitDef, { kind: 'additive' }>): number[] {
+  return t.kind === 'dominant' && t.wins ? t.alleles.map((a) => t.wins!.indexOf(a)) : t.alleles.map((_, i) => i);
+}
+
 /** Chance of each shown variant when both copies are drawn independently from allele mix `q`. */
 export function shownMix(t: Exclude<TraitDef, { kind: 'additive' }>, q: number[]): number[] {
-  const n = q.length, out = new Array(n).fill(0);
+  const n = q.length, out = new Array(n).fill(0), st = strength(t);
   for (let i = 0; i < n; i++)
     for (let j = 0; j < n; j++) {
       const p = q[i] * q[j];
-      if (t.kind === 'dominant') out[Math.min(i, j)] += p;
+      if (t.kind === 'dominant') out[st[i] <= st[j] ? i : j] += p;
       else if ((i + j) % 2 === 0) out[(i + j) / 2] += p;
       else { out[(i + j - 1) / 2] += p / 2; out[(i + j + 1) / 2] += p / 2; }
     }
@@ -93,9 +102,11 @@ export function alleleMix(t: Exclude<TraitDef, { kind: 'additive' }>, want: numb
   if (!(tot > 0)) throw new Error(`${t.id}: weights must add up to more than 0`);
   const w = want.map((x) => x / tot);
   if (t.kind === 'dominant') {
-    // P(shown is one of the first k) = 1 - (1 - Q_k)^2, where Q_k is the allele mix of the first k.
-    const q: number[] = []; let S = 0, Q = 0;
-    for (const x of w) { S += x; const nq = 1 - Math.sqrt(Math.max(0, 1 - S)); q.push(nq - Q); Q = nq; }
+    // Taking alleles strongest first: P(shown is one of the k strongest) = 1 - (1 - Q_k)^2,
+    // where Q_k is the allele mix of the k strongest.
+    const st = strength(t), order = w.map((_, i) => i).sort((a, b) => st[a] - st[b]);
+    const q = new Array(w.length).fill(0); let S = 0, Q = 0;
+    for (const i of order) { S += w[i]; const nq = 1 - Math.sqrt(Math.max(0, 1 - S)); q[i] = nq - Q; Q = nq; }
     return q;
   }
   // blend: not every target is reachable (two copies pull towards the middle), and many hidden mixes
@@ -193,7 +204,7 @@ export function express(pack: Pack, g: Genome): Phenotype {
     const [a, b] = gene as [string, string];
     const i = t.alleles.indexOf(a), j = t.alleles.indexOf(b);
     if (i < 0 || j < 0) throw new Error(`${t.id}: unknown allele in genome`);
-    if (t.kind === 'dominant') out[t.id] = t.alleles[Math.min(i, j)];
+    if (t.kind === 'dominant') { const st = strength(t); out[t.id] = t.alleles[st[i] <= st[j] ? i : j]; }
     else {
       const s = i + j;
       out[t.id] = s % 2 === 0 ? t.alleles[s / 2] : t.alleles[(s - 1) / 2 + fork(g.seed, `tie:${t.id}`).int(0, 1)];

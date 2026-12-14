@@ -148,3 +148,21 @@ describe('populations describe what SHOWS', () => {
       }
   });
 });
+
+describe('choosing which variant wins', () => {
+  const t: Pack = { name: 'w', mutationRate: 0, populations: {}, traits: [
+    { id: 'eye', kind: 'dominant', alleles: ['brown', 'blue', 'green'], wins: ['green', 'brown', 'blue'] }] };
+  const e = (a: string, b: string) => express(t, { seed: 1, genes: { eye: [a, b] } }).eye;
+  it('the strength list decides, not the display order', () => {
+    expect(e('brown', 'green')).toBe('green');
+    expect(e('blue', 'brown')).toBe('brown');
+    expect(hidden(t, { seed: 1, genes: { eye: ['green', 'blue'] } }).eye).toBe('blue');
+  });
+  it('population mixes still come out exactly', () => {
+    const d = t.traits[0] as Exclude<TraitDef, { kind: 'additive' }>, want = [0.5, 0.3, 0.2];
+    shownMix(d, alleleMix(d, want)).forEach((x, i) => expect(x).toBeCloseTo(want[i], 9));
+  });
+  it('rejects a strength list that misses a variant', () => {
+    expect(() => validatePack({ ...t, traits: [{ id: 'eye', kind: 'dominant', alleles: ['a', 'b'], wins: ['a'] }] })).toThrow(/wins/);
+  });
+});
