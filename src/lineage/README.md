@@ -16,6 +16,8 @@ to move into its own repository and be shared by future games.
    - **blend**: copies meet in the middle of an ordered scale (e.g. skin tone, hair texture).
    - **additive**: many small genes add up (height, build); children land near their parents' average.
    - Rare new variants (mutation rate set by the pack).
+   - Populations say how often each variant should **show**. `alleleMix` works out the hidden
+     copies: exactly for dominant traits, as closely as possible for blend traits.
 3. `family.ts`: people, births and a family register that is never changed in place.
    - Relatedness (siblings 0.5, cousins 0.125) and inbreeding, by the standard kinship formula.
    - `canPair` blocks close relatives (first cousins and closer, by default).

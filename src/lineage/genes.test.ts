@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Pack, Genome, founder, inherit, express, hidden, validatePack, seeds } from './genes';
+import { Pack, Genome, TraitDef, founder, inherit, express, hidden, validatePack, seeds, alleleMix, shownMix } from './genes';
 import { makeRng, fork } from './rng';
 import people from '../content/people/lineage.json';
 
@@ -113,5 +113,38 @@ describe('2187 content pack', () => {
       if (express(P, founder(P, 'marlbrook', i)).hairColour === 'black') mb++;
     }
     expect(hk).toBeGreaterThan(mb);
+  });
+});
+
+describe('populations describe what SHOWS', () => {
+  type D = Exclude<TraitDef, { kind: 'additive' }>;
+  const dom: D = { id: 'c', kind: 'dominant', alleles: ['a', 'b', 'c', 'd'] };
+  const bl: D = { id: 't', kind: 'blend', alleles: ['t0', 't1', 't2', 't3', 't4', 't5', 't6'] };
+
+  it('dominant traits hit the wanted mix exactly, even for a variant listed last', () => {
+    const want = [0.45, 0.35, 0.09, 0.11];
+    shownMix(dom, alleleMix(dom, want)).forEach((x, i) => expect(x).toBeCloseTo(want[i], 9));
+  });
+
+  it('blend traits get close to the wanted mix, extremes included', () => {
+    const want = [0.1, 0.2, 0.2, 0.2, 0.15, 0.1, 0.05];
+    shownMix(bl, alleleMix(bl, want)).forEach((x, i) => expect(Math.abs(x - want[i])).toBeLessThan(0.04));
+  });
+
+  it('blend fitting keeps every variant in the hidden pool', () => {
+    alleleMix(bl, [0.1, 0.2, 0.2, 0.2, 0.15, 0.1, 0.05]).forEach((x) => expect(x).toBeGreaterThan(0.002));
+  });
+
+  it('2187 pack: one-copy-wins traits within 1.5 points of the asked mix, blend traits within 6 (a blend cannot reach every mix)', () => {
+    const P = people as Pack; const N = 20000;
+    for (const [name, pop] of Object.entries(P.populations))
+      for (const t of P.traits) {
+        const f = pop[t.id];
+        if (t.kind === 'additive' || !f || typeof f !== 'object') continue;
+        const tot = Object.values(f).reduce((a, b) => a + b, 0);
+        const seen: Record<string, number> = {};
+        for (let i = 0; i < N; i++) { const v = express(P, founder(P, name, i))[t.id]; seen[v as string] = (seen[v as string] ?? 0) + 1 / N; }
+        for (const a of t.alleles) expect(Math.abs((seen[a] ?? 0) - (f[a] ?? 0) / tot), `${name}.${t.id}.${a}`).toBeLessThan(t.kind === 'dominant' ? 0.015 : 0.06);
+      }
   });
 });
