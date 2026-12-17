@@ -144,7 +144,7 @@ def render(p, age):
     # brows (hair colour)
     brows(c, ph['brows'])
     # nose and mouth
-    nose(c, ph['nose']); lips(c, ph['lips'])
+    nose(c, nose_part(ph)); lips(c, ph['lips'])
     if ph['face'] != 'round': c.h(chin - 3, 32, 34, 'N')
     if age == 'elder': elder_lines(c, sp, chin)
     if ph['freckles'] == 'freckles':
@@ -288,6 +288,11 @@ NOSES = {
               "LKKLLLLKKL",
               ".LL....LL."],
 }
+def nose_part(ph):
+    """Genes to drawing: a hooked bump wins; otherwise the nose's width. Accepts a plain 'nose' too."""
+    if 'nose' in ph: return ph['nose']
+    return 'hooked' if ph.get('noseHook') == 'hooked' else ph.get('noseWidth', 'straight')
+
 def nose(c, kind):
     for r, row in enumerate(NOSES.get(kind, NOSES['straight'])):
         for k, ch in enumerate(row):

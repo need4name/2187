@@ -37,22 +37,29 @@
     },
     {
       "id": "face",
-      "kind": "dominant",
+      "kind": "blend",
       "alleles": [
-        "broad",
-        "round",
+        "narrow",
         "average",
-        "narrow"
+        "round",
+        "broad"
       ]
     },
     {
-      "id": "nose",
+      "id": "noseWidth",
+      "kind": "blend",
+      "alleles": [
+        "small",
+        "straight",
+        "broad"
+      ]
+    },
+    {
+      "id": "noseHook",
       "kind": "dominant",
       "alleles": [
-        "broad",
-        "hooked",
-        "straight",
-        "small"
+        "plain",
+        "hooked"
       ]
     },
     {
@@ -71,6 +78,14 @@
         "almond",
         "round",
         "hooded",
+        "narrow",
+        "monolid"
+      ],
+      "wins": [
+        "monolid",
+        "almond",
+        "hooded",
+        "round",
         "narrow"
       ]
     },
@@ -108,6 +123,10 @@
       "alleles": [
         "none",
         "freckles"
+      ],
+      "wins": [
+        "freckles",
+        "none"
       ]
     },
     {
@@ -141,10 +160,10 @@
         "skinD": 0.6
       },
       "hairColour": {
-        "black": 5,
-        "brown": 4,
-        "red": 1,
-        "blonde": 1.2
+        "black": 45,
+        "brown": 36,
+        "red": 8,
+        "blonde": 11
       },
       "hairTexture": {
         "straight": 3,
@@ -153,52 +172,58 @@
         "coily": 1.5
       },
       "face": {
-        "broad": 1,
-        "round": 1,
-        "average": 3,
-        "narrow": 2
+        "narrow": 25,
+        "average": 40,
+        "round": 20,
+        "broad": 15
       },
-      "nose": {
-        "broad": 1.5,
-        "hooked": 1,
-        "straight": 3,
-        "small": 2
+      "noseWidth": {
+        "small": 30,
+        "straight": 45,
+        "broad": 25
+      },
+      "noseHook": {
+        "plain": 88,
+        "hooked": 12
       },
       "brows": {
-        "heavy": 1,
-        "arched": 1,
-        "light": 2
-      },
-      "ears": {
-        "flat": 4,
-        "out": 1
-      },
-      "freckles": {
-        "none": 4,
-        "freckles": 1
-      },
-      "balding": {
-        "balding": 1,
-        "keeps": 2
+        "heavy": 25,
+        "arched": 25,
+        "light": 50
       },
       "eyeShape": {
-        "almond": 3,
-        "round": 2,
-        "hooded": 1.5,
-        "narrow": 1
+        "almond": 38,
+        "round": 22,
+        "hooded": 22,
+        "narrow": 10,
+        "monolid": 8
       },
       "eyeColour": {
-        "brown": 6,
-        "hazel": 2,
-        "green": 1,
-        "blue": 2.5,
-        "grey": 0.7
+        "brown": 52,
+        "hazel": 15,
+        "green": 7,
+        "blue": 20,
+        "grey": 6
       },
       "lips": {
-        "thin": 1,
-        "average": 2,
-        "full": 1.5
-      }
+        "thin": 22,
+        "average": 45,
+        "full": 33
+      },
+      "ears": {
+        "flat": 85,
+        "out": 15
+      },
+      "freckles": {
+        "none": 85,
+        "freckles": 15
+      },
+      "balding": {
+        "balding": 35,
+        "keeps": 65
+      },
+      "height": 0.5,
+      "build": 0.5
     },
     "hong-kong": {
       "skin": {
@@ -211,10 +236,10 @@
         "skinD": 0.3
       },
       "hairColour": {
-        "black": 9,
-        "brown": 2,
-        "red": 0.1,
-        "blonde": 0.1
+        "black": 90,
+        "brown": 9,
+        "red": 0.5,
+        "blonde": 0.5
       },
       "hairTexture": {
         "straight": 6,
@@ -223,43 +248,58 @@
         "coily": 0.4
       },
       "face": {
-        "broad": 1,
-        "round": 2,
-        "average": 3,
-        "narrow": 1
+        "narrow": 15,
+        "average": 35,
+        "round": 35,
+        "broad": 15
       },
-      "nose": {
-        "broad": 1,
-        "hooked": 0.3,
-        "straight": 2,
-        "small": 3
+      "noseWidth": {
+        "small": 50,
+        "straight": 42,
+        "broad": 8
       },
-      "freckles": {
-        "none": 9,
-        "freckles": 0.3
+      "noseHook": {
+        "plain": 97,
+        "hooked": 3
       },
-      "balding": {
-        "balding": 1,
-        "keeps": 3
+      "brows": {
+        "heavy": 20,
+        "arched": 30,
+        "light": 50
       },
       "eyeShape": {
-        "almond": 4,
-        "round": 1,
-        "hooded": 2,
-        "narrow": 2
+        "almond": 30,
+        "round": 5,
+        "hooded": 15,
+        "narrow": 5,
+        "monolid": 45
       },
       "eyeColour": {
-        "brown": 12,
-        "hazel": 1,
-        "green": 0.1,
-        "blue": 0.1,
-        "grey": 0.1
+        "brown": 95,
+        "hazel": 4,
+        "green": 0.3,
+        "blue": 0.4,
+        "grey": 0.3
       },
       "lips": {
-        "thin": 1.5,
-        "average": 2,
-        "full": 1
-      }
+        "thin": 30,
+        "average": 50,
+        "full": 20
+      },
+      "ears": {
+        "flat": 85,
+        "out": 15
+      },
+      "freckles": {
+        "none": 97,
+        "freckles": 3
+      },
+      "balding": {
+        "balding": 25,
+        "keeps": 75
+      },
+      "height": 0.5,
+      "build": 0.5
     }
   }
 }

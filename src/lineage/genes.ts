@@ -74,6 +74,16 @@ export function validatePack(pack: Pack): void {
   }
 }
 
+/** Traits a population leaves out (they would silently fall back to even odds). Packs can test for none. */
+export function missingTraits(pack: Pack): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const [name, pop] of Object.entries(pack.populations)) {
+    const miss = pack.traits.map((t) => t.id).filter((id) => !(id in pop));
+    if (miss.length) out[name] = miss;
+  }
+  return out;
+}
+
 /** Strength of each allele (by list index) for a dominant trait: 0 is strongest. */
 function strength(t: Exclude<TraitDef, { kind: 'additive' }>): number[] {
   return t.kind === 'dominant' && t.wins ? t.alleles.map((a) => t.wins!.indexOf(a)) : t.alleles.map((_, i) => i);

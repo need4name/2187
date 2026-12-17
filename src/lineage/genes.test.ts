@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Pack, Genome, TraitDef, founder, inherit, express, hidden, validatePack, seeds, alleleMix, shownMix } from './genes';
+import { Pack, Genome, TraitDef, founder, inherit, express, hidden, validatePack, seeds, alleleMix, shownMix, missingTraits } from './genes';
 import { makeRng, fork } from './rng';
 import people from '../content/people/lineage.json';
 
@@ -164,5 +164,20 @@ describe('choosing which variant wins', () => {
   });
   it('rejects a strength list that misses a variant', () => {
     expect(() => validatePack({ ...t, traits: [{ id: 'eye', kind: 'dominant', alleles: ['a', 'b'], wins: ['a'] }] })).toThrow(/wins/);
+  });
+});
+
+describe('2187 content pack', () => {
+  it('every population describes every trait', () => {
+    expect(missingTraits(people as Pack)).toEqual({});
+    expect(missingTraits({ name: 'x', mutationRate: 0, traits: [{ id: 'a', kind: 'additive', loci: 1 }], populations: { p: {} } })).toEqual({ p: ['a'] });
+  });
+  it('monolid is common in Hong Kong and rare in Marlbrook', () => {
+    const P = people as Pack; let hk = 0, mb = 0;
+    for (let i = 0; i < 4000; i++) {
+      if (express(P, founder(P, 'hong-kong', i)).eyeShape === 'monolid') hk++;
+      if (express(P, founder(P, 'marlbrook', i)).eyeShape === 'monolid') mb++;
+    }
+    expect(hk / 4000).toBeGreaterThan(0.38); expect(mb / 4000).toBeLessThan(0.12);
   });
 });
