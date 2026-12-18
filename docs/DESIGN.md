@@ -482,7 +482,8 @@ Your goods and theirs, a **balance meter** (they'd accept / they want more / you
 
 - Built from **OpenStreetMap** (buildings and types, roads, rivers, parks, power stations and substations, prisons, hospitals, banks) plus **elevation data**.
 - **Three zoom levels:** city (territories, hordes as a heat map, coastline, what's scouted), district (streets, buildings, walls, zombies), interior (the tactical grid).
-- A playable **district about 4–6 km across**; **travel is slowed by danger** (creeping, detours around hordes and water), so cleared routes and safe zones become fast lanes. **Long games can expand into neighbouring districts.**
+- **The playable area grows with the base.** A game starts on a small patch around the first building (the street and the blocks beside it); as the base grows (more people, claimed buildings, safe zones, outposts) the edge pushes outward in steps. Beyond the edge is the unknown, drawn black. *(Whether the edge is hard or soft is still being designed.)*
+- The full playable **district is about 4–6 km across**, reached late in a game; **travel is slowed by danger** (creeping, detours around hordes and water), so cleared routes and safe zones become fast lanes. **Long games can expand into neighbouring districts.**
 - Small towns have patchy data (many buildings with no type): sensible guesses fill the gaps (small buildings in housing areas are houses, big boxes in industrial areas are warehouses).
 - Interiors are generated from the building's type, footprint and floors.
 - Map data comes from **Overture Maps** (built largely from OpenStreetMap, plus open building outlines), read straight from its public files. On-screen credit: "© OpenStreetMap contributors, Overture Maps Foundation".
@@ -490,10 +491,10 @@ Your goods and theirs, a **balance meter** (they'd accept / they want more / you
 
 ### 12.2 Starts (like CK3)
 
-- A **world map** opens the game with **recommended starts**. Each country defaults to its **capital**, with a short card.
-- **Anywhere else:** search or tap the globe and the game builds it.
+- A **world map** opens the game with **hand-picked starts only**: there is no building any town on demand. A place is picked only where the map data is good enough (buildings, heights and types mapped well); a data check shortlists places and every start is then looked over by hand.
+- **Every start has a card** listing what the place is like to play (for example: high population, few buildings, some supplies), so choosing a start is choosing a situation.
 - **Curated starts** come with a situation and their own prologue, e.g. *The Servants* (unchipped staff in a sealed Dubai arcology standing in the sea), *The Sea-born* (a fishing crew landing on the new Dutch coast, Rotterdam's towers out at sea behind them), *The Congregation* (a church group in Moscow with Volkov Brutes outside).
-- Preset cities are bundled and work offline. "Play my town" downloads once, then saves for offline.
+- Starts are bundled and work offline.
 - The country is read from the coordinates and sets the regional profile.
 
 ### 12.3 Test locations
@@ -704,7 +705,7 @@ Curated starts get their own prologue.
 - **Faction AI is rule-based**, not an AI model: runs on the phone, offline, free, predictable; leaders decide from traits, needs and opinions.
 - **Lineage, the people engine** (`src/lineage/`): a reusable, game-agnostic system for genes, inheritance and, step by step, families, populations and appearance. Each game supplies a **content pack** of plain data (2187's is `src/content/people/lineage.json`): its traits, how each is inherited (**dominant**, so hidden traits can skip generations; **blend**, so skin and hair texture meet in the middle; **additive**, so height and build land near the parents' average) and how common each look should be in each starting population (Marlbrook and Hong Kong differ). The pack describes what people should **look like**; the engine works out the hidden copies that produce it, so rare looks (blonde hair, freckles) really appear as often as written. Blend traits can't reach every mix, because two copies pull towards the middle; the engine gets as close as it can. Everything comes from seeds, so any person or town can be recreated exactly. **Inherited:** skin, hair colour and texture, face shape, nose (width, plus a hooked bump that can skip generations), brows, eye shape, eye colour, lips, ears, freckles, balding, height, build. **How they pass down:** one copy wins for hair colour (dark over light, so red and blonde hide and return), eye colour (brown over hazel, green, blue, grey), eye shape (monolid strongest), ears (flat over out), freckles (freckles win), the hooked bump (hidden unless both copies carry it) and balding; skin, hair texture, face shape, nose width and lips blend, so children land between their parents. **Starting mixes:** Marlbrook is broadly mixed after 150 years; Hong Kong is mostly black straight hair, brown eyes and monolid eyes, with rounder faces and smaller noses on average. Every population must describe every trait (tested). **Chosen:** hairstyle (limited by texture), clothes, beard. **Clothes are picked automatically** from a person's job, standing, home community, age and the weather, and the player can change any person's outfit and lock it so it stays. For now clothes are looks only, with no effect on play. **Passed down by custom:** Sunmarks. Families track relatedness and inbreeding, and close relatives can be blocked from pairing. The engine never draws: it only combines hand-drawn parts. Built one step at a time; the folder never imports anything 2187-specific, so it can move to its own repository later.
 - **Saves** in IndexedDB; autosave every game day plus manual slots; **export save to Files**; strongly encourage **Add to Home Screen** (iOS Safari can wipe site data otherwise).
-- **Offline** after the first visit; preset cities bundled; "play my town" downloads once.
+- **Offline** after the first visit; every start bundled.
 - **Performance:** the city is pre-drawn into image tiles once and cached; only moving things are drawn live; **fast-forward runs in a background worker**; full simulation for people who matter, lighter numbers for settlers and crowds.
 - **Spoilers in a public repo:** neutral names in code (the plan lives in a generic "world phases" system), late-game content stored scrambled in data files, careful commit messages. None of this is security; it just stops casual spoilers. The rule that matters is that the game never shows it.
 - Map data needs network access to OpenStreetMap (Overpass) and an elevation tile source.
@@ -721,7 +722,7 @@ Plan in plain words, then **mockups of every screen and piece of art**, then bui
 3. **The day and the base:** turns, jobs, upkeep, claiming and fortifying, nights that resolve on their own.
 4. **The prologue** as the tutorial.
 
-**First playable:** survive and rob in Marlbrook and Bromsgrove. Then, roughly in order: factions and trade → walls and the safe zone → deeper diplomacy → relationships, children, ageing and fast-forward → the machines' plan → more cities and "play my town" → endless mode.
+**First playable:** survive and rob in Marlbrook and Bromsgrove. Then, roughly in order: factions and trade → walls and the safe zone → deeper diplomacy → relationships, children, ageing and fast-forward → the machines' plan → more hand-picked cities → endless mode.
 
 ---
 
