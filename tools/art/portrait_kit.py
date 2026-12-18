@@ -1,7 +1,7 @@
 """Portrait kit (locked): hand-drawn parts for the crew portraits, picked by genes.
 Every part below is placed by hand; the code only chooses which parts and colours to use.
 render(person, age) -> 64x64 RGBA. person = dict with sex, seed, pheno (from the engine), mark (list).
-Optional overrides for reference sheets: style, beard, hairCol, shirt.
+Optional overrides for reference sheets: style, beard, hairCol, shirt, trim, top.
 This is the art reference; the game will draw the same parts in the browser."""
 import json, random
 from PIL import Image, ImageDraw
@@ -14,7 +14,8 @@ SK = {'K': 0, 'L': 1, 'M': 2, 'N': 3}; HA = {'1': 0, '2': 1, '3': 2}; CL = {'u':
 FIXED = {'white': ('dust', 4), 'zinc': ('dust', 5), 'pupil': ('ink', 0), 'shine': ('dust', 5)}
 HAIRCOL = {'black': ('ink', 1), 'brown': ('wood', 0), 'red': ('rust', 1), 'blonde': ('sand', 1), 'grey': ('dust', 2), 'white': ('dust', 3)}
 EYECOL = {'brown': ('wood', 2), 'hazel': ('wood', 4), 'green': ('olive', 3), 'blue': ('denim', 3), 'grey': ('dust', 2)}  # never ash: that is the dead's colour
-SHIRTS = [('dust', 1), ('sand', 0), ('ash', 0), ('denim', 0), ('olive', 0), ('brick', 1), ('wood', 1)]
+SHIRTS = [('dust', 1), ('sand', 0), ('denim', 0), ('olive', 0), ('brick', 1), ('wood', 1)]   # never ash: that is the dead's colour
+TR = {'a': 0, 'b': 1, 'c': 2, 'd': 3}   # second cloth (trim, under-layer, print)
 
 class Canvas:
     def __init__(self):
@@ -42,6 +43,174 @@ class Canvas:
         for y in range(S):
             for x in range(S):
                 if (x - cx) ** 2 + (y - cy) ** 2 <= r * r: self.g[y][x] = ink
+
+# ---------------- clothes ----------------
+# Inks: u v w x the main cloth (dark to light), a b c d a second cloth (under-layer, trim, print).
+# Light comes from the left, so the left side of the body is lighter.
+def tee(c, bw, k=('u', 'v', 'w', 'x'), pocket=True):
+    u, v, w, x = k
+    c.poly([(23, 46), (40, 46), (50 + bw, 49), (58 + bw, 54), (63, 60), (63, 63), (0, 63), (0, 59), (5 - bw, 53), (13 - bw, 48)], w)
+    c.poly([(0, 59), (5 - bw, 53), (13 - bw, 48), (20, 47), (14 - bw, 52), (9 - bw, 58), (7, 63), (0, 63)], x)
+    c.poly([(44, 48), (50 + bw, 49), (58 + bw, 54), (63, 60), (63, 63), (46, 63), (48, 56)], v)
+    c.line((5 - bw, 53), (13 - bw, 48), u); c.line((13 - bw, 48), (22, 46), u); c.line((41, 46), (50 + bw, 49), v)
+    c.line((50 + bw, 49), (58 + bw, 54), u); c.line((58 + bw, 54), (63, 60), u)
+    c.line((12 - bw, 50), (16 - bw, 57), v); c.line((53 + bw, 53), (55 + bw, 63), u); c.line((38, 54), (42, 63), v)
+    if pocket: c.line((14, 57), (22, 57), v); c.line((14, 57), (14, 63), v); c.line((22, 57), (22, 63), v); c.px([(15, 58), (16, 58), (17, 58)], x)
+
+def body(c, top, bw):
+    if top == 'vest':          # sleeveless, woven from strips of recovered plastic; bare shoulders
+        tee(c, bw, ('K', 'L', 'M', 'N'), pocket=False)
+        vest(c)
+    elif top == 'shirt':       # a collared, buttoned shirt with two pockets
+        tee(c, bw, pocket=False)
+        c.poly([(28, 46), (36, 46), (32, 51)], 'M'); c.line((28, 46), (32, 51), 'L')
+        c.poly([(22, 45), (28, 46), (31, 51), (25, 49)], 'x'); c.line((22, 45), (25, 49), 'u'); c.line((25, 49), (31, 51), 'u')
+        c.poly([(41, 45), (36, 46), (33, 51), (38, 49)], 'w'); c.line((41, 45), (38, 49), 'u'); c.line((38, 49), (33, 51), 'u')
+        c.v(32, 51, 63, 'u')
+        for y in (54, 58, 62): c.set(33, y, 'x')
+        for x0 in (15, 41):
+            c.h(55, x0, x0 + 7, 'u'); c.v(x0, 55, 63, 'v'); c.v(x0 + 7, 55, 63, 'v'); c.h(56, x0 + 1, x0 + 6, 'u' if x0 > 30 else 'v')
+    elif top == 'coat':        # a long coat cut from an old advert banner, open over an under-shirt
+        tee(c, bw, ('a', 'b', 'c', 'd'), pocket=False)
+        c.poly([(13 - bw, 48), (23, 46), (26, 47), (29, 63), (0, 63), (0, 59), (5 - bw, 53)], 'x')
+        c.poly([(40, 46), (50 + bw, 49), (58 + bw, 54), (63, 60), (63, 63), (35, 63), (37, 47)], 'v')
+        c.poly([(19, 48), (26, 47), (29, 63), (20, 63)], 'w')
+        c.poly([(23, 46), (26, 47), (28, 56), (24, 52)], 'x'); c.line((24, 52), (28, 56), 'u'); c.line((26, 47), (29, 63), 'u')
+        c.poly([(40, 46), (37, 47), (35, 56), (39, 52)], 'w'); c.line((39, 52), (35, 56), 'u'); c.line((37, 47), (35, 63), 'u')
+        c.line((5 - bw, 53), (13 - bw, 48), 'u'); c.line((13 - bw, 48), (22, 46), 'u'); c.line((50 + bw, 49), (58 + bw, 54), 'u'); c.line((58 + bw, 54), (63, 60), 'u')
+        # a fragment of the banner's print: part of a huge letter, the rest cut away
+        c.poly([(44, 55), (56, 55), (56, 58), (44, 58)], 'd'); c.poly([(51, 58), (56, 58), (56, 63), (51, 63)], 'd')
+        c.px([(45, 56), (47, 56)], 'c'); c.line((5, 57), (11, 57), 'c'); c.line((3, 60), (11, 60), 'c')
+    elif top == 'poncho':      # woven recovered plastic draped over the shoulders: bands follow the drape
+        poncho(c)
+    elif top == 'overalls':    # work bib and straps over an under-shirt
+        tee(c, bw, ('a', 'b', 'c', 'd'), pocket=False)
+        c.poly([(23, 51), (41, 51), (42, 63), (22, 63)], 'w'); c.poly([(23, 51), (27, 51), (26, 63), (22, 63)], 'x')
+        c.poly([(37, 51), (41, 51), (42, 63), (38, 63)], 'v')
+        for (x0, y0, x1, y1) in [(23, 46, 24, 51), (39, 46, 39, 51)]:
+            c.line((x0, y0), (x1, y1), 'w'); c.line((x0 + 1, y0), (x1 + 1, y1), 'w'); c.line((x0 - 1, y0), (x1 - 1, y1), 'u'); c.line((x0 + 2, y0), (x1 + 2, y1), 'u')
+        c.px([(24, 51), (25, 51), (39, 51), (40, 51)], 'd')
+        c.h(51, 22, 42, 'u'); c.line((23, 51), (22, 63), 'u'); c.line((41, 51), (42, 63), 'u')
+        c.h(54, 29, 35, 'u'); c.v(29, 54, 59, 'u'); c.v(35, 54, 59, 'u'); c.h(59, 29, 35, 'u')
+    else:                      # tee: the plain top
+        tee(c, bw)
+
+def form(c):
+    """Give cloth depth: the body turns away from the light on the right, the tops of the shoulders
+    catch light, and the head casts a soft shadow onto the chest. Shifts each cloth pixel along its own
+    ramp, so drawn lines and details stay."""
+    MAIN, TRIM = 'uvwx', 'abcd'
+    for y in range(44, 64):
+        for x in range(64):
+            k = c.get(x, y)
+            if not (isinstance(k, str) and len(k) == 1 and (k in MAIN or k in TRIM)): continue
+            ramp = MAIN if k in MAIN else TRIM
+            dx = x + 0.5 - 31.5
+            d = -dx / 22.0                                                   # light from the left
+            if abs(dx) > 12 and y < 53 - abs(dx) * 0.12: d += 0.6           # lit tops of the shoulders
+            if (dx / 9) ** 2 + ((y - 45) / 6) ** 2 < 1: d -= 1.0            # the head's soft shadow
+            if abs(dx) > 26: d -= 0.5                                       # turning away at the far edges
+            c.set(x, y, ramp[max(0, min(3, ramp.index(k) + int(round(d))))])
+
+def vest(c):
+    """A sleeveless vest woven from flat strips of recovered plastic. Each strip goes over one and
+    under the next, so every crossing has a lit face and a shadowed lip where it dives under. The
+    strips wrap round the chest (they bow down at the sides and crowd together as the body turns)."""
+    import math as _m
+    cx = 31.5
+    lerp = lambda y, a, b: a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])
+    def sides(y):
+        if y < 54: return lerp(y, (22, 46), (19, 54)), lerp(y, (42, 46), (45, 54))
+        return lerp(y, (19, 54), (17, 63)), lerp(y, (45, 54), (47, 63))
+    def neck(x):                                   # the V of the neckline: cloth starts below this
+        dx = abs(x + 0.5 - cx)
+        return 53 - dx * 0.95 if dx < 6.5 else 46
+    for y in range(46, 64):
+        xl, xr = sides(y)
+        for x in range(64):
+            if not (xl - 0.5 <= x <= xr + 0.5) or y < neck(x): continue
+            dx = x + 0.5 - cx
+            half = (xr - xl) / 2 + 0.5
+            t = max(-0.99, min(0.99, dx / half))
+            u = x + 1                              # a square-on grid: at this size, warping it reads as noise
+            v = y + (1 if abs(t) > 0.7 else 0)     # rows dip once at the sides as they wrap round the body
+            i, j = u // 4, v // 4
+            fu, fv = u % 4, v % 4
+            lit = 2.4 - 1.5 * t - (0.8 if t > 0.65 else 0)           # the body is a rounded form lit from the left
+            if (dx / 8) ** 2 + ((y - 46) / 6) ** 2 < 1: lit -= 1.0  # the head's shadow on the chest
+            over = (i + j) % 2 == 0                # crosswise strip on top here, else lengthwise on top
+            edge_lit = fv < 1 if over else fu < 1  # the strip's raised, lit edge
+            gap = fv == 3 if over else fu == 3 # where it dives under its neighbour
+            lit += 0.7 if edge_lit else (-1.0 if gap else 0)
+            c.set(x, y, 'uvwx'[max(0, min(3, int(round(lit))))])
+        # the edges of the armholes: a dark binding, and the vest's shadow on the skin beside it
+        c.set(int(round(xl)), y, 'u'); c.set(int(round(xr)), y, 'u')
+        if c.get(int(round(xr)) + 1, y) in ('M', 'N', 'L'): c.set(int(round(xr)) + 1, y, 'K' if y > 50 else 'L')
+    # the neckline binding
+    for x in range(24, 40):
+        y0 = int(_m.ceil(neck(x)))
+        if 46 <= y0 < 64: c.set(x, y0, 'u')
+
+def shade_ink(level, trim=False):
+    """0 (deep shadow) .. 3 (lit) to an ink of the main cloth or the second cloth."""
+    return ('a', 'b', 'c', 'd')[level] if trim else ('u', 'v', 'w', 'x')[level]
+
+def poncho(c):
+    import math as _m
+    cx = 31.5
+    def edge(y):                                   # half-width of the drape: rounds over the shoulders
+        t = (y - 44) / 19.0
+        return 7 + 26 * _m.sin(min(1, max(0, t)) * _m.pi / 2) ** 0.8
+    for y in range(44, 64):
+        hw = edge(y)
+        for x in range(64):
+            dx = x + 0.5 - cx
+            if abs(dx) > hw: continue
+            # distance down the drape from the neck: bands run round the body, curving down the shoulders
+            d = (y - 44) + 0.016 * dx * dx                 # a soft arch over the shoulders, not a V
+            ph = d % 8
+            trim = 5 <= ph < 7                             # wide bands of the main colour, thin accent stripes
+            band = 2 if ph < 2.5 else 0
+            # light from the top left: the dome of the shoulders turns away from the light on the right
+            lit = 2.0 - dx / 14.0 - max(0, (y - 52)) * 0.04
+            # folds hang from the shoulders: each fold has a lit face and a shadowed face
+            if y > 50:
+                lit += 1.0 * _m.sin((x - 5) / 4.2) * min(1, (y - 50) / 6)
+            # the head and neck cast a shadow onto the top of the drape
+            if (dx / 9) ** 2 + ((y - 44) / 5.5) ** 2 < 1: lit -= 1.1
+            level = max(0, min(3, int(round(lit))))
+            if band == 2 and level < 3 and (x + y) % 4 == 0: level = max(0, level - 1)   # woven texture, light
+            c.set(x, y, shade_ink(level, trim))
+        # the edge: a dark underside where the drape turns away
+        c.set(int(cx - hw), y, 'u'); c.set(min(63, int(cx + hw)), y, 'u')
+    # the rolled collar round the neck: lit on top, dark beneath
+    for x in range(24, 40):
+        c.set(x, 44, 'x' if x < 33 else 'w'); c.set(x, 45, 'w' if x < 33 else 'v'); c.set(x, 46, 'u')
+    c.set(23, 45, 'u'); c.set(40, 45, 'u')
+
+def hood(c, sp, chin):
+    """A sun hood with a short cape, drawn over the hair. The face shows through an opening that
+    follows the face; under the chin the cloth closes round the neck."""
+    import math as _m
+    cx, cy = 31.5, 19.0
+    def outer(y):
+        if y < 0: return None
+        if y <= cy: return 18.5 * _m.sqrt(max(0, 1 - ((y - cy) / 19.5) ** 2))
+        return 18.5 - (y - cy) * 0.12                       # the sides fall straight, slightly in, to the cape
+    for y in range(0, 47):
+        hw = outer(y)
+        for x in range(64):
+            if abs(x + 0.5 - cx) > hw: continue
+            if 10 <= y <= chin and y in sp and sp[y][0] - 1 <= x <= sp[y][1] + 1: continue      # the face opening
+            if y < 10 and False: continue
+            side = 'x' if x < cx - 6 else ('v' if x > cx + 8 else 'w')
+            c.set(x, y, side)
+    for y in range(10, chin + 1):                                                    # shadowed inner rim
+        if y in sp: c.set(sp[y][0] - 2, y, 'u'); c.set(sp[y][1] + 2, y, 'u')
+    c.h(9, sp[10][0] - 1, sp[10][1] + 1, 'u'); c.h(chin + 1, sp[chin][0] - 1, sp[chin][1] + 1, 'u')
+    for y in range(0, 47):
+        hw = outer(y); c.set(int(cx - hw), y, 'u'); c.set(int(cx + hw), y, 'u')
+    c.line((19, 38), (17, 47), 'v'); c.line((44, 38), (46, 47), 'u')                  # folds where it meets the cape
 
 # ---------------- age ----------------
 def youthful(sp):
@@ -96,14 +265,9 @@ def render(p, age):
     bw = 2 if build > 0.35 else (-2 if build < -0.35 else 0)          # shoulders wider / narrower
     nw = 1 if build > 0.35 else (-1 if (build < -0.35 or sex == 'F') else 0)
     if age == 'young': nw -= 1                                          # slimmer neck
-    # shirt (shoulders slope from the collar)
-    c.poly([(23, 46), (40, 46), (50 + bw, 49), (58 + bw, 54), (63, 60), (63, 63), (0, 63), (0, 59), (5 - bw, 53), (13 - bw, 48)], 'w')
-    c.poly([(0, 59), (5 - bw, 53), (13 - bw, 48), (20, 47), (14 - bw, 52), (9 - bw, 58), (7, 63), (0, 63)], 'x')
-    c.poly([(44, 48), (50 + bw, 49), (58 + bw, 54), (63, 60), (63, 63), (46, 63), (48, 56)], 'v')
-    c.line((5 - bw, 53), (13 - bw, 48), 'u'); c.line((13 - bw, 48), (22, 46), 'u'); c.line((41, 46), (50 + bw, 49), 'v')
-    c.line((50 + bw, 49), (58 + bw, 54), 'u'); c.line((58 + bw, 54), (63, 60), 'u')
-    c.line((12 - bw, 50), (16 - bw, 57), 'v'); c.line((53 + bw, 53), (55 + bw, 63), 'u'); c.line((38, 54), (42, 63), 'v')
-    c.line((14, 57), (22, 57), 'v'); c.line((14, 57), (14, 63), 'v'); c.line((22, 57), (22, 63), 'v'); c.px([(15, 58), (16, 58), (17, 58)], 'x')
+    # clothes: the top and anything under it (hoods go on after the hair)
+    top = p.get('top', 'tee'); body(c, top, bw)
+    if top not in ('poncho', 'vest'): form(c)
     # hair that sits behind the head
     style, bald = hairstyle(p, age, rng)
     style = p.get('style', style)
@@ -157,13 +321,14 @@ def render(p, age):
         beard = rng.choice(['none', 'stubble', 'beard', 'beard', 'moustache'])
     beard = p.get('beard', beard)
     facial_hair(c, beard, sp, chin)
+    if top == 'hood': hood(c, sp, chin)
     # colours
     hc = ph['hairColour']
     if age == 'elder': hc = rng.choice(['grey', 'grey', 'white', hc])
     elif age == 'adult' and rng.random() < 0.06: hc = 'grey'
     hc = p.get('hairCol', hc); shirt_pick = p.get('shirt')
     shirt = rng.choice(SHIRTS) if shirt_pick is None else shirt_pick
-    return paint(c, ph['skin'], HAIRCOL[hc], shirt), dict(style=style, beard=beard, hair=hc)
+    return paint(c, ph['skin'], HAIRCOL[hc], shirt, p.get('trim', ('sand', 1))), dict(style=style, beard=beard, hair=hc, top=top)
 
 # Eyes: hand-placed per shape. Drawn for the near eye (outer corner on the left, x 23..29) and mirrored,
 # one column narrower, for the far eye (x 35..40). Rows start at y 19.
@@ -524,7 +689,7 @@ def facial_hair(c, kind, sp, chin):
     elif kind == 'moustache':
         c.h(33, 29, 36, '2'); c.h(34, 28, 37, '2'); c.px([(28, 34), (37, 34)], '1'); c.px([(30, 33), (31, 33)], '3')
 
-def paint(c, skin, hair, shirt):
+def paint(c, skin, hair, shirt, trim=('sand', 1)):
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); p = im.load()
     for y in range(S):
         for x in range(S):
@@ -534,6 +699,7 @@ def paint(c, skin, hair, shirt):
             elif ink in SK: r, i = skin, SK[ink]
             elif ink in HA: r, i = hair[0], hair[1] + HA[ink]
             elif ink in CL: r, i = shirt[0], shirt[1] + CL[ink]
+            elif ink in TR: r, i = trim[0], trim[1] + TR[ink]
             else: r, i = FIXED[ink]
             n = len(PAL[r]['colours']); p[x, y] = hexrgb(PAL[r]['colours'][max(0, min(n - 1, i))]) + (255,)
     return im
