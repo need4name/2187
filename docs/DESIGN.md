@@ -492,7 +492,11 @@ Your goods and theirs, a **balance meter** (they'd accept / they want more / you
 ### 12.2 Starts (like CK3)
 
 - A **world map** opens the game with **hand-picked starts only**: there is no building any town on demand. A place is picked only where the map data is good enough (buildings, heights and types mapped well); a data check shortlists places and every start is then looked over by hand.
-- **Every start has a card** listing what the place is like to play (for example: high population, few buildings, some supplies), so choosing a start is choosing a situation.
+- **Choosing a start (locked), three steps:**
+  1. **The world:** a pixel map of the 2187 world (the sea 50 m higher; the old coast shows as paler shallows). Countries with starts carry a gold pin labelled with their difficulty range; tabs at the edges lead to other regions. Tapping one shows its starts and range.
+  2. **The country:** the same map zoomed in, each start a pin with its name and difficulty; a list below gives each start's one line.
+  3. **The start:** its town map, difficulty, one line of situation, and only the **five things that stand out** in plain words (for example "Guns are rare: a few farm shotguns, little else"), each with a pixel icon and "helps" or "hurts". "Every detail" opens the full breakdown.
+- **Difficulty out of 10**, worked out behind the scenes from every rating (survivors, the dead, shelter, supplies, water, climate, machines, the sea, how common guns are and more), then checked by hand. Players never see the whole table unless they ask. Colour follows the palette: pale for gentle, gold and rust between, red only at 9 and 10.
 - **Curated starts** come with a situation and their own prologue, e.g. *The Servants* (unchipped staff in a sealed Dubai arcology standing in the sea), *The Sea-born* (a fishing crew landing on the new Dutch coast, Rotterdam's towers out at sea behind them), *The Congregation* (a church group in Moscow with Volkov Brutes outside).
 - Starts are bundled and work offline.
 - The country is read from the coordinates and sets the regional profile.
@@ -680,7 +684,7 @@ Curated starts get their own prologue.
 
 ### 14.2 UI
 
-- Soft, rounded, **solid** surfaces. No glass, blur or gradient blobs; no hard square boxes; no walls of capitals.
+- **Solid** surfaces with **stepped pixel corners** (like pixel art, not smooth curves); buttons have a darker lip underneath like a pressed block. No glass, blur, shadows or gradient blobs; no hard square boxes; no walls of capitals. Maps and the world itself carry the character, not decoration.
 - **Sora** for headings, **Manrope** for everything else. Pixel icons, never emoji.
 - **Phone (portrait):** the map fills the screen; everything else comes up as bottom sheets within thumb reach.
 - **iPad (landscape):** the map in the middle, panels down the side.
