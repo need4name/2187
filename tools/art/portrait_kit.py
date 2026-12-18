@@ -188,7 +188,7 @@ def poncho(c):
         c.set(x, 44, 'x' if x < 33 else 'w'); c.set(x, 45, 'w' if x < 33 else 'v'); c.set(x, 46, 'u')
     c.set(23, 45, 'u'); c.set(40, 45, 'u')
 
-def hood(c, sp, chin):
+def hood(c, sp, chin, under):
     """A sun hood with a short cape, drawn over the hair. The face shows through an opening that
     follows the face; under the chin the cloth closes round the neck."""
     import math as _m
@@ -197,7 +197,7 @@ def hood(c, sp, chin):
         if y < 0: return None
         if y <= cy: return 18.5 * _m.sqrt(max(0, 1 - ((y - cy) / 19.5) ** 2))
         return 18.5 - (y - cy) * 0.12                       # the sides fall straight, slightly in, to the cape
-    for y in range(0, 47):
+    for y in range(0, 48):
         hw = outer(y)
         for x in range(64):
             if abs(x + 0.5 - cx) > hw: continue
@@ -208,9 +208,13 @@ def hood(c, sp, chin):
     for y in range(10, chin + 1):                                                    # shadowed inner rim
         if y in sp: c.set(sp[y][0] - 2, y, 'u'); c.set(sp[y][1] + 2, y, 'u')
     c.h(9, sp[10][0] - 1, sp[10][1] + 1, 'u'); c.h(chin + 1, sp[chin][0] - 1, sp[chin][1] + 1, 'u')
-    for y in range(0, 47):
+    for y in range(0, 48):
         hw = outer(y); c.set(int(cx - hw), y, 'u'); c.set(int(cx + hw), y, 'u')
     c.line((19, 38), (17, 47), 'v'); c.line((44, 38), (46, 47), 'u')                  # folds where it meets the cape
+    for y in range(64):                                                              # hair tucked in: nothing hangs past the hood
+        for x in range(64):
+            if c.get(x, y) in ('1', '2', '3') and not (10 <= y <= chin and y in sp and sp[y][0] - 1 <= x <= sp[y][1] + 1):
+                c.set(x, y, under[y][x])
 
 # ---------------- age ----------------
 def youthful(sp):
@@ -268,12 +272,15 @@ def render(p, age):
     # clothes: the top and anything under it (hoods go on after the hair)
     top = p.get('top', 'tee'); body(c, top, bw)
     if top not in ('poncho', 'vest'): form(c)
+    under = [row[:] for row in c.g]                                   # the clothes, before anything hangs over them
+    hooded = top == 'hood'
     # hair that sits behind the head
     style, bald = hairstyle(p, age, rng)
     style = p.get('style', style)
-    if style == 'afro': c.disc(31, 13, 16, '2')
-    if style == 'locs': locs_back(c, p['seed'])
-    if style == 'long': long_back(c, p['seed'])
+    if not hooded:                                                    # under a hood the hair is tucked in
+        if style == 'afro': c.disc(31, 13, 16, '2')
+        if style == 'locs': locs_back(c, p['seed'])
+        if style == 'long': long_back(c, p['seed'])
     # neck
     sp = spans(ph['face'])
     if age == 'young': sp = youthful(sp)
@@ -321,7 +328,7 @@ def render(p, age):
         beard = rng.choice(['none', 'stubble', 'beard', 'beard', 'moustache'])
     beard = p.get('beard', beard)
     facial_hair(c, beard, sp, chin)
-    if top == 'hood': hood(c, sp, chin)
+    if hooded: hood(c, sp, chin, under)
     # colours
     hc = ph['hairColour']
     if age == 'elder': hc = rng.choice(['grey', 'grey', 'white', hc])
