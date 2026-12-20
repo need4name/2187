@@ -6,8 +6,8 @@ What still needs talking through, agreeing, mocking up and locking, in order. âœ
 ## Test version (first playable: survive and rob in Marlbrook and Bromsgrove)
 
 ### The map
-1. Ground and street stages: agree and lock the look. **Research:** the city must stay calm and
-   neutral so that meaning laid on top (camp colour, red, gold) reads at a glance.
+1. âœ“ Ground and street stages: the four stages and a brightness step for each kind of surface
+   (in the bible, 14.1). Still open: whether loose bones and belongings from the day are shown.
 2. Seasons and weather: wet stormy winters, the rare "white week", dust storms, heat haze. Fix the
    old "snow" line in the bible.
 3. Night: darkness, lamps, fires, the "blue night".
