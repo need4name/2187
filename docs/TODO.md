@@ -30,7 +30,9 @@ What still needs talking through, agreeing, mocking up and locking, in order. �
     **Research:** a crowd must still read when it's huge; decide how big crowds are drawn.
 
 ### Your base
-13. ✓ Camp colour filter: blue yours, red enemy, yellow neutral, green ally (provisional).
+13. ✓ Camp colour filter: blue yours, red enemy, violet neutral (yellow clashed with the summer
+    light), green ally; the colour never changes with weather or time of day (provisional). Still to
+    check: red and green for colour-blind players.
 14. Claiming a building: before and after; rooms showing from outside.
 15. Fortifying: windows, doors, roof lookouts and gardens.
 16. ✓ Walls, scrap and timber tier: planned → built → worn → badly damaged → breached → repaired;
