@@ -12,7 +12,9 @@ What still needs talking through, agreeing, mocking up and locking, in order. �
    grey winter, the rare white week (in the bible, 14.1).
 3. ✓ Night: a dark grey night (not blue), gold light for people, cyan for machines, camps as lit
    islands (in the bible, 14.1).
-4. Sight: how the four sight levels look; how the soft edge of the play area looks (soft is agreed).
+4. ✓ Sight: the four levels (seeing now; seen recently held still and fading; seen long ago only the
+   big shapes; never seen black), far-off fires seen in the dark, a wide soft edge to the play area
+   (in the bible, 9.6 and 12.1).
 5. Places to raid: how a hospital, shop or pharmacy shows; searched versus unsearched.
    **Research:** use places at 50% confidence or more and not closed, matched to the building they
    stand in; the categories that matter (medical, food, hardware, police, schools, stations).

@@ -386,9 +386,16 @@ Four levels, blended as a **gradient that fades to black**, on the map and insid
 | Level | Looks like | Shows |
 | --- | --- | --- |
 | **Seeing now** | Full colour | Live things: zombies, people, smoke |
-| **Seen recently** | Dimmer, colour fading | The map as last seen, with "last seen" times |
-| **Seen long ago** | Dark and grey | Old memory; may be wrong now |
+| **Seen recently** | The picture held still, colour fading, a step dimmer | The map as last seen, nobody in it; tap for when it was last seen |
+| **Seen long ago** | Dark and grey, only the big shapes (houses, roads, walls) | Old memory; small things are forgotten, and it may be wrong now |
 | **Never seen** | Black | Nothing; scouts are sent to find out |
+
+How it looks (agreed; reference `art/map/sight_levels.png` and `sight_map.png`):
+- The levels meet in a few hard steps, like light at night, not a smooth blur.
+- Memory always sits below the present: by day each step is clear; at night the steps are gentler (and every circle shrinks), or everything remembered would sink into black.
+- A camp you have found keeps its relationship colour in memory (who they are is the one thing you are sure of); long ago it is a flat shape in that colour.
+- **Light is seen from far off:** at night a stranger's fire shows as a small pool of light in the black, even where you have never been. You know someone is there, not who.
+- The edge of the play area (12.1) is a much wider, softer fade than the edge of sight, so the two never look alike.
 
 Each camp sees a **circle**. It grows with better scouts (Senses), taller guard towers and camping in tall buildings; it shrinks at night and in smoke, rain or heat haze. Scouts sent out reveal as they go. Inside a building, each crew member sees by line of sight and torchlight; rooms seen through windows count as "seen".
 
@@ -485,7 +492,7 @@ Your goods and theirs, a **balance meter** (they'd accept / they want more / you
 
 - Built from **OpenStreetMap** (buildings and types, roads, rivers, parks, power stations and substations, prisons, hospitals, banks) plus **elevation data**.
 - **Three zoom levels:** city (territories, hordes as a heat map, coastline, what's scouted), district (streets, buildings, walls, zombies), interior (the tactical grid).
-- **The playable area grows with the base.** A game starts on a small patch around the first building (the street and the blocks beside it); as the base grows (more people, claimed buildings, safe zones, outposts) the edge pushes outward in steps. Beyond the edge is the unknown, drawn black. **The edge is soft:** the map fades into the dark over a band rather than stopping at a line, and the band moves outward as the base grows. (Exactly how it looks is still being designed.)
+- **The playable area grows with the base.** A game starts on a small patch around the first building (the street and the blocks beside it); as the base grows (more people, claimed buildings, safe zones, outposts) the edge pushes outward in steps. Beyond the edge is the unknown, drawn black. **The edge is soft:** the map fades into the dark over a wide band (about 20 m, in several steps) rather than stopping at a line, and the band moves outward as the base grows. New ground starts black until someone walks into it (9.6).
 - The full playable **district is about 4–6 km across**, reached late in a game; **travel is slowed by danger** (creeping, detours around hordes and water), so cleared routes and safe zones become fast lanes. **Long games can expand into neighbouring districts.**
 - Small towns have patchy data (many buildings with no type): sensible guesses fill the gaps (small buildings in housing areas are houses, big boxes in industrial areas are warehouses).
 - **Data rules:** a building with only a floor count is 3 m a floor; underground buildings are dropped; a place (pharmacy, police station, hospital) is kept only if the data is at least 50% sure it exists and it isn't marked closed, and it is given to the building it stands in; rivers, canals and streams get fixed widths where only a centre line exists. Where OpenStreetMap lacks a height, roof shape or use, Overture's value is used.
@@ -708,6 +715,7 @@ Curated starts get their own prologue.
   - *The dead* are dark shapes in the dark, plain once they step into light.
   - *Dawn shows the night's cost:* fires burnt down to smoke, and what came in the night lying by the wall.
   - Reference: `art/map/night.png`, `night_camp.png` and `night_not_blue.png`.
+- **Sight (agreed):** what you know is the last layer, over everything else: seeing now in full colour; seen recently held still, fading and dimmer; seen long ago only the big shapes, dark and grey; never seen black; the play area's edge a wide soft fade. Details in 9.6. Reference: `art/map/sight_levels.png` and `sight_map.png`.
 - **Camp colour filter (provisional, agreed for now):** a translucent colour laid over everything inside a camp's walls (ground, buildings and the people in it; **the walls keep their own colours**, so wear and damage stay readable), at about 40% strength, keeping darks dark and lights light. The world outside stays strictly on palette apart from the light of the time of day; the filter is the one other deliberate exception. The colour shows **how that camp stands with you, not who they are**: **blue = yours, red = enemy, violet = neutral, green = ally** (not yellow: the summer noon light is warm yellow). It changes when the relationship changes (a neutral camp you raid turns red). Which group a camp belongs to is told by its own look (walls, cloth, people) and its name.
   - **The colour never changes with weather or time of day.** The world is drawn first (ground, camp, weather, light) and the camp colour goes on last, held to the colour it has on an ordinary day. Rain, snow and dust still show inside a camp, but its colour never shifts, so a camp reads the same at noon, at night, in winter and in a dust storm. Reference: `art/map/camp_colour_permanent.png`.
   - Still to check: enemy red and ally green look alike to players with red-green colour blindness (the walls, people and name still tell them apart).
