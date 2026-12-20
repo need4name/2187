@@ -8,8 +8,8 @@ What still needs talking through, agreeing, mocking up and locking, in order. �
 ### The map
 1. ✓ Ground and street stages: the four stages and a brightness step for each kind of surface
    (in the bible, 14.1). Still open: whether loose bones and belongings from the day are shown.
-2. Seasons and weather: wet stormy winters, the rare "white week", dust storms, heat haze. Fix the
-   old "snow" line in the bible.
+2. ✓ Seasons and weather: spring flush, a burning summer noon, dust storms, autumn storms, a wet
+   grey winter, the rare white week (in the bible, 14.1).
 3. Night: darkness, lamps, fires, the "blue night".
 4. Sight: how the four sight levels look; how the soft edge of the play area looks (soft is agreed).
 5. Places to raid: how a hospital, shop or pharmacy shows; searched versus unsearched.
