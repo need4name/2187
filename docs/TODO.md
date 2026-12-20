@@ -20,8 +20,11 @@ What still needs talking through, agreeing, mocking up and locking, in order. �
      answers "where haven't we searched?" (in the bible, 14.1).
    - ✓ The town centre: narrow shop plots cut from the map's blocks, pitched fronts and flat extensions
      behind, pale paving, real landmarks, awnings for the far side (in the bible, 14.1).
-   - Then how a hospital, shop, pharmacy and surgery show on it. In the tilted view only fronts facing
-     down the screen are seen, so places are often told from above (awnings, yards, car parks).
+   - ✓ Places to raid: chemist, supermarket, surgery and hospital told from above by shape and story;
+     place signs (a blank board until read, then a bold symbol with a gold rim); seven symbols; only
+     kinds of place that could last 150 years; charge rare (in the bible, 14.1).
+   Still open: whether the centuries also show on the buildings themselves (old brick, a smashed
+   2060s smart-glass front, 2187 tarps and planks).
    **Research:** use places at 50% confidence or more and not closed, matched to the building they
    stand in; only the kinds that matter (medical, food, hardware, police, schools, stations), dropping
    home businesses at houses and duplicates (in the bible's data rules).
