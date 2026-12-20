@@ -374,6 +374,9 @@ Ordinary nights resolve on their own from your defences, with a report. Big atta
 - A **closed loop** becomes a **safe zone** once you've **cleared** what's inside: farm plots (soil or hydroponic), free movement, morale, more settlers, a market where traders visit.
 - Every stretch needs guards and repairs; grow too fast and you're thin. Factions see your size: respect, and a target.
 - Each wall section has its own health; night attacks go for the weakest.
+- **Wall stages (agreed look):** planned (stakes and a gold string) → being built (posts first, material piled beside it, crew at the working end) → finished → worn → badly damaged → **breached** (the hole edged in red, the only red on a wall) → repaired (patched in whatever was to hand; repairs stay visible, so an old wall is a patchwork of its history). Damage is read from the picture; a health bar appears only when a section is tapped. Bodies, scratches and stains are left by night attacks until cleared. Walls keep their own colours under the camp filter.
+- **Where it failed:** after a breach or a bad night, small red flags stay on the map where the wall gave way, so the player can see which decision failed.
+- **A bigger camp costs more to hold:** every stretch of wall needs material, guards and repairs, so enclosing more protects more people but defends them more thinly.
 - Walls on low ground may need flood barriers against storm surges.
 
 ### 9.6 Sight
@@ -485,9 +488,11 @@ Your goods and theirs, a **balance meter** (they'd accept / they want more / you
 - **The playable area grows with the base.** A game starts on a small patch around the first building (the street and the blocks beside it); as the base grows (more people, claimed buildings, safe zones, outposts) the edge pushes outward in steps. Beyond the edge is the unknown, drawn black. *(Whether the edge is hard or soft is still being designed.)*
 - The full playable **district is about 4–6 km across**, reached late in a game; **travel is slowed by danger** (creeping, detours around hordes and water), so cleared routes and safe zones become fast lanes. **Long games can expand into neighbouring districts.**
 - Small towns have patchy data (many buildings with no type): sensible guesses fill the gaps (small buildings in housing areas are houses, big boxes in industrial areas are warehouses).
+- **Data rules:** a building with only a floor count is 3 m a floor; underground buildings are dropped; a place (pharmacy, police station, hospital) is kept only if the data is at least 50% sure it exists and it isn't marked closed, and it is given to the building it stands in; rivers, canals and streams get fixed widths where only a centre line exists. Where OpenStreetMap lacks a height, roof shape or use, Overture's value is used.
+- **Real geography makes the tactics:** bridges are choke points and can be blocked or brought down; tall buildings see further; dry, scorched green burns and fire spreads across it; the rising sea and tides cut and open routes.
 - Interiors are generated from the building's type, footprint and floors.
-- Map data comes from **Overture Maps** (built largely from OpenStreetMap, plus open building outlines), read straight from its public files. On-screen credit: "© OpenStreetMap contributors, Overture Maps Foundation".
-- **Readable map rules:** about five flat colours, no texture noise; **show decisions, not data** (only a few labelled places: home, targets, rivals); the same pixel size, palette and 2.5D lift as interiors, so the town map and a heist board look like one world at two zooms.
+- Map data comes from **Overture Maps** (built largely from OpenStreetMap, plus open building outlines), read straight from its public files. On-screen credit: "© OpenStreetMap contributors, Overture Maps Foundation", with every source Overture lists on the credits screen.
+- **Readable map rules:** about five flat colours, no texture noise; **the city stays calm and meaning is laid on top of it** (camp colour, danger red, your gold); **show decisions, not data** (only a few labelled places: home, targets, rivals); the same pixel size, palette and 2.5D lift as interiors, so the town map and a heist board look like one world at two zooms.
 
 ### 12.2 Starts (like CK3)
 
@@ -714,6 +719,8 @@ Curated starts get their own prologue.
 - **Performance:** the city is pre-drawn into image tiles once and cached; only moving things are drawn live; **fast-forward runs in a background worker**; full simulation for people who matter, lighter numbers for settlers and crowds.
 - **Spoilers in a public repo:** neutral names in code (the plan lives in a generic "world phases" system), late-game content stored scrambled in data files, careful commit messages. None of this is security; it just stops casual spoilers. The rule that matters is that the game never shows it.
 - Map data needs network access to OpenStreetMap (Overpass) and an elevation tile source.
+- **Movement on real streets is the riskiest system** (other real-map games are hurt most by people getting stuck, detouring or walking into danger). Build it early: a street graph from Overture's road segments and their junctions (a gate or wall cuts edges), plus a fine walk grid for yards, gaps and building interiors; tested on Marlbrook and Bromsgrove before anything sits on top of it.
+- **Map data licence (launch task):** Overture's buildings, roads and base layers are ODbL (share-alike). Publish the derived map data and the script that makes it, ship the licence texts (ODbL; CDLA Permissive 2.0 and Apache 2.0 for places), and list every Overture source in the credits.
 
 ---
 

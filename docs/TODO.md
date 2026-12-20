@@ -1,0 +1,134 @@
+# To discuss
+
+What still needs talking through, agreeing, mocking up and locking, in order. ✓ = agreed for now.
+"Research" marks points from `docs/research/zombies-arent-real.md`.
+
+## Test version (first playable: survive and rob in Marlbrook and Bromsgrove)
+
+### The map
+1. Ground and street stages: agree and lock the look. **Research:** the city must stay calm and
+   neutral so that meaning laid on top (camp colour, red, gold) reads at a glance.
+2. Seasons and weather: wet stormy winters, the rare "white week", dust storms, heat haze. Fix the
+   old "snow" line in the bible.
+3. Night: darkness, lamps, fires, the "blue night".
+4. Sight: how the four sight levels look; whether the play area's edge is hard or soft.
+5. Places to raid: how a hospital, shop or pharmacy shows; searched versus unsearched.
+   **Research:** use places at 50% confidence or more and not closed, matched to the building they
+   stand in; the categories that matter (medical, food, hardware, police, schools, stations).
+6. Street furniture: UV shades, misters, rain catchers.
+7. **New: view switches.** One map, a few information views (what buildings are, heights or sight
+   lines, danger). Research: their "Classes" and "Height" toggles work well.
+8. **New: real geography as tactics.** How bridges (block or bring down), tall buildings (see
+   further), dry green (burns) and the tide (cuts routes) show on the map.
+
+### People on the map
+9. Your crew at play size: walking, working, carrying, guarding, hurt.
+10. Telling people apart: names, the thin outline, and whether the bible's outline-colour rule
+    stays.
+11. Strangers and other groups' people.
+12. The dead: the kinds, how they move, how they crowd at walls and doors, bodies on the ground.
+    **Research:** a crowd must still read when it's huge; decide how big crowds are drawn.
+
+### Your base
+13. ✓ Camp colour filter: blue yours, red enemy, yellow neutral, green ally (provisional).
+14. Claiming a building: before and after; rooms showing from outside.
+15. Fortifying: windows, doors, roof lookouts and gardens.
+16. ✓ Walls, scrap and timber tier: planned → built → worn → badly damaged → breached → repaired;
+    health bar only on tap. Still to do: the other tiers (junk, containers, reinforced).
+17. **New: red breach flags,** left on the map where a wall gave way, so you see what failed
+    (research).
+18. **New: the cost of a bigger camp:** how the player sees that a longer wall is thinner
+    (material, guards, repairs per stretch) before committing (research).
+19. Gates and watchtowers. **Research:** a gate is a cut in the movement network; decide how gates
+    open and close for your people but not the dead.
+20. Things being worked on: how repair or building in progress shows.
+
+### Heists (inside buildings)
+21. The inside view: roof fading away, floors, walls, furniture, cover.
+22. Noise: the noise ripple, and sleepers waking.
+23. The heist steps: approach, searching, pulling out, walking home.
+24. The results screen.
+
+### The day
+25. A turn: giving jobs, the end-of-day report.
+26. The night report. **Research:** show where the defence failed (breach flags) and what it
+    cost.
+27. Upkeep: food, water, charge, and running low.
+28. **New: nights the dead can't reach** (a bridge down, a sealed camp): how a stalled fight ends
+    (research).
+
+### Screens
+29. The main map screen on a phone, and the bottom sheets.
+30. A person's details screen.
+31. The base and building screen.
+32. The heist screen.
+33. Start selection: the first two menus need more character. **Research:** centre each start on
+    the busiest spot, the densest cluster of buildings.
+34. Icons: the pixel icon set.
+
+### The prologue
+35. How the tutorial opens, and the jump to "months later".
+
+### Sound
+36. Base sounds, the dead, noise cues, a few music sketches.
+
+### Tech groundwork (research: the biggest risks)
+37. **New: movement on real streets.** A street graph from Overture road segments and their
+    junctions, plus a fine walk grid for yards, gaps and interiors. Test on Marlbrook and
+    Bromsgrove early. This is where the other game struggled most (people stuck, detours, walking
+    into danger).
+38. **New: performance on a big map.** Pre-drawn cached tiles; load only around the play area;
+    test on a phone early.
+39. **New: map data rules.** 3 m per floor when only floors are known; drop underground buildings;
+    fixed river, canal and stream widths; OpenStreetMap first, Overture filling gaps.
+40. **New: licensing.** Publish the derived map data and our conversion script (ODbL), ship the
+    licence texts, list every Overture source in the credits.
+
+## Final version (later)
+
+### The world
+41. Factions: each group's camp, people and look.
+42. Diplomacy screens.
+43. Trade and the market.
+44. Rivals heisting you: what an attack on your base looks like.
+45. Ending a faction: remnants and rebuilds.
+46. The coalition and its name.
+
+### The machines
+47. Machine things: drones, machine communities, the perfect cyan look.
+48. What only chipped crew see.
+49. Clues the world leaves lying around.
+50. The machines' plan advancing: the world and the music changing.
+
+### Zombies, full set
+51. Every kind, the implants, the sun tiers, the network, hordes.
+
+### People and lives
+52. Relationships and romance.
+53. Children, ageing, the leader passing on.
+54. Implants on your own crew.
+55. Stress, injuries, the bite, grief.
+
+### The world map
+56. Sea level: drowned streets, tides, storm surges against walls.
+57. Rich and poor districts.
+58. Wonders: mirrors, the beam, cults.
+59. Other regions and cities.
+60. The wider world: radio, refugees, sea traders.
+
+### Systems
+61. Outposts; tearing buildings down.
+62. Fast-forward.
+63. Endless mode, saves, difficulty. **Research:** small number changes (cooldowns, costs) can
+    change the whole feel; balance with many playtests and a simulator.
+64. Later: vehicles and fuel, boats and expeditions, speedrun mode.
+65. **New, maybe:** a "type any town" mode beyond the hand-picked starts. Their most loved
+    feature, but hand-picked starts stay our quality bar.
+66. **New, maybe:** co-op. Players loved it in the other game; not in our plans so far.
+
+### Polish
+67. iPad layout, final music and sound, accessibility (colour-blind safety, text size).
+
+## Waiting on the user
+- Hard or soft edge to the play area.
+- Which games' look they love.
