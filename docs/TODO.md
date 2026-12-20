@@ -15,9 +15,16 @@ What still needs talking through, agreeing, mocking up and locking, in order. �
 4. ✓ Sight: the four levels (seeing now; seen recently held still and fading; seen long ago only the
    big shapes; never seen black), far-off fires seen in the dark, a wide soft edge to the play area
    (in the bible, 9.6 and 12.1).
-5. Places to raid: how a hospital, shop or pharmacy shows; searched versus unsearched.
+5. The town centre and places to raid, in three steps:
+   - ✓ Searched or not: told by the door, the sand and a gold mark at the gate; the information view
+     answers "where haven't we searched?" (in the bible, 14.1).
+   - **New: the town centre.** How Bromsgrove High Street looks (terraces, yards, car parks, paving);
+     our street so far is only houses, and most places to raid are in the centre.
+   - Then how a hospital, shop, pharmacy and surgery show on it. In the tilted view only fronts facing
+     down the screen are seen, so places are often told from above (awnings, yards, car parks).
    **Research:** use places at 50% confidence or more and not closed, matched to the building they
-   stand in; the categories that matter (medical, food, hardware, police, schools, stations).
+   stand in; only the kinds that matter (medical, food, hardware, police, schools, stations), dropping
+   home businesses at houses and duplicates (in the bible's data rules).
 6. Street furniture: UV shades, misters, rain catchers.
 7. **New: view switches.** One map, a few information views (what buildings are, heights or sight
    lines, danger). Research: their "Classes" and "Height" toggles work well.
