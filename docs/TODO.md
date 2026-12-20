@@ -10,7 +10,8 @@ What still needs talking through, agreeing, mocking up and locking, in order. �
    (in the bible, 14.1). Still open: whether loose bones and belongings from the day are shown.
 2. ✓ Seasons and weather: spring flush, a burning summer noon, dust storms, autumn storms, a wet
    grey winter, the rare white week (in the bible, 14.1).
-3. Night: darkness, lamps, fires, the "blue night".
+3. ✓ Night: a dark grey night (not blue), gold light for people, cyan for machines, camps as lit
+   islands (in the bible, 14.1).
 4. Sight: how the four sight levels look; how the soft edge of the play area looks (soft is agreed).
 5. Places to raid: how a hospital, shop or pharmacy shows; searched versus unsearched.
    **Research:** use places at 50% confidence or more and not closed, matched to the building they
