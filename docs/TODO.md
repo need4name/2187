@@ -11,7 +11,7 @@ What still needs talking through, agreeing, mocking up and locking, in order. âœ
 2. Seasons and weather: wet stormy winters, the rare "white week", dust storms, heat haze. Fix the
    old "snow" line in the bible.
 3. Night: darkness, lamps, fires, the "blue night".
-4. Sight: how the four sight levels look; whether the play area's edge is hard or soft.
+4. Sight: how the four sight levels look; how the soft edge of the play area looks (soft is agreed).
 5. Places to raid: how a hospital, shop or pharmacy shows; searched versus unsearched.
    **Research:** use places at 50% confidence or more and not closed, matched to the building they
    stand in; the categories that matter (medical, food, hardware, police, schools, stations).
@@ -130,5 +130,4 @@ What still needs talking through, agreeing, mocking up and locking, in order. âœ
 67. iPad layout, final music and sound, accessibility (colour-blind safety, text size).
 
 ## Waiting on the user
-- Hard or soft edge to the play area.
 - Which games' look they love.
