@@ -18,8 +18,8 @@ What still needs talking through, agreeing, mocking up and locking, in order. �
 5. The town centre and places to raid, in three steps:
    - ✓ Searched or not: told by the door, the sand and a gold mark at the gate; the information view
      answers "where haven't we searched?" (in the bible, 14.1).
-   - **New: the town centre.** How Bromsgrove High Street looks (terraces, yards, car parks, paving);
-     our street so far is only houses, and most places to raid are in the centre.
+   - ✓ The town centre: narrow shop plots cut from the map's blocks, pitched fronts and flat extensions
+     behind, pale paving, real landmarks, awnings for the far side (in the bible, 14.1).
    - Then how a hospital, shop, pharmacy and surgery show on it. In the tilted view only fronts facing
      down the screen are seen, so places are often told from above (awnings, yards, car parks).
    **Research:** use places at 50% confidence or more and not closed, matched to the building they
