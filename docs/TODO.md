@@ -29,6 +29,12 @@ What still needs talking through, agreeing, mocking up and locking, in order. âœ
    stand in; only the kinds that matter (medical, food, hardware, police, schools, stations), dropping
    home businesses at houses and duplicates (in the bible's data rules).
 6. Street furniture: UV shades, misters, rain catchers.
+   - âœ“ First tried at 2 pixels a metre: too coarse, small things turned to specks. That led to the
+     **drawing style and zoom** decision: finer pixel art at 4 pixels a metre, five fixed zoom levels
+     with the same pixel size on screen, the far two unlocked by camp size (in the bible, 9.7 and 14.1).
+   - Next: street furniture again at the new detail, at each zoom level where it shows.
+   - Then: redraw the agreed map cards (ground, seasons, night, sight, searched, town centre, places,
+     signs) at the new detail. What was agreed in them stands; only the drawing changes.
 7. **New: view switches.** One map, a few information views (what buildings are, heights or sight
    lines, danger). Research: their "Classes" and "Height" toggles work well.
 8. **New: real geography as tactics.** How bridges (block or bring down), tall buildings (see
@@ -53,7 +59,8 @@ What still needs talking through, agreeing, mocking up and locking, in order. âœ
 17. **New: red breach flags,** left on the map where a wall gave way, so you see what failed
     (research).
 18. **New: the cost of a bigger camp:** how the player sees that a longer wall is thinner
-    (material, guards, repairs per stretch) before committing (research).
+    (material, guards, repairs per stretch) before committing (research). Also which camp sizes
+    unlock zoom levels 4 and 5.
 19. Gates and watchtowers. **Research:** a gate is a cut in the movement network; decide how gates
     open and close for your people but not the dead.
 20. Things being worked on: how repair or building in progress shows.
