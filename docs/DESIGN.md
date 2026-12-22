@@ -615,6 +615,42 @@ Read from the real map (big plots and parkland = rich; dense, small, industrial 
 - **Rain catchers and water tanks** on roofs. **Agreed look:** a round corrugated tank in a back yard, empty in summer and dark water to the brim in winter; a pair of drums under a gutter's end on a flat roof. Kept few, so the round shapes stand out in a square town. Tanks show to zoom level 3, drums at levels 1 and 2. Reference for all street furniture: `art/map/street_furniture.png`.
 - **Maglev lines:** raised walkways above tidal streets and zombies.
 
+#### Around the world (agreed)
+
+Every town needs the same few things from its streets: shade, cooling, water, a way to get around, and light. Each part of the world solved them its own way, so towns look different from each other. Two layers:
+- **The climate decides what's needed:** hot and dry, shade and water; hot and wet, cover from rain, drains and storm shutters; cold, heat and windbreaks.
+- **The region decides how it's built:** one or two signature pieces, all real today, that you'd recognise from above.
+
+| Region | Signature pieces |
+| --- | --- |
+| UK, Northern Europe | Frame shades, mister posts, round tanks (agreed, above) |
+| Mediterranean | Cloth sails strung across narrow streets from wall to wall; dead vine pergolas |
+| Gulf | Giant umbrella canopies that fold open; sealed, cooled bus shelters; wind towers on roofs |
+| India | A black water tank on nearly every roof; cloth and tarps over market lanes; tangles of wires |
+| China, Hong Kong | Air conditioners on every wall; roof tanks; bamboo scaffolding; covered walkways (agreed, below) |
+| Japan, Korea | Rows of vending machines; poles with heavy tangles of overhead wires; bike racks |
+| USA | Solar canopies over car parks; petrol station canopies; water towers |
+| Russia | Heating pipes above ground, arching over roads; kiosks; snow fences |
+| Africa | Water kiosks with rows of jerrycans; corrugated iron lean-tos |
+| Latin America | Roof water tanks; steel rods sticking up from unfinished top floors |
+
+- **Colours bend to the palette:** blue tarps and yellow jerrycans become faded sand or grey (blue is your camp, gold is your people); nothing is red (red is danger).
+- **The same zoom rules** as the street furniture above.
+- **The game picks the set on its own** from the country on the map; rich and poor districts change how much is still kept up.
+- **Machine-made kit** (charging pads, cameras, boards) is a separate step, later.
+- Each region is drawn on a real street there, one at a time.
+
+**Hong Kong (agreed).** Drawn on Robinson Road in the Mid-Levels, where the covered escalator crosses it: about 100 m up, above the risen sea. Months of nobody.
+- *The covered escalator:* a long roof on columns, crossing roads on bridges between the towers. Stopped since the fall. About one roof panel in ten is gone, and through the gap you see the dead stairs and handrails. The other covered walkways have their roofs whole.
+- *Air conditioners:* a grey box under about three windows in five, each with the dark stain its drips left down the wall below. Grey, so they show on pale tiled walls and dark ones alike.
+- *Bamboo scaffolding:* round one tower that was being repaired when the world fell. A grid of bamboo poles under faded grey netting (never the usual green or blue: those mean plants and your camp), torn open in two places to the poles, with the pole ends standing above the roof.
+- *Shop canopies:* concrete hoods over the pavement along the fronts of the lower buildings, cover from rain more than sun, with the shop fronts under them in deep shade.
+- *On the roofs:* a concrete water tank on most, and a lift machine room on the towers. One tank in three has lost its lid: in the wet summer the water is to the brim, in the dry winter what's left lies low in a corner.
+- *No misters:* mist doesn't cool air that is already wet.
+- *Green:* the wet summers keep the steep slopes wooded, drawn as olive tree crowns (England's rule adapted: plants grow where the water is).
+- *At each zoom level:* air conditioners and scaffolding show at levels 1 and 2; roof tanks and canopies to level 3; the escalator and covered walkways to level 4, because they are routes that matter.
+- Reference: `art/map/street_furniture_hong_kong.png` and `art/map/street_hong_kong_phone.png`.
+
 ### 12.8 What only chipped crew see
 
 - **Ghost overlays:** old adverts flickering on walls, dead navigation arrows, name tags over zombies. Sometimes something that **shouldn't be there**: a message, a new arrow.
@@ -700,7 +736,7 @@ Curated starts get their own prologue.
   - **Wonders in the sky and on the horizon:** the orbital mirror beam at dusk, turbines out at sea.
   - **Dressed for a scorched world:** sun hoods, face wraps, wide hats, respirators, layered salvage. Every person is recognisable by silhouette alone (hat, pack, prosthetic, coat) before their face.
 - **Pixel art, always.** Same family as 2059 but its own mood: **sun-bleached, salt-stained concrete, rust, overgrowth**, warm light where humans live.
-- **The city:** real outlines drawn onto a pixel grid, **4 pixels a metre** in the normal view, more at the closer zoom levels and less at the far ones (9.7). Finer pixel art was chosen over smooth flat shapes and over a coarser 2 pixels a metre, at which small things had no room and turned to specks (`art/map/drawing_styles.png`); roofs textured by building type; a **gentle 2.5D lift** from real floor counts (towers show sides and cast shadows); the sea over sunken zones and tidal streets filling and draining; light for time and season (warm dawn, a burning noon, a dark grey night, the mirror beam, heat shimmer, rain and dust; snow only in the rare white week).
+- **The city:** real outlines drawn onto a pixel grid, **4 pixels a metre** in the normal view, more at the closer zoom levels and less at the far ones (9.7). Finer pixel art was chosen over smooth flat shapes and over a coarser 2 pixels a metre, at which small things had no room and turned to specks (`art/map/drawing_styles.png`); roofs textured by building type; a **gentle 2.5D lift** from real floor counts (towers show sides and cast shadows). **Tall buildings:** a wall is drawn at most four floors tall, so a tower never hides the street behind it, while its shadow always runs full length across roads and lower roofs, so height reads from the shadow; the sea over sunken zones and tidal streets filling and draining; light for time and season (warm dawn, a burning noon, a dark grey night, the mirror beam, heat shimmer, rain and dust; snow only in the rare white week).
 - **Ground and streets (agreed):** the city stays calm so that what is laid on top of it (camp colour, red, gold, people) reads first.
   - **Each kind of surface has its own brightness step,** so the map still reads with the colour taken away. From palest to darkest: pavements, paved walking streets and sand drifts (where people walk is always palest); gardens and open ground (baked earth and gravel, never lawns, kept pale and sun-bleached); tile roofs; grey slate roofs (darker than the ground, and grey, never blue: blue is your camp); shade, a clear step below any open ground; roads. A thin dark contact line where house walls meet the ground.
   - **Quiet detail:** a garden fence is one step darker than the ground it stands on (no posts, no shadow); a front wall is one solid low line, brick for about one house in four; no dotted lines of small things; washing is a couple of cloths in quiet colours; weeds only in shaded gutters.
