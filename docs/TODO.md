@@ -31,7 +31,10 @@ What still needs talking through, agreeing, mocking up and locking, in order. âœ
 6. Street furniture: UV shades, misters, rain catchers.
    - âœ“ First tried at 2 pixels a metre: too coarse, small things turned to specks. That led to the
      **drawing style and zoom** decision: finer pixel art at 4 pixels a metre, five fixed zoom levels
-     with the same pixel size on screen, the far two unlocked by camp size (in the bible, 9.7 and 14.1).
+     with the same pixel size on screen (in the bible, 9.7 and 14.1).
+   - âœ“ Levels revised: the step at 8 pixels a metre dropped (it gave nothing in play) and a farther
+     level added at half a pixel a metre, most of a town centre on one screen. The building and street
+     views are open from the start; the far three unlock as the camp grows.
    - Next: street furniture again at the new detail, at each zoom level where it shows.
    - Then: redraw the agreed map cards (ground, seasons, night, sight, searched, town centre, places,
      signs) at the new detail. What was agreed in them stands; only the drawing changes.
@@ -60,7 +63,7 @@ What still needs talking through, agreeing, mocking up and locking, in order. âœ
     (research).
 18. **New: the cost of a bigger camp:** how the player sees that a longer wall is thinner
     (material, guards, repairs per stretch) before committing (research). Also which camp sizes
-    unlock zoom levels 4 and 5.
+    unlock zoom levels 3, 4 and 5.
 19. Gates and watchtowers. **Research:** a gate is a cut in the movement network; decide how gates
     open and close for your people but not the dead.
 20. Things being worked on: how repair or building in progress shows.
