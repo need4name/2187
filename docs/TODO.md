@@ -35,7 +35,8 @@ What still needs talking through, agreeing, mocking up and locking, in order. �
    - ✓ Levels revised: the step at 8 pixels a metre dropped (it gave nothing in play) and a farther
      level added at half a pixel a metre, most of a town centre on one screen. The building and street
      views are open from the start; the far three unlock as the camp grows.
-   - Next: street furniture again at the new detail, at each zoom level where it shows.
+   - ✓ Street furniture at the new detail, at each zoom level where it shows (in the bible, 12.7).
+   - Next: more street furniture, so towns around the world look different from each other.
    - Then: redraw the agreed map cards (ground, seasons, night, sight, searched, town centre, places,
      signs) at the new detail. What was agreed in them stands; only the drawing changes.
 7. **New: view switches.** One map, a few information views (what buildings are, heights or sight

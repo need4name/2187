@@ -607,9 +607,12 @@ Read from the real map (big plots and parkland = rich; dense, small, industrial 
 - **Hydration stations** (counterfeit cartridges exist).
 - **Delivery lockers** (tiny heists, need codes).
 - **Air scrubber towers and respirator vending** (filters matter in smoke and ozone season).
-- **UV shades and cooling misters** (mostly broken; fixing one makes a street usable in heat).
+- **UV shades and cooling misters** (mostly broken; fixing one makes a street usable in heat). **Agreed look:**
+  - *Shades:* a steel frame on four poles, about 9 m by 5 m and 4 m up, over the walking street; only a few to a street. Three states: the bare rusted frame, a rag of the old cloth caught in a corner; the old cloth, faded, a hole torn in and a strip hanging; fixed by your people with two odd sheets roped to the frame. Cloth is faded sand, wood or rust, never blue (blue is your camp). A shade with cloth throws real shade on the paving.
+  - *Misters:* a 3 m post with a short spray bar on top: a T, never a ring (a ring seen from above reads as a pin). Years of spraying stained the paving a step darker in a teardrop blown downwind. Fixed: fed from a drum of rain water by a hose, the paving under it wet, and mist drifting on the wind in the palest water colour (it moves in the game).
+  - *At each zoom level:* misters and bare frames show only at levels 1 and 2 (thinner than a pixel further out); shades with cloth show to level 4, there as a plain patch with its shadow and no outline (an outline reads as a selection box).
 - **Drone docks and robot garages**, dormant until the machines' plan wakes them.
-- **Rain catchers and water tanks** on roofs.
+- **Rain catchers and water tanks** on roofs. **Agreed look:** a round corrugated tank in a back yard, empty in summer and dark water to the brim in winter; a pair of drums under a gutter's end on a flat roof. Kept few, so the round shapes stand out in a square town. Tanks show to zoom level 3, drums at levels 1 and 2. Reference for all street furniture: `art/map/street_furniture.png`.
 - **Maglev lines:** raised walkways above tidal streets and zombies.
 
 ### 12.8 What only chipped crew see
