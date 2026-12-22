@@ -141,7 +141,20 @@ What still needs talking through, agreeing, mocking up and locking, in order. âœ
 55. Stress, injuries, the bite, grief.
 
 ### The world map
-56. Sea level: drowned streets, tides, storm surges against walls.
+56. **Sea level, for places half under water.** Many players will want to start in their own area,
+    and for lots of them that's a town half under the sea. The bible has the rules (12.4) but nothing
+    is drawn yet. Talk it through in steps:
+    - See it on real places: the 50 m higher coastline drawn over a few real towns and cities (a
+      coastal town, a big city such as London, the Gulf coast, Hong Kong's drowned tower districts),
+      so we know what players will meet.
+    - What it looks like: drowned streets, tower tops standing out as islands, tidal streets,
+      salt-blighted ground, tide marks on walls, at each zoom level.
+    - How it plays: tides cutting routes between turns, floors going damp, tidal and drowned, boats,
+      heists below the waterline at low tide, the dead coming up out of the water, sea walls against
+      surges.
+    - What it means for starts: which coastal starts play well, and what a start that's mostly sea
+      offers.
+    - Wind towers come back here, on the drowned Gulf coast (12.7).
 57. Rich and poor districts.
 58. Wonders: mirrors, the beam, cults.
 59. Other regions and cities.
