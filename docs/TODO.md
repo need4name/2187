@@ -3,7 +3,25 @@
 What still needs talking through, agreeing, mocking up and locking, in order. ✓ = agreed for now.
 "Research" marks points from `docs/research/zombies-arent-real.md`.
 
-## Test version (first playable: survive and rob in Marlbrook and Bromsgrove)
+## Build the first playable (now)
+
+Survive and rob in Marlbrook and Bromsgrove, built one step at a time. Each step: talk it through,
+agree it, build it, try it on your phone at the game's link (https://need4name.github.io/2187/),
+then lock it. Anything not yet designed is a plain stand-in until its turn. The design points
+further down are settled when a step needs them, not before.
+
+1. **The map.** Marlbrook and Bromsgrove drawn in the game at the building and street zooms, moved
+   around with a finger, smooth on a phone (points 37–39 below).
+2. **Walking.** One of your people walks the real streets to where you tap, and never gets stuck
+   (point 37).
+3. **Out on a raid.** The dead on the streets, one building to search, noise, getting home
+   (points 12 and 21–23).
+4. **The day.** Giving jobs, ending the day, the night, the report, food and water running low
+   (points 25–27).
+5. **A home.** Claiming a building and fortifying it (points 14–16).
+6. **The opening.** The prologue and the jump to "months later" (point 35).
+
+## Test version: design points (first playable: survive and rob in Marlbrook and Bromsgrove)
 
 ### The map
 1. ✓ Ground and street stages: the four stages and a brightness step for each kind of surface
@@ -44,7 +62,8 @@ What still needs talking through, agreeing, mocking up and locking, in order. �
      Roofs made busy with stair huts, sand and plant, so big flat roofs don't read as empty.
    - ✓ Japan, in the lanes north of Hachioji station in west Tokyo (well above the risen sea). Roofs
      busy from the start: aerials, solar water heaters, tanks on stands; balconies on the flats.
-   - Next: the other regions, one at a time.
+   - Paused until the first playable is done: the other regions, one at a time (the USA next, on
+     East Colfax Avenue in Denver).
    - Still open: how hills and slopes show (in Hong Kong only the stair streets tell you).
    - Then: redraw the agreed map cards (ground, seasons, night, sight, searched, town centre, places,
      signs) at the new detail. What was agreed in them stands; only the drawing changes.

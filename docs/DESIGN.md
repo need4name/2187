@@ -851,7 +851,7 @@ Curated starts get their own prologue.
 
 ## 16. Build plan
 
-Plan in plain words, then **mockups of every screen and piece of art**, then build once approved; in stages, showing each.
+Get to the first playable first, then polish. Each stage in plain words, then **mockups of what that stage needs**, then build once approved, then try it on a phone; in stages, showing each. Art for later stages waits until they come.
 
 0. **Mockups:** Marlbrook and Bromsgrove as the sun-bleached 2.5D pixel city; the coastal test site's sea level zones; the tactical board; crew portraits; phone and iPad layouts.
 1. **The real map** (the biggest risk): load Marlbrook and Bromsgrove from OpenStreetMap and elevation, turn real places into their 2187 versions, check it runs smoothly on a phone. Then the coastal test site with sea level and the rising sea.
