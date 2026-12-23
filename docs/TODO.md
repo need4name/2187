@@ -14,8 +14,13 @@ further down are settled when a step needs them, not before.
    around with a finger, smooth on a phone (points 37–39 below). Built: about 3.4 by 5.5 km from
    Marlbrook to Bromsgrove town centre, opening on the High Street; drag to move (a flick glides),
    pinch to jump between the two views. The phone draws it from a map file of about 0.9 MB.
-2. **Walking.** One of your people walks the real streets to where you tap, and never gets stuck
-   (point 37).
+2. ✓ **Walking.** One of your people walks the real streets to where you tap, and never gets stuck
+   (point 37). Built: tap anywhere and they walk there, keeping to streets unless cutting across is
+   clearly shorter, wading brooks only to save a long way round, stopping beside a tapped building,
+   going to the nearest spot they can reach when a place is cut off; the route as gold dots; a gold
+   counter as a stand-in for the person; a gold pointer at the screen's edge when they're off screen.
+   Checked with 20,000 random trips: every one found its way, none through a building, 99 in 100
+   within 5% of the best route.
 3. **Out on a raid.** The dead on the streets, one building to search, noise, getting home
    (points 12 and 21–23).
 4. **The day.** Giving jobs, ending the day, the night, the report, food and water running low
@@ -129,10 +134,11 @@ further down are settled when a step needs them, not before.
 36. Base sounds, the dead, noise cues, a few music sketches.
 
 ### Tech groundwork (research: the biggest risks)
-37. **New: movement on real streets.** A street graph from Overture road segments and their
-    junctions, plus a fine walk grid for yards, gaps and interiors. Test on Marlbrook and
-    Bromsgrove early. This is where the other game struggled most (people stuck, detours, walking
-    into danger).
+37. ✓ **New: movement on real streets.** This is where the other game struggled most (people
+    stuck, detours, walking into danger). Decided with step 2: a walking map of everywhere except
+    the buildings as drawn and deep water, kept half a person's width clear, cut into triangles
+    (street, open ground, water to wade); routes found across them and pulled tight. Still to come:
+    steering round the dead (step 3), gates and walls cutting routes (point 19), interiors (point 21).
 38. ✓ **New: performance on a big map.** Decided with step 1: the phone draws the map itself from a
     small map file, a tile at a time in the background, and keeps what it drew. Marlbrook and
     Bromsgrove (about 19 square kilometres) is a 0.9 MB download; a tile takes about 15 thousandths
