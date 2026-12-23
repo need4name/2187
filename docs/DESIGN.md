@@ -625,7 +625,7 @@ Every town needs the same few things from its streets: shade, cooling, water, a 
 | --- | --- |
 | UK, Northern Europe | Frame shades, mister posts, round tanks (agreed, above) |
 | Mediterranean | Cloth sails strung across narrow streets from wall to wall; dead vine pergolas |
-| Gulf | Giant umbrella canopies that fold open; sealed, cooled bus shelters; wind towers on roofs |
+| Gulf | Giant umbrella canopies that fold open; sealed, cooled bus shelters; date palms down the middle of the road; stair huts and tanks on the roofs (agreed, below). Wind towers belong to the old coast towns, which are sea at the start: they come with the drowned coast |
 | India | A black water tank on nearly every roof; cloth and tarps over market lanes; tangles of wires |
 | China, Hong Kong | Air conditioners on every wall; roof tanks; bamboo scaffolding; covered walkways (agreed, below) |
 | Japan, Korea | Rows of vending machines; poles with heavy tangles of overhead wires; bike racks |
@@ -650,6 +650,14 @@ Every town needs the same few things from its streets: shade, cooling, water, a 
 - *Green:* the wet summers keep the steep slopes wooded, drawn as olive tree crowns (England's rule adapted: plants grow where the water is).
 - *At each zoom level:* air conditioners and scaffolding show at levels 1 and 2; roof tanks and canopies to level 3; the escalator and covered walkways to level 4, because they are routes that matter.
 - Reference: `art/map/street_furniture_hong_kong.png` and `art/map/street_hong_kong_phone.png`.
+
+**The Gulf (agreed).** Drawn on Tahlia Street in Olaya, Riyadh, just east of Olaya Street: 600 m up in the desert. The Gulf's coast cities are almost all sea when a game starts, so the region is drawn inland. Months of nobody. The hottest, driest place yet: no green but a palm where shade or water lets it live, and heavy sand drifts on the north-west wind. Misters suit the dry air here again.
+- *Umbrella canopies:* 8 m square on a single column 8 m up, in a row along the shop-side pavements about 10 m apart, their cloth faded sand. Each is stuck where it stopped: open with two of its four panels left; folded shut, a post with a small bundle on top from above, its cloth kept safe inside (so worth opening); or open with only its square frame of arms. Fixed: opened by hand, roped down at the corners, the lost panels replaced with odd sheets.
+- *Sealed bus shelters,* at the real stops: a glass box 7 m by 2 m with a flat white roof and its dead cooling unit on top. Cracked glass, sand blown in up to the bench and heaped against the windward side.
+- *Date palms down the middle of the road,* one every 9 m. Most long dead: their fronds hang in a brown skirt round the trunk below a small ragged tuft. Some stripped to the trunk; a few fallen across the strip. A live one, olive with a crown 6 m across, only where shade or water lets it live.
+- *On the roofs:* a stair hut with its door on nearly every roof, the white water tanks often standing on it; air conditioner units; satellite dishes all turned south; sand heaped inside the parapet on the wind's side; the stepped Najdi parapet on about one building in three. Big shop roofs have skylights, blocks of big air conditioner units with their ducts, tanks and vent pipes spread over the whole roof, with sand trailing from some of them.
+- *At each zoom level:* tanks, units, dishes, folded umbrellas, bare frames and stripped palms show at levels 1 and 2; stair huts, skylights, roof sand, bus shelters and dead palms to level 3; umbrellas with cloth to level 4.
+- Reference: `art/map/street_furniture_gulf.png` and `art/map/street_gulf_phone.png`.
 
 ### 12.8 What only chipped crew see
 

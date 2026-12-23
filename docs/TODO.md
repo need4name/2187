@@ -40,7 +40,9 @@ What still needs talking through, agreeing, mocking up and locking, in order. �
      two real signature pieces per region (in the bible, 12.7).
    - ✓ Hong Kong, on Robinson Road by the covered escalator. Tall buildings' walls drawn at most four
      floors tall, shadows full length (in the bible, 14.1).
-   - Next: the Gulf, then the other regions one at a time.
+   - ✓ The Gulf, on Tahlia Street in Riyadh (drawn inland: the coast cities are sea at the start).
+     Roofs made busy with stair huts, sand and plant, so big flat roofs don't read as empty.
+   - Next: the other regions, one at a time.
    - Still open: how hills and slopes show (in Hong Kong only the stair streets tell you).
    - Then: redraw the agreed map cards (ground, seasons, night, sight, searched, town centre, places,
      signs) at the new detail. What was agreed in them stands; only the drawing changes.
