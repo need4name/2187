@@ -628,7 +628,7 @@ Every town needs the same few things from its streets: shade, cooling, water, a 
 | Gulf | Giant umbrella canopies that fold open; sealed, cooled bus shelters; date palms down the middle of the road; stair huts and tanks on the roofs (agreed, below). Wind towers belong to the old coast towns, which are sea at the start: they come with the drowned coast |
 | India | A black water tank on nearly every roof; cloth and tarps over market lanes; tangles of wires |
 | China, Hong Kong | Air conditioners on every wall; roof tanks; bamboo scaffolding; covered walkways (agreed, below) |
-| Japan, Korea | Rows of vending machines; poles with heavy tangles of overhead wires; bike racks |
+| Japan, Korea | Rows of vending machines; poles with heavy tangles of overhead wires; bike racks; aerials and solar water heaters on the house roofs; balconies on the flats (Japan agreed, below) |
 | USA | Solar canopies over car parks; petrol station canopies; water towers |
 | Russia | Heating pipes above ground, arching over roads; kiosks; snow fences |
 | Africa | Water kiosks with rows of jerrycans; corrugated iron lean-tos |
@@ -658,6 +658,17 @@ Every town needs the same few things from its streets: shade, cooling, water, a 
 - *On the roofs:* a stair hut with its door on nearly every roof, the white water tanks often standing on it; air conditioner units; satellite dishes all turned south; sand heaped inside the parapet on the wind's side; the stepped Najdi parapet on about one building in three. Big shop roofs have skylights, blocks of big air conditioner units with their ducts, tanks and vent pipes spread over the whole roof, with sand trailing from some of them.
 - *At each zoom level:* tanks, units, dishes, folded umbrellas, bare frames and stripped palms show at levels 1 and 2; stair huts, skylights, roof sand, bus shelters and dead palms to level 3; umbrellas with cloth to level 4.
 - Reference: `art/map/street_furniture_gulf.png` and `art/map/street_gulf_phone.png`.
+
+**Japan (agreed).** Drawn in the lanes just north of Hachioji station, in the hills west of Tokyo: about 110 m up, well above the risen sea. Months of nobody. Hot, wet summers (so no misters, and street trees and shrine woods stay green, drawn as olive crowns) and cold, dry winters.
+- *Poles and overhead wires:* a concrete pole every 30 m down one side of each lane, with two cross arms. Power lines run off the ends of the arms and sag a little; lower down, the thick black bundle of phone and cable lines sags deeper, a junction box hung on it here and there, and service wires run off to the buildings. A grey transformer can on about one pole in three. On about one span in seven the bundle has snapped near a pole: it droops to the ground and lies across the road, the other end still hanging loose. The wires are black, so they show over pale walls, and their thin shadows fall on the ground.
+- *Vending machines,* where the real ones stand on the map: one to three side by side at the foot of a shop wall, fronts to the street. Dead: the display dark, the dummy cans behind the glass faded, the buttons and the drop hatch below. Their bodies are faded white, cream, grey, tan and brick, never the brands' red or blue. About one in four is smashed open, its glass broken in and its cans spilled in front.
+- *Bike racks,* at the real bike parks: full rows of bikes left where they were parked, most with a basket on the front. About one in fourteen knocked over; about one in twenty taken, leaving a gap.
+- *House roofs:* grey tiles in rows (the sunny slope a step paler) with a ridge along the top. A TV aerial on most, all pointing the same way; a solar water heater on about one in four, dark glass tubes with a pale tank along the top.
+- *Flats:* a balcony on every floor, its pale front over the dark doors behind, an air conditioner standing on each, partitions between the flats, and washing left out on some, long bleached.
+- *Flat roofs:* the stair and lift room on taller blocks; panel water tanks up on steel stands on older ones; air conditioner units along the parapet; aerials on small roofs. Big roofs have things spread over the whole roof: blocks of big units, vent pipes, skylights, prefab sheds and tanks. Some shop roofs carry an old billboard frame, its board sun-faded blank.
+- *Car parks:* worn asphalt with the bay lines faded.
+- *At each zoom level:* vending machines, bikes, poles and wires, aerials, solar heaters, air conditioner units and balconies show at levels 1 and 2; roof tanks, stair rooms and billboard frames to level 3; at level 4 only the buildings and trees.
+- Reference: `art/map/street_furniture_japan.png` and `art/map/street_japan_phone.png`.
 
 ### 12.8 What only chipped crew see
 

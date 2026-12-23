@@ -42,6 +42,8 @@ What still needs talking through, agreeing, mocking up and locking, in order. �
      floors tall, shadows full length (in the bible, 14.1).
    - ✓ The Gulf, on Tahlia Street in Riyadh (drawn inland: the coast cities are sea at the start).
      Roofs made busy with stair huts, sand and plant, so big flat roofs don't read as empty.
+   - ✓ Japan, in the lanes north of Hachioji station in west Tokyo (well above the risen sea). Roofs
+     busy from the start: aerials, solar water heaters, tanks on stands; balconies on the flats.
    - Next: the other regions, one at a time.
    - Still open: how hills and slopes show (in Hong Kong only the stair streets tell you).
    - Then: redraw the agreed map cards (ground, seasons, night, sight, searched, town centre, places,
