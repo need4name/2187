@@ -1,6 +1,7 @@
 import { MapView } from "./map/MapView";
 
-// Step 1 of the first playable: the Marlbrook and Bromsgrove map, nothing else yet.
+// The first playable, step by step: the Marlbrook and Bromsgrove map, and one of your people walking it.
 export function App() {
-  return <MapView url={`${import.meta.env.BASE_URL}maps/marlbrook.json`} />;
+  const maps = `${import.meta.env.BASE_URL}maps/`;
+  return <MapView url={`${maps}marlbrook.json`} navUrl={`${maps}marlbrook.nav.gz`} />;
 }

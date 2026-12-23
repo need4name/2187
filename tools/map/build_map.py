@@ -1,6 +1,9 @@
-"""Turn the Overture data for one start into the game's map file (public/maps/NAME.json).
+"""Turn the Overture data for one start into the game's map file (public/maps/NAME.json) and its walking map
+(public/maps/NAME.nav.gz: where people can walk, cut into triangles; see the end of this file).
 
 usage: build_map.py NAME LON_MIN LAT_MIN LON_MAX LAT_MAX START_LON START_LAT
+needs: numpy, pandas, shapely 2, triangle (pip install triangle)
+check the walking map afterwards with: npx vite-node tools/map/check_walks.ts NAME
 
 Reads tools/map/data/NAME_{segment,building,land_use,land,water,infrastructure}.parquet (fetch them with
 fetch_overture.py). The rules are the ones agreed in the design bible (12.1 data rules, 14.1 the town and the
@@ -14,8 +17,8 @@ town centre) and used for the map cards:
 Coordinates are in map units (2 to the metre, as on the cards), measured from the map's top-left corner, stored as
 whole tenths of a unit. The ground is cut into square chunks so the game only reads what a tile needs. Building
 pieces are listed far to near (by their lowest point on the screen): the order they are drawn in."""
-import json, math, os, sys
-import numpy as np, pandas as pd, shapely
+import gzip, json, math, os, sys, time
+import numpy as np, pandas as pd, shapely, shapely.affinity, triangle
 from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
@@ -25,6 +28,7 @@ LON0, LAT0, LON1, LAT1 = map(float, sys.argv[2:6])
 START = tuple(map(float, sys.argv[6:8]))
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'public', 'maps', f'{NAME}.json')
+NAV = os.path.join(HERE, '..', '..', 'public', 'maps', f'{NAME}.nav.gz')
 S = 2                                                                  # map units to the metre
 LATC = (LAT0 + LAT1) / 2
 KX, KY = 111320 * math.cos(math.radians(LATC)), 110540
@@ -76,6 +80,12 @@ green = U([g for r, g in LU if r['class'] in GREEN_LU and g.geom_type.endswith('
 WATER_W = {'river': 8, 'canal': 6, 'stream': 2, 'ditch': 1.5, 'drain': 1.5}  # fixed widths where only a centre line exists
 water = U([g.buffer(WATER_W.get(r['class'], 2) / 2 * S) if g.geom_type.endswith('LineString') else g
            for r, g in WATER if r['class'] != 'swimming_pool'])
+# for walking: brooks and ditches drawn from a centre line can be waded; rivers, canals, ponds and lakes can't
+DEEP_LINES = ('river', 'canal')
+deep_water = U([g.buffer(WATER_W.get(r['class'], 2) / 2 * S) if g.geom_type.endswith('LineString') else g
+                for r, g in WATER if r['class'] != 'swimming_pool'
+                and (not g.geom_type.endswith('LineString') or r['class'] in DEEP_LINES)])
+wade_water = water.difference(deep_water)
 park = U([g for r, g in INFRA if r['class'] == 'parking' and g.geom_type.endswith('Polygon')])
 walk = U([pave, foot.difference(tar), ped])
 GROUND = [                                                             # drawn in this order, each over the last
@@ -211,3 +221,79 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with open(OUT, 'w') as f: json.dump(out, f, separators=(',', ':'))
 print(NAME, f'{W / S:.0f} x {H / S:.0f} m,', len(pieces), 'building pieces,', len(chunks), 'ground chunks,',
       f'{os.path.getsize(OUT) / 1e6:.1f} MB')
+
+# ======================================================================= the walking map
+# Where a person can walk: everywhere on the map except the buildings as drawn (the roof, and the wall hanging below
+# it over the ground in front, at most four floors tall as in the game) and deep water, kept half a person's width
+# clear of both, so a gap narrower than a person closes. Roads and paths over water are bridges.
+# The area is cut into triangles, each marked by what it is: street (roads, pavements, paths, paved walking
+# streets), open ground (gardens, car parks, fields, scrub) or water to wade. The game finds routes across the
+# triangles. File (gzipped, little-endian): "NAV2", corner count, triangle count (uint32); the corners' x, then their
+# y, as int32 thousandths of a unit, each the difference from the one before (corners sorted into 64-unit squares,
+# so the differences stay small); each triangle's first corner as the difference from the previous triangle's,
+# then its second and third corners less its first (int32, three runs); then each triangle's kind (uint8: 0 street,
+# 1 open, 2 wade). A triangle's first corner is its lowest-numbered and its corners all turn the same way.
+t0 = time.time()
+CLEAR = 0.35 * S                                                       # half a person's width
+WALL_CAP = 5                                                           # the tallest wall drawn, in units (render.ts)
+def as_drawn(p, L):
+    """a building's roof and its wall: the footprint swept down the screen by the wall's height"""
+    parts = [p, shapely.affinity.translate(p, 0, L)]
+    for ring in [p.exterior, *p.interiors]:
+        c = list(ring.coords)
+        for (x0, y0), (x1, y1) in zip(c, c[1:]):
+            if abs(x1 - x0) > 1e-9: parts.append(Polygon([(x0, y0), (x1, y1), (x1, y1 + L), (x0, y0 + L)]))
+    return U(parts)
+street = U([tar, pave, foot, ped]).simplify(0.15)
+blocked = U([U([as_drawn(p, min(lift_of(hm), WALL_CAP)) for p, hm, *_ in PIECES]), deep_water.difference(street)])
+F = RECT.buffer(-CLEAR, join_style='mitre').difference(blocked.buffer(CLEAR, join_style='mitre', mitre_limit=2.0))
+F = shapely.set_precision(F, 0.01)
+F_street = shapely.set_precision(F.intersection(street), 0.01)
+F_wade = shapely.set_precision(F.intersection(wade_water.simplify(0.15)).difference(street), 0.01)
+lines = unary_union([F.boundary, F_street.boundary, F_wade.boundary])  # noded: lines only meet at corners
+lines = shapely.segmentize(lines, 60)                                  # corners at least every 30 m along long edges
+vid, V, E = {}, [], set()
+def vi(x, y):
+    k = (x, y)
+    if k not in vid:
+        vid[k] = len(V)
+        V.append(k)
+    return vid[k]
+for ln in (lines.geoms if hasattr(lines, 'geoms') else [lines]):
+    c = list(ln.coords)
+    for a, b in zip(c, c[1:]):
+        i, j = vi(*a), vi(*b)
+        if i != j: E.add((min(i, j), max(i, j)))
+holes = [q.representative_point().coords[0] for q in polys(RECT.difference(F)) if q.area > 1e-4]
+if os.environ.get('NAV_DUMP'):                                         # for checking routes against the map
+    np.savez(os.environ['NAV_DUMP'], V=np.array(V), E=np.array(sorted(E)), holes=np.array(holes),
+             blocked=shapely.to_wkb(blocked), walk=shapely.to_wkb(F))
+tri = triangle.triangulate(dict(vertices=np.array(V), segments=np.array(sorted(E)), holes=np.array(holes)), 'p')
+TV, TT = tri['vertices'], tri['triangles']
+c = TV[TT].mean(axis=1)
+kind = np.ones(len(TT), np.uint8)
+kind[shapely.contains_xy(F_street, c[:, 0], c[:, 1])] = 0
+kind[shapely.contains_xy(F_wade, c[:, 0], c[:, 1])] = 2
+keep = shapely.contains_xy(F.buffer(0.001), c[:, 0], c[:, 1])
+TT, kind = TT[keep], kind[keep]
+a, b, cc = TV[TT[:, 0]], TV[TT[:, 1]], TV[TT[:, 2]]
+cross = (b[:, 0] - a[:, 0]) * (cc[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (cc[:, 0] - a[:, 0])
+TT[cross < 0] = TT[cross < 0][:, [0, 2, 1]]                            # all one way round
+used = np.unique(TT)
+order = used[np.lexsort((TV[used, 1], TV[used, 0], TV[used, 0] // 64, TV[used, 1] // 64))]
+remap = np.full(len(TV), -1, np.int64)
+remap[order] = np.arange(len(order))
+TV, TT = TV[order], remap[TT]
+first = TT.argmin(axis=1)                                              # start each triangle at its lowest corner
+TT = np.stack([TT[np.arange(len(TT)), (first + k) % 3] for k in range(3)], 1)
+o = np.argsort(TT[:, 0], kind='stable')
+TT, kind = TT[o], kind[o]
+q = np.round(TV * 1000).astype(np.int64)
+dv = lambda a: np.diff(a, prepend=0).astype('<i4').tobytes()
+blob = (b'NAV2' + np.array([len(TV), len(TT)], '<u4').tobytes() + dv(q[:, 0]) + dv(q[:, 1]) + dv(TT[:, 0]) +
+        (TT[:, 1] - TT[:, 0]).astype('<i4').tobytes() + (TT[:, 2] - TT[:, 0]).astype('<i4').tobytes() +
+        kind.astype(np.uint8).tobytes())
+with open(NAV, 'wb') as f: f.write(gzip.compress(blob, 9, mtime=0))
+parts = polys(F)
+print(f'walking map: {len(TV)} corners, {len(TT)} triangles ({np.bincount(kind, minlength=3).tolist()} street/open/wade),',
+      f'{len(parts)} separate areas, {os.path.getsize(NAV) / 1e6:.2f} MB, {time.time() - t0:.0f} s')
