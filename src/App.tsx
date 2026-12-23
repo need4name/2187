@@ -1,9 +1,6 @@
-// Placeholder until the first approved screens are built.
+import { MapView } from "./map/MapView";
+
+// Step 1 of the first playable: the Marlbrook and Bromsgrove map, nothing else yet.
 export function App() {
-  return (
-    <main className="holding">
-      <h1>2187</h1>
-      <p>In development.</p>
-    </main>
-  );
+  return <MapView url={`${import.meta.env.BASE_URL}maps/marlbrook.json`} />;
 }
