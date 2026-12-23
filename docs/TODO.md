@@ -121,10 +121,7 @@ What still needs talking through, agreeing, mocking up and locking, in order. âœ
       pictures because the pieces are placed by fixed rules from the map.
     - If that's too heavy: send the phone a list of where each piece goes plus the hand-drawn
       pieces, and let it draw them itself (a tiny download).
-    - **Open question: playing your own area.** Players will want their own street. Starts are
-      hand-picked (12.2), so that only works where we've built one. Letting anyone play anywhere
-      would need a server building each town on request: minutes per town, a running cost, and no
-      check by hand. Decide before launch.
+    - Playing your own area: see item 65.
 39. **New: map data rules.** 3 m per floor when only floors are known; drop underground buildings;
     fixed river, canal and stream widths; OpenStreetMap first, Overture filling gaps.
 40. **New: licensing.** Publish the derived map data and our conversion script (ODbL), ship the
@@ -182,7 +179,10 @@ What still needs talking through, agreeing, mocking up and locking, in order. âœ
     change the whole feel; balance with many playtests and a simulator.
 64. Later: vehicles and fuel, boats and expeditions, speedrun mode.
 65. **New, maybe:** a "type any town" mode beyond the hand-picked starts. Their most loved
-    feature, but hand-picked starts stay our quality bar.
+    feature, but hand-picked starts stay our quality bar. Players will want their own street, and
+    hand-picked starts only cover places we've built. Letting anyone play anywhere would need a
+    server building each town on request: minutes per town, a running cost, and no check by hand.
+    Decide before launch.
 66. **New, maybe:** co-op. Players loved it in the other game; not in our plans so far.
 
 ### Polish
