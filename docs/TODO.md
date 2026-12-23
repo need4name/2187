@@ -10,8 +10,10 @@ agree it, build it, try it on your phone at the game's link (https://need4name.g
 then lock it. Anything not yet designed is a plain stand-in until its turn. The design points
 further down are settled when a step needs them, not before.
 
-1. **The map.** Marlbrook and Bromsgrove drawn in the game at the building and street zooms, moved
-   around with a finger, smooth on a phone (points 37–39 below).
+1. ✓ **The map.** Marlbrook and Bromsgrove drawn in the game at the building and street zooms, moved
+   around with a finger, smooth on a phone (points 37–39 below). Built: about 3.4 by 5.5 km from
+   Marlbrook to Bromsgrove town centre, opening on the High Street; drag to move (a flick glides),
+   pinch to jump between the two views. The phone draws it from a map file of about 0.9 MB.
 2. **Walking.** One of your people walks the real streets to where you tap, and never gets stuck
    (point 37).
 3. **Out on a raid.** The dead on the streets, one building to search, noise, getting home
@@ -131,15 +133,14 @@ further down are settled when a step needs them, not before.
     junctions, plus a fine walk grid for yards, gaps and interiors. Test on Marlbrook and
     Bromsgrove early. This is where the other game struggled most (people stuck, detours, walking
     into danger).
-38. **New: performance on a big map.** Pre-drawn cached tiles; load only around the play area;
-    test on a phone early.
+38. ✓ **New: performance on a big map.** Decided with step 1: the phone draws the map itself from a
+    small map file, a tile at a time in the background, and keeps what it drew. Marlbrook and
+    Bromsgrove (about 19 square kilometres) is a 0.9 MB download; a tile takes about 15 thousandths
+    of a second to draw. The measurements that led there:
     - Measured on the Hachioji mock-up: about 10 MB a square kilometre at the closest zoom, about
       1 MB at the normal zoom, far less further out. A start of a square kilometre or two is about
-      10–25 MB, downloaded when it's picked. Each town is drawn once on our side (the art tool takes
-      about 13 seconds for a 125 m square), never on the phone, and every player gets the same
-      pictures because the pieces are placed by fixed rules from the map.
-    - If that's too heavy: send the phone a list of where each piece goes plus the hand-drawn
-      pieces, and let it draw them itself (a tiny download).
+      10–25 MB, downloaded when it's picked, too heavy. Drawing on the phone instead still gives
+      every player the same pictures, because the pieces are placed by fixed rules from the map.
     - Playing your own area: see item 65.
 39. **New: map data rules.** 3 m per floor when only floors are known; drop underground buildings;
     fixed river, canal and stream widths; OpenStreetMap first, Overture filling gaps.
