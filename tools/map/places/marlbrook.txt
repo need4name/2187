@@ -1,0 +1,100 @@
+# Marlbrook's places, chosen by hand from the real ones (Overture places, buildings, infrastructure and land use).
+# id | kind | what people call it | where it is | building pieces (the first has the door), or @x,y for open ground
+# Shop names never come through; streets keep theirs. Kinds are explained in src/content/world/kinds.json.
+
+# --- medicine
+chemist        | chemist  | the chemist            | on the High Street       | 7997
+chemist_market | chemist  | the market chemist     | on Market Street         | 7449
+chemist_birm   | chemist  | the corner chemist     | on Birmingham Road       | 7205
+chemist_catsh  | chemist  | the village chemist    | in Catshill              | 2219
+surgery_perry  | surgery  | the surgery            | on Perry Lane            | 8541
+surgery_st     | surgery  | the doctor's           | on Stourbridge Road      | 7200
+surgery_new    | surgery  | the clinic             | on New Road              | 9724
+surgery_catsh  | surgery  | the village doctor's   | in Catshill              | 2741
+vet            | vet      | the animal doctor's    | on Stourbridge Road      | 6859
+hospital       | hospital | the hospital           | out past the allotments  | 5960
+
+# --- food
+food_hanover   | market   | the food hall          | on Hanover Street        | 8605
+store          | market   | the big store          | by the park              | 7799
+food_rec       | market   | the old arcade         | on Recreation Road       | 7438
+food_st        | market   | the long food hall     | on Stourbridge Road      | 7115
+food_oak       | market   | the cold store         | on Oakhurst Drive        | 7234
+grocer_broad   | grocer   | the grocer's           | on Broad Street          | 6827
+grocer_worc    | grocer   | the grocer's           | on Worcester Road        | 10809
+grocer_birm    | grocer   | the grocer's           | on Birmingham Road       | 6790
+grocer_catsh   | grocer   | the village grocer's   | in Catshill              | 2189
+grocer_alc     | grocer   | the roadside grocer's  | on Alcester Road         | 3611
+baker          | baker    | the baker's            | on the High Street       | 7909
+butcher        | butcher  | the butcher's          | on the High Street       | 8053
+butcher_broad  | butcher  | the butcher's          | on Broad Street          | 5163
+farm_perry     | farm     | the farm               | off Perryfields Road     | 5704
+farm_meadow    | farm     | the hill farm          | past the hospital        | 5853
+allot_west     | plots    | the old allotments     | beyond the brook         | @1145,9606
+allot_north    | plots    | the allotments         | below the hospital       | @3168,7331
+
+# --- water
+pub_high       | pub      | the big pub            | on the High Street       | 8380
+pub_ale        | pub      | the ale house          | on Station Street        | 8614
+pub_worc       | pub      | the dog house          | on Worcester Road        | 8652
+pub_black      | pub      | the black house        | on Worcester Road        | 9081
+pub_court      | pub      | the court house pub    | on Shrubbery Road        | 10589
+pub_york       | pub      | the pub                | on York Road             | 6360
+pub_birm       | pub      | the old mill pub       | on Birmingham Road       | 6546
+pub_strand     | pub      | the queen's pub        | at the top of the High Street | 7445
+pub_forest     | pub      | the forest pub         | by the motorway          | 3454
+reservoir      | water    | the covered reservoir  | beyond the motorway      | @1354,3313
+pumps          | water    | the pumping station    | at Wildmoor              | 120
+
+# --- tools and building stuff
+tools_lane     | tools    | the tool shop          | on the lane              | 8433
+works_sanders  | works    | the works              | on Sanders Road          | 9557
+yard_worc      | tools    | the builders' yard     | on Worcester Road        | 9824
+yard_birm      | tools    | the big builders' yard | on Birmingham Road       | 6090
+engineer       | works    | the engineer's         | on Worcester Road        | 8894
+garage_birm    | works    | the car works          | on Birmingham Road       | 6675
+oldworks       | works    | the old works          | off New Road             | 8637
+longshed       | works    | the long shed          | on Hill Lane             | 8960
+crane          | works    | the crane yard         | past the hospital        | 6064
+
+# --- keys and papers
+bank           | bank     | the bank               | on the High Street       | 8081
+bank_square    | bank     | the corner bank        | by the square            | 7692
+bank_top       | bank     | the old bank           | at the top of the High Street | 7612
+offices        | offices  | the identity office    | on Stourbridge Road      | 7230
+post           | offices  | the records office     | on the High Street       | 8148
+
+# --- weapons
+lockup         | police   | the checkpoint         | behind Worcester Road    | 9087
+
+# --- charge
+power_perry    | power    | the power yard         | on Perry Lane            | @2016,9504
+power_ford     | power    | the power yard         | on Fordhouse Road        | @4022,9403
+power_new      | power    | the power yard         | off New Road             | @3186,10524
+power_barns    | power    | the big power yard     | at Barnsley Hall         | @2993,5343
+
+# --- implants and machine parts
+bodyshop       | studio   | the body shop          | on Worcester Road        | 9516
+bodyshop_high  | studio   | the little body shop   | at the top of the High Street | 7574
+depot          | depot    | the robot depot        | on Slideslow Drive       | 7276
+dock           | dock     | the drone dock         | on Churchfields          | 7613
+
+# --- everything else worth going to
+school_perry   | school   | the old school         | on Perry Lane            | 8932
+school_flats   | school   | the big school         | on The Flats             | 6798
+school_north   | school   | the high school        | on School Drive          | 7389
+college        | school   | the college            | on Slideslow Drive       | 7376
+library_catsh  | library  | the library            | in Catshill              | 2921
+museum         | museum   | the museum             | on Birmingham Road       | 7277
+church_strand  | church   | the plain church       | on School Drive          | 7687
+church_saints  | church   | the church             | on Burcot Lane           | 6636
+church_catsh   | church   | the village church     | in Catshill              | 2020
+carehome       | hall     | the old folks' home    | on The Flats             | 6801
+over           | hall     | the hall over the road | on the lane              | 8047
+hall           | hall     | the hall               | on Mill Lane             | 7965
+brook          | hall     | the brook house        | on George Street         | 8438
+roadhall       | hall     | the main road hall     | on Hanover Street        | 8569
+westhall       | hall     | the west hall          | on Perry Lane            | 8688
+relay          | mast     | the relay station      | on the west road         | 3436
+mast_east      | mast     | the tall mast          | above Burcot             | 4970
+business       | depot    | the glass offices      | by the motorway          | 3340

@@ -1,0 +1,12 @@
+{
+  "about": "The eight who are there when it starts. What they look like is in ../people/crew.json. Stats run from 1 to 10, skills too, and nature from -2 to 2 (brave, kind, generous, honest, patient, loyal). `like` is what's between them already.",
+  "mara":  { "age": 34, "past": "courier", "stats": [5, 6, 6, 7, 5, 7, 8, 7], "skills": { "scouting": 4, "bargaining": 3, "scavenging": 2, "fighting": 2 }, "nature": [1, 1, 0, 1, 0, 2], "marks": [], "job": "talk" },
+  "tomas": { "age": 41, "past": "roofer", "stats": [8, 4, 7, 4, 7, 5, 6, 5], "skills": { "building": 5, "climbing": 3, "fighting": 2, "scavenging": 2 }, "nature": [1, 1, 1, 1, 2, 1], "marks": [], "job": "build" },
+  "wen":   { "age": 22, "past": "courier", "stats": [4, 8, 4, 8, 6, 6, 5, 4], "skills": { "scouting": 5, "climbing": 3, "scavenging": 3, "lockwork": 1 }, "nature": [0, 0, 0, 0, 1, 1], "marks": [], "job": "rest" },
+  "nell":  { "age": 71, "past": "teacher", "stats": [3, 3, 4, 5, 5, 8, 7, 7], "skills": { "machines": 4, "bargaining": 3, "medicine": 1, "hacking": 2 }, "nature": [1, 1, 1, 2, 2, 2], "marks": [], "job": "rest", "sick": 62 },
+  "idris": { "age": 38, "past": "grower", "stats": [6, 5, 6, 5, 6, 6, 6, 6], "skills": { "scavenging": 4, "building": 2, "bargaining": 2 }, "nature": [0, 2, 1, 0, 1, 0], "marks": [], "job": "grow" },
+  "jo":    { "age": 26, "past": "doorman", "stats": [6, 7, 5, 6, 5, 4, 8, 5], "skills": { "fighting": 5, "shooting": 2, "scavenging": 1 }, "nature": [2, 0, 0, 1, -2, 1], "marks": [], "job": "mend" },
+  "kit":   { "age": 15, "past": "runaway", "stats": [4, 8, 5, 7, 8, 6, 5, 6], "skills": { "lockwork": 4, "scavenging": 3, "climbing": 2 }, "nature": [1, 0, -1, -1, -1, 1], "marks": ["cockroach"], "job": "rest" },
+  "bea":   { "age": 45, "past": "nurse", "stats": [6, 4, 6, 6, 7, 7, 7, 6], "skills": { "medicine": 5, "fighting": 1, "machines": 1 }, "nature": [1, 1, 0, 1, 1, 1], "marks": [], "job": "watch" },
+  "like": [["mara", "tomas", 38, 0.1], ["mara", "bea", 30, 0], ["mara", "jo", 22, -0.2], ["mara", "idris", 16, 0.7], ["mara", "nell", 46, 0], ["tomas", "bea", 34, 0.8], ["tomas", "idris", 28, 0], ["wen", "kit", 44, 0], ["wen", "jo", 18, 0.9], ["jo", "idris", -18, -0.4], ["jo", "kit", 26, 0], ["nell", "bea", 55, 0], ["nell", "kit", 32, 0], ["idris", "nell", 24, 0]]
+}

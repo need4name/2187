@@ -1,0 +1,22 @@
+# Buildings round the old church that can be taken in, chosen by hand. id | what people call it | building pieces
+church    | the church          | 8284
+longhouse | the long house      | 8269
+lodge     | the lodge           | 8255
+verger    | the verger's house  | 8308
+parish    | the parish rooms    | 8382
+toolshop  | the tool shop       | 8433
+south1    | the lane house      | 8464
+south2    | the narrow house    | 8485
+south3    | the end cottage     | 8467
+over      | the hall over the road | 8047
+garage    | the lane garage     | 8044
+corner    | the corner block    | 7925
+north1    | the first lane house  | 7944
+north2    | the second lane house | 7912
+north3    | the wall house      | 7893
+north4    | the far lane house  | 7836
+west1     | the west house      | 8117
+square    | the square house    | 8392
+pavilion  | the pavilion        | 7956
+brook     | the brook house     | 8438
+George    | the corner inn      | 8459

@@ -1,0 +1,12 @@
+{
+  "about": "What a building's rooms can be. `suits` are the places that make a better one, by kind or id.",
+  "beds":     { "name": "beds", "says": "Room for eight more.", "timber": 5, "parts": 0, "days": 2, "suits": ["school", "longhouse", "hall"] },
+  "kitchen":  { "name": "a kitchen", "says": "The same food goes further, and it's hot.", "timber": 6, "parts": 2, "days": 2, "suits": ["pub", "longhouse"] },
+  "store":    { "name": "a storeroom", "says": "Dry, dark and locked.", "timber": 6, "parts": 0, "days": 1.5, "suits": ["market", "tools", "toolshop"] },
+  "workshop": { "name": "a workshop", "says": "Rounds, filters, traps. Things that keep.", "timber": 6, "parts": 5, "days": 2.5, "suits": ["works", "tools", "toolshop", "garage"] },
+  "clinic":   { "name": "a clinic", "says": "A clean table and a good light.", "timber": 4, "parts": 4, "days": 2.5, "suits": ["hospital", "surgery", "vet", "longhouse"] },
+  "study":    { "name": "a study", "says": "Somewhere to spread it all out and look at it.", "timber": 4, "parts": 3, "days": 2, "suits": ["library", "offices", "parish"] },
+  "school":   { "name": "a schoolroom", "says": "What the old ones know, before it goes.", "timber": 5, "parts": 0, "days": 2, "suits": ["school", "parish"] },
+  "market":   { "name": "a market", "says": "Others come to you.", "timber": 10, "parts": 2, "days": 3, "suits": ["market", "corner"] },
+  "chapel":   { "name": "a quiet room", "says": "For sitting in.", "timber": 3, "parts": 0, "days": 1, "suits": ["church"] }
+}

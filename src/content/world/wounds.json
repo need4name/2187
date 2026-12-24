@@ -1,0 +1,14 @@
+{
+  "about": "What a fight leaves. `days` until it's better; none means it never is. `fits` is the implant that can stand in for it.",
+  "cut":    { "name": "a deep cut", "hurt": 14, "stat": { "toughness": -1 }, "days": 9 },
+  "ribs":   { "name": "broken ribs", "hurt": 20, "stat": { "strength": -2 }, "days": 24 },
+  "ankle":  { "name": "a turned ankle", "hurt": 8, "stat": { "speed": -2 }, "days": 7 },
+  "head":   { "name": "a bad knock on the head", "hurt": 16, "stat": { "wits": -2, "senses": -1 }, "days": 14 },
+  "burn":   { "name": "a burn", "hurt": 14, "stat": { "hands": -1 }, "days": 12 },
+  "limp":   { "name": "a limp", "hurt": 22, "stat": { "speed": -2 }, "fits": "legs" },
+  "hand":   { "name": "a ruined hand", "hurt": 22, "stat": { "hands": -2 }, "fits": "hand" },
+  "eye":    { "name": "one eye", "hurt": 24, "stat": { "senses": -2 }, "fits": "eyes" },
+  "arm":    { "name": "one arm", "hurt": 40, "stat": { "strength": -3, "hands": -2 }, "fits": "arm" },
+  "leg":    { "name": "one leg", "hurt": 40, "stat": { "speed": -4 }, "fits": "legs" },
+  "lungs":  { "name": "bad lungs", "hurt": 10, "stat": { "toughness": -2 }, "fits": "lungs" }
+}

@@ -1,0 +1,18 @@
+{
+  "about": "What living through it leaves on somebody. `says` is what you read; stats change by the numbers. `hidden` ones aren't told until something shows them.",
+  "scarred":     { "name": "Scarred", "says": "It healed badly. People look, then don't.", "stat": { "toughness": 1, "charm": -1 } },
+  "survivor":    { "name": "Survivor", "says": "Should have died, and knows it.", "stat": { "nerve": 1, "toughness": 1 } },
+  "cockroach":   { "name": "Cockroach", "says": "There's always a way out. They've always found it.", "stat": { "speed": 1 } },
+  "grieving":    { "name": "Grieving", "says": "Not all here.", "stat": { "wits": -1, "nerve": -1 }, "days": 60 },
+  "dark":        { "name": "Afraid of the dark", "says": "Sleeps with a lamp. Doesn't sleep.", "stat": { "nerve": -1 } },
+  "machinehater": { "name": "Hates machines", "says": "Won't stand in a room with one.", "stat": {} },
+  "hardened":    { "name": "Raised hard", "says": "Grew up with something always at the wall.", "stat": { "nerve": 2, "charm": -1 } },
+  "gentle":      { "name": "Raised gently", "says": "Somebody made sure they had a childhood.", "stat": { "charm": 2 } },
+  "saved":       { "name": "Went back", "says": "The day it stopped, went back for somebody.", "stat": { "charm": 1, "nerve": 1 } },
+  "practical":   { "name": "Took the bags", "says": "The day it stopped, took the food and ran.", "stat": { "wits": 1, "charm": -1 } },
+  "steady":      { "name": "Steady", "says": "Held a wall all night, more than once.", "stat": { "nerve": 1 } },
+  "lucky":       { "name": "Lucky", "says": "Nobody can explain it.", "stat": { "senses": 1 } },
+  "slow":        { "name": "Slow to turn", "says": "Whatever's in a bite takes its time with them.", "stat": {}, "hidden": true },
+  "wellloved":   { "name": "Well loved", "says": "People stand up straighter when they come in.", "stat": { "charm": 1 } },
+  "killer":      { "name": "Has killed people", "says": "Not only the dead ones.", "stat": { "nerve": 1, "charm": -1 } }
+}

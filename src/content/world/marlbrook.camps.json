@@ -1,0 +1,81 @@
+{
+  "about": "Who else is still alive round Marlbrook, on real ground, drawn round real buildings by hand. ring, gate, middle and fire are map units. `wants` and `has` are what each sort always needs and always has to spare (design bible 11.2): how much it matters to them, 1 to 3. Leaders are made by hand: nature is brave, kind, generous, honest, patient, loyal from -2 to 2. `secret` is never shown until somebody's found it out.",
+  "close": {
+    "name": "the Close", "temper": "holdouts", "people": 26, "wall": 74, "tier": 2, "smoke": "Smoke from the big school, and it's coal. Nobody has coal.",
+    "ring": [[1850, 10385], [1905, 10376], [1965, 10392], [1992, 10430], [1980, 10500], [1974, 10556], [1935, 10590], [1860, 10596], [1786, 10588], [1757, 10532], [1752, 10490], [1790, 10468], [1825, 10420]],
+    "gate": [1770, 10557], "middle": [1815, 10535], "fire": [1800, 10520],
+    "stores": { "food": 60, "water": 70, "medicine": 20, "timber": 20, "charge": 60, "rounds": 20, "parts": 40, "filters": 30, "plm": 4, "papers": 6 },
+    "wants": { "food": 3, "timber": 1, "rounds": 1.5 }, "has": { "parts": 3, "charge": 2, "filters": 2, "medicine": 1 },
+    "leader": { "name": "Celia", "sex": "F", "age": 58, "past": "lord", "nature": [0, -1, -1, 0, 1, 0], "ambition": "To be asked, and not told.", "secret": "There's three weeks' food in there, not the year they say." },
+    "seconds": [
+      { "name": "Hugh", "sex": "M", "age": 63, "past": "servant", "nature": [0, 1, 1, -1, 2, 2], "ambition": "To see the family right.", "secret": "He's been letting people in through the kitchens." },
+      { "name": "Priya", "sex": "F", "age": 29, "past": "mender", "nature": [1, 1, 0, 1, 0, -1], "ambition": "Out.", "secret": "She's packed. She's been packed for weeks." }
+    ],
+    "towards": { "station": 25, "baths": -45, "chapel": -20, "pool": -10, "glass": 40 }, "held": 12
+  },
+  "pool": {
+    "name": "the Pool", "temper": "boats", "people": 18, "wall": 40, "tier": 0, "smoke": "There are boats on the park pool. There weren't boats.",
+    "ring": [[1186, 9120], [1216, 9086], [1262, 9076], [1322, 9079], [1374, 9092], [1404, 9122], [1424, 9172], [1433, 9232], [1427, 9292], [1382, 9308], [1330, 9297], [1288, 9252], [1228, 9226], [1194, 9190]],
+    "gate": [1346, 9085], "middle": [1375, 9160], "fire": [1378, 9150],
+    "stores": { "food": 70, "water": 30, "medicine": 4, "timber": 50, "charge": 10, "rounds": 10, "parts": 50, "filters": 4, "plm": 0, "papers": 2 },
+    "wants": { "water": 3, "medicine": 2.5, "charge": 1.5 }, "has": { "food": 2, "timber": 2, "parts": 2 },
+    "leader": { "name": "Morag", "sex": "F", "age": 61, "past": "waterborn", "nature": [1, 0, -1, 1, 1, 2], "ambition": "To get back to the sea with everyone she left it with.", "secret": "There's no sea to go back to. The channel's full of them." },
+    "seconds": [
+      { "name": "Davit", "sex": "M", "age": 35, "past": "waterborn", "nature": [1, 1, 1, 0, -1, 1], "ambition": "To stay.", "secret": "He's sweet on somebody at the Chapel." },
+      { "name": "Senna", "sex": "F", "age": 24, "past": "waterborn", "nature": [2, 0, 0, -1, -1, 0], "ambition": "To lead them, and soon.", "secret": "She took the medicine. Not the fever." }
+    ],
+    "towards": { "station": -20, "baths": -15, "chapel": 20, "close": -10, "glass": -55 }, "held": 0
+  },
+  "station": {
+    "name": "the Station", "temper": "guards", "people": 32, "wall": 82, "tier": 2, "smoke": "Lamps on the fire station roof, every night, at the same minute.",
+    "ring": [[3926, 7985], [3950, 7948], [4010, 7932], [4052, 7904], [4110, 7878], [4152, 7890], [4176, 7950], [4186, 7990], [4142, 8012], [4100, 8032], [4040, 8062], [3990, 8094], [3956, 8096], [3932, 8062], [3942, 8030]],
+    "gate": [4074, 8045], "middle": [4036, 7980], "fire": [4034, 7972],
+    "stores": { "food": 70, "water": 60, "medicine": 10, "timber": 40, "charge": 20, "rounds": 160, "parts": 20, "filters": 20, "plm": 0, "papers": 3 },
+    "wants": { "charge": 3, "rounds": 2, "food": 1.5 }, "has": { "rounds": 1, "timber": 2, "filters": 2 },
+    "leader": { "name": "Magnus", "sex": "M", "age": 52, "past": "guard", "nature": [1, -1, 0, 1, 0, 1], "ambition": "Order. His.", "secret": "He takes a call every night at two. Nobody else can hear it.", "chip": true },
+    "seconds": [
+      { "name": "Zola", "sex": "F", "age": 38, "past": "soldier", "nature": [2, 1, 0, 2, 1, 2], "ambition": "To deserve the uniform.", "secret": "She let a family go when he'd said not to." },
+      { "name": "Owen", "sex": "M", "age": 30, "past": "guard", "nature": [-1, -1, -1, -2, 0, -1], "ambition": "His chair.", "secret": "He sells their rounds to the Baths." }
+    ],
+    "towards": { "close": 30, "baths": -60, "chapel": -5, "pool": -15, "glass": 25 }, "held": 40
+  },
+  "baths": {
+    "name": "the Baths", "temper": "gang", "people": 29, "wall": 58, "tier": 1, "smoke": "Music, some nights, from over by the leisure centre.",
+    "ring": [[3196, 8702], [3214, 8666], [3270, 8643], [3312, 8640], [3348, 8690], [3388, 8720], [3394, 8748], [3352, 8788], [3310, 8810], [3266, 8806], [3226, 8796], [3200, 8762]],
+    "gate": [3198, 8734], "middle": [3232, 8772], "fire": [3240, 8780],
+    "stores": { "food": 60, "water": 90, "medicine": 26, "timber": 20, "charge": 20, "rounds": 60, "parts": 12, "filters": 8, "plm": 60, "papers": 1 },
+    "wants": { "food": 1.5, "parts": 1.5, "charge": 1 }, "has": { "plm": 3, "medicine": 2.5, "water": 2 },
+    "leader": { "name": "Juno", "sex": "M", "age": 44, "past": "pusher", "nature": [0, -1, 1, -2, 1, -1], "ambition": "Everybody owing him a little.", "secret": "Half the medicine's chalk." },
+    "seconds": [
+      { "name": "Petra", "sex": "F", "age": 33, "past": "doorman", "nature": [2, -1, 0, 1, -1, 2], "ambition": "Him alive.", "secret": "She's off it. He doesn't know." },
+      { "name": "Cato", "sex": "M", "age": 27, "past": "pusher", "nature": [-1, -2, -1, -2, -1, -2], "ambition": "The Baths.", "secret": "He's cutting it with something from the Glass Hall." }
+    ],
+    "towards": { "close": -20, "station": -60, "chapel": -25, "pool": 5, "glass": 15 }, "held": 22
+  },
+  "chapel": {
+    "name": "the Chapel", "temper": "believers", "people": 24, "wall": 50, "tier": 1, "smoke": "Somebody's ringing a bell on Broad Street. In daylight. On purpose.",
+    "ring": [[1612, 7800], [1660, 7812], [1720, 7830], [1754, 7842], [1750, 7872], [1741, 7905], [1724, 7952], [1690, 7987], [1640, 7977], [1590, 7947], [1568, 7900], [1558, 7858], [1580, 7815]],
+    "gate": [1743, 7898], "middle": [1690, 7912], "fire": [1682, 7916],
+    "stores": { "food": 130, "water": 60, "medicine": 8, "timber": 30, "charge": 4, "rounds": 6, "parts": 8, "filters": 6, "plm": 0, "papers": 10 },
+    "wants": { "papers": 3, "medicine": 1.5, "parts": 0.5 }, "has": { "food": 3, "timber": 1, "water": 1 },
+    "leader": { "name": "Ruth", "sex": "F", "age": 67, "past": "believer", "nature": [1, 1, 2, 1, 2, 1], "ambition": "To be here when they speak.", "secret": "One of them did. It said a name." },
+    "seconds": [
+      { "name": "Silas", "sex": "M", "age": 40, "past": "believer", "nature": [1, -1, 0, 0, -1, 2], "ambition": "To give them somebody.", "secret": "He's asked for volunteers." },
+      { "name": "Hettie", "sex": "F", "age": 22, "past": "singer", "nature": [0, 2, 1, 1, 0, 0], "ambition": "To be told it's all right.", "secret": "She doesn't believe a word of it." }
+    ],
+    "towards": { "close": -5, "station": -5, "baths": -30, "pool": 25, "glass": 10 }, "held": 0
+  },
+  "glass": {
+    "name": "the Glass Hall", "temper": "machines", "people": 14, "wall": 88, "tier": 3, "smoke": "The hall by the bus station has its lights on. All of them. In rows.",
+    "ring": [[2664, 8470], [2694, 8428], [2722, 8416], [2762, 8428], [2812, 8480], [2802, 8512], [2762, 8567], [2734, 8570], [2688, 8534], [2664, 8512]],
+    "gate": [2711, 8552], "middle": [2703, 8524], "fire": [2703, 8524],
+    "stores": { "food": 90, "water": 20, "medicine": 10, "timber": 0, "charge": 240, "rounds": 0, "parts": 50, "filters": 10, "plm": 0, "papers": 0 },
+    "wants": { "papers": 3, "parts": 2, "charge": 1 }, "has": { "charge": 3, "food": 2, "medicine": 1 },
+    "leader": { "name": "Keeper", "sex": "F", "age": 40, "past": "mender", "machine": true, "nature": [0, 2, 2, 0, 2, 2], "ambition": "To be of use.", "secret": "It asks everyone the same eleven questions." },
+    "seconds": [
+      { "name": "Porter", "sex": "M", "age": 40, "past": "mender", "machine": true, "nature": [1, 1, 1, 0, 2, 2], "ambition": "To carry what it's given.", "secret": "It goes out at two every night. It comes back clean." },
+      { "name": "Lantern", "sex": "F", "age": 40, "past": "mender", "machine": true, "nature": [0, 1, 1, 0, 2, 2], "ambition": "To see where it's going.", "secret": "There's a drawing of your wall in there. It's a good one." }
+    ],
+    "towards": { "close": 30, "station": 30, "baths": 20, "chapel": 20, "pool": 5 }, "held": 100
+  }
+}
