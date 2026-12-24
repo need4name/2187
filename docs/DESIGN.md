@@ -101,10 +101,13 @@ Some human factions are secretly run by controlled people (chipped survivors who
 
 ### 4.2 A turn
 
-1. You give each named crew member a job and split your settlers across work.
-2. **End Turn.**
+1. You send people out, each job said in one plain sentence (9.1, 14.2), and split your settlers across work.
+2. **Press the gold sun** (this replaces "End Turn"). Time runs to the next part of the day, **or until someone needs you**, whichever comes first.
 3. The world moves: zombies drift, factions act, events fire, jobs progress.
-4. A short report; anything urgent pops up.
+4. When someone needs you they call, and everything stops until you've answered (14.2).
+5. A short report at the end of it.
+
+**Walking a group yourself moves time on for everyone too** (agreed). The rest of the time the clock waits while you think.
 
 ### 4.3 Fast-forward
 
@@ -222,6 +225,7 @@ Stats peak from the 20s to the 40s. Older crew lose Body and gain Mind and Heart
 - At night it's cool and they pour out.
 - **Winter is zombie weather:** cold days keep them active in daylight too. Winter is harder twice over: short days and zombies out all day.
 - **Scorch turns** knock them out, but you can't go out either.
+- How a nest looks from outside, and how you find one: 7.7.
 - More implants = more body heat: a heavy Brute without cooling is night-only.
 - **Late machine weapon:** the orbital mirrors heat a district and drive every zombie in it out in a stampede, aimed at you.
 
@@ -280,6 +284,18 @@ Kill Listeners and nearby zombies lose coordination. As the machines' plan advan
 
 Each city starts with a fixed population, from how many people lived there and how chipped they were. Killing brings it down. **New zombies come from bites, faction collapses and failed heists.** A faction that collapses next to you becomes a horde on your doorstep.
 
+### 7.7 How you see them (agreed)
+
+- **Grey-green (ash) belongs to them alone.** Nothing else in the game may use it, so wherever you see it, that's them.
+- **Told apart by shape first.** Your people stand straight, wear colour and a gold scarf. The dead are bent, bare-headed and in colourless rags. *Asleep:* folded over at the waist, head and arms hanging. *Wandering:* lurching, dragging a leg or shambling. *After you:* running, arms out.
+- **A red edge means that one has noticed you,** and nothing else puts red on them. It sits outside the figure's own dark outline and no night dims it.
+- **From above** (the far zooms) each one your people can see right now is a small bald head with hollow eyes, never on a string.
+- **Nests:** a building you know they sleep in has its whole roof tinted grey-green, the way a camp is tinted its own colour. It keeps the tint in memory, and loses it at night when they've gone out.
+- **Clues to a nest you don't know yet:** scuffed drag marks and trodden dirt leading to a dark doorway; and the one in the group who listens can hear sleepers through the walls ("There are more asleep in the chemist. I can hear five, maybe six.").
+- **Their hours are on the day line** (14.2): a crowd standing in the dark part of the strip, sparse at dusk, shoulder to shoulder by midnight, sparse again at first light.
+- **By day** a few wander and the rest sleep indoors. **After dark** they're dark shapes, faces just showing, plain where a lamp catches them, thickest at the gate and the lamps; the line at home counts them first ("60 outside. Food for 4 days, water for 1."). **At dawn** the last few shuffle back indoors, and the ones killed in the night lie by the wall.
+- Reference: `art/ui/telling_them_apart.png`, `on_foot.png`, `after_dark.png` and `home_at_dawn.png`. The kinds (7.3) get their own step, and so does how they look close up, inside buildings. The figures themselves are sketches to be drawn properly later (`docs/TODO.md`).
+
 ---
 
 ## 8. Heists
@@ -305,7 +321,8 @@ Turn-based on a grid (like 2059's fights), hands-on, with GTA-style freedom over
 
 Every action has a quiet and a loud way: pick the lock or kick the door; stealth kill or shoot; crack the vault by hand or drill/blow it; cut the power first or race the alarm. You can switch from quiet to loud mid-heist.
 
-- **The noise ripple is shown** before you commit an action.
+- **How pace is chosen on the map (agreed):** never by a fixed bar. Inside your own walls it's never asked. On a clear street you tap a place and they walk there. When someone might hear, everything stops and three tags hang on the string, each saying what will come of it: **Creep** (nobody hears), **Walk** (one hears), **Run** (they all hear). A long press asks for the choice anyway. At another group's gate the same three are manners: creep in as thieves, walk in as guests, run in as raiders. Reference: `art/ui/on_foot.png` and `another_camp.png`.
+- **The noise ripple is shown** before you commit an action. On the map it's a dashed line round the whole way ahead for each pace, so you can see who's inside it.
 - Sound carries: walls muffle, open halls carry.
 - Zombies go **asleep → stirring → awake → hunting**.
 - Day heists: fewer, slower zombies. Night heists: deadlier, but rival humans are asleep.
@@ -349,7 +366,9 @@ The same tactical mode plays heists, big night attacks on your base, rival raids
 
 ### 9.1 Jobs for named crew
 
-Scavenge (small runs, **auto-resolved with a risk level: careful, normal, greedy**), scout, build and fortify, craft, trade trips and envoys (walking takes turns), guard, rest and heal (crew get tired; night work wears them), train, investigate (study a zombie, decode a terminal, read files: **where the truth gets uncovered**), spy.
+Every job is given as one plain sentence whose words you can tap and change (14.2): who goes, where, for what, how (quietly, as usual, or bringing back all they can), and what to do if there's trouble.
+
+Scavenge (small runs, **auto-resolved**; how careful or greedy they are is one of those words), scout, build and fortify, craft, trade trips and envoys (walking takes turns), guard, rest and heal (crew get tired; night work wears them), train, investigate (study a zombie, decode a terminal, read files: **where the truth gets uncovered**), spy.
 
 ### 9.2 Upkeep
 
@@ -396,8 +415,9 @@ How it looks (agreed; reference `art/map/sight_levels.png` and `sight_map.png`):
 - A camp you have found keeps its relationship colour in memory (who they are is the one thing you are sure of); long ago it is a flat shape in that colour.
 - **Light is seen from far off:** at night a stranger's fire shows as a small pool of light in the black, even where you have never been. You know someone is there, not who.
 - The edge of the play area (12.1) is a much wider, softer fade than the edge of sight, so the two never look alike.
+- **Nothing alive is ever drawn outside someone's sight** (agreed). From above, the town is grey memory with full colour only in the circles round your people, wherever they are. Reference: `art/ui/three_groups_out.png`.
 
-Each camp sees a **circle**. It grows with better scouts (Senses), taller guard towers and camping in tall buildings; it shrinks at night and in smoke, rain or heat haze. Scouts sent out reveal as they go. Inside a building, each crew member sees by line of sight and torchlight; rooms seen through windows count as "seen".
+Each camp sees a **circle**, and so does each group you send out. It grows with better scouts (Senses), taller guard towers and camping in tall buildings; it shrinks at night and in smoke, rain or heat haze. Scouts sent out reveal as they go. Inside a building, each crew member sees by line of sight and torchlight; rooms seen through windows count as "seen".
 
 ### 9.7 Zoom
 
@@ -739,7 +759,7 @@ Curated starts get their own prologue.
 - **Palette (locked):** a strict palette of **89 colours in 20 ramps** (seven skin ramps, lightest to darkest: `skin_order` in the file) (`art/palette.json`). Nothing is drawn outside it; light and shadow move a pixel along its own ramp. Shadows lean cool, highlights warm. **Colour carries meaning:** the world is muted, dusty and sun-bleached; rust for decay; deep teal for the sea; olive for plants, sparingly; **gold = people** (fire, lamps, your territory, the UI); **cyan = machines only** (implants, screens, cameras); **red = danger only**. Gold and cyan are the family link to 2059.
 - **Drawing rules (locked):**
   - **Hand-placed pixels.** Sprites are drawn pixel by pixel, never generated from blocks. **No random noise texture, ever:** every crack, stain and highlight is a deliberate cluster where it would really be.
-  - **Selective outlines** in a darker shade of the object's own colour, only where an edge needs it. **Outline colour carries interaction:** gold = you can use, search or talk to it; red = dangerous or starts trouble; cyan = a machine, or has one in it. No floating icons over the art.
+  - **Selective outlines** in a darker shade of the object's own colour, only where an edge needs it. **Outline colour carries interaction:** gold = you can use, search or talk to it; red = dangerous or starts trouble (on the dead: that one has noticed you, 7.7); cyan = a machine, or has one in it. No floating icons over the art.
   - **Depth from shading:** one light direction, two or three shades per surface (lit top, mid face, shadowed side), a darker contact line where things meet the ground.
 - **Visual identity (locked):**
   - **The sun is the main character:** hard-edged, short, cool-tinted shadows from a high sun; shade drawn as precious dark pools that people gather in.
@@ -778,7 +798,7 @@ Curated starts get their own prologue.
   - *The light of the time of day:* evening low and warm; night dark and **grey, not blue** (blue is your camp, just as yellow clashed with the summer noon); storm nights almost black; dawn pale and cold-warm.
   - *Light keeps the colour rules:* people's light is gold (fires, lamps along the wall, guards carrying lamps, lit windows, a stranger's fire out in the dark); anything a machine still runs glows cyan. Light falls in a few hard steps, not a smooth glow.
   - *Camps keep their day colour,* so at night they show as lit islands in the dark (the lamps and fires inside matter less to how a camp looks).
-  - *The dead* are dark shapes in the dark, plain once they step into light.
+  - *The dead* are dark shapes in the dark, plain once they step into light; the red edge on one that has noticed you never dims (7.7).
   - *Dawn shows the night's cost:* fires burnt down to smoke, and what came in the night lying by the wall.
   - Reference: `art/map/night.png`, `night_camp.png` and `night_not_blue.png`.
 - **Sight (agreed):** what you know is the last layer, over everything else: seeing now in full colour; seen recently held still, fading and dimmer; seen long ago only the big shapes, dark and grey; never seen black; the play area's edge a wide soft fade. Details in 9.6. Reference: `art/map/sight_levels.png` and `sight_map.png`.
@@ -817,10 +837,26 @@ Curated starts get their own prologue.
 
 - **Solid** surfaces with **stepped pixel corners** (like pixel art, not smooth curves); buttons have a darker lip underneath like a pressed block. No glass, blur, shadows or gradient blobs; no hard square boxes; no walls of capitals. Maps and the world itself carry the character, not decoration.
 - **Sora** for headings, **Manrope** for everything else. Pixel icons, never emoji.
-- **Phone (portrait):** the map fills the screen; everything else comes up as bottom sheets within thumb reach.
+- **Phone (portrait):** the map fills the screen; everything else sits along the bottom or comes up from it, within thumb reach.
 - **iPad (landscape):** the map in the middle, panels down the side.
 - Touch: tap to select, long press for details, pinch to zoom, drag to draw walls and paths.
 - Checked on a phone, an iPad in portrait and an iPad in landscape.
+
+**The interface (agreed).** Worked out over one whole day in the game rather than one screen at a time.
+
+- **One gold string runs through everything:** the string you plan walls with. It ties a group together, shows the way they walked and leads back home. A word or a choice tied with string can be tapped: to use it, or to change it.
+- **A group is faces on the string,** in the order they walk, each with one job: one leads, one carries, one listens. They move as one. Drag a face to change the order; pull one off to send them somewhere alone.
+- **Sending a group is one sentence** with words you can tap: *Mara, Tomas and Wen go to the chemist for medicine, keeping quiet. If there's trouble, they call me.*
+- **Choices hang on the string as tags,** and each tag says what will come of it, in a few plain words, before you choose.
+- **The day line:** a strip of sky from first light round to first light again, its colours the light of each hour, knotted into the eight parts of the day. The sun rides along it (a lamp after dark). Each leader's head sits at the time they're due home and turns red if they're late; someone staying out the night sits at the far end. The dead stand in the dark part (7.7).
+- **The gold sun** is the one big button: carry on (4.2). When they're out on foot there is one quieter button beside it, *Go home*.
+- **When someone needs you, they call.** Everything stops. One call at a time, tied by string to whoever is calling. Nobody dies while you're looking elsewhere.
+- **From above:** grey memory, colour only where your people are, strings running back to home, the leaders' heads as beads on them.
+- **Home** says how you stand in one plain line, *Food for 4 days, water for 2*, with the dead counted first after dark. No counters, no bars, nothing along the top of the screen.
+- **Panels** are pale recovered plastic by day, its faded strata showing along the edge, and dark after dark.
+- **iPad (landscape):** people down the left side, the day along the bottom, the call and its tags beside your right thumb.
+- Reference, one day in order: `art/ui/home_at_dawn.png`, `sending_a_group.png`, `three_groups_out.png`, `on_foot.png`, `someone_calls.png`, `another_camp.png`, `after_dark.png`; and `on_an_ipad.png`. What other games taught us: `docs/research/interfaces.md`.
+- What's agreed is how it works and how it's laid out. **The drawing is a sketch,** to be done properly later (`docs/TODO.md`, "Come back and do the art properly").
 
 ### 14.3 Sound
 

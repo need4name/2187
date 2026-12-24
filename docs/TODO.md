@@ -10,6 +10,9 @@ agree it, build it, try it on your phone at the game's link (https://need4name.g
 then lock it. Anything not yet designed is a plain stand-in until its turn. The design points
 further down are settled when a step needs them, not before.
 
+**Don't forget:** when this is playable we come back and do the art properly. What's waiting is listed
+under "Come back and do the art properly", just below, and every new stand-in gets added there.
+
 1. ✓ **The map.** Marlbrook and Bromsgrove drawn in the game at the building and street zooms, moved
    around with a finger, smooth on a phone (points 37–39 below). Built: about 3.4 by 5.5 km from
    Marlbrook to Bromsgrove town centre, opening on the High Street; drag to move (a flick glides),
@@ -21,12 +24,40 @@ further down are settled when a step needs them, not before.
    counter as a stand-in for the person; a gold pointer at the screen's edge when they're off screen.
    Checked with 20,000 random trips: every one found its way, none through a building, 99 in 100
    within 5% of the best route.
-3. **Out on a raid.** The dead on the streets, one building to search, noise, getting home
-   (points 12 and 21–23).
+3. **Out on a raid** (points 12 and 21–23), in three smaller steps:
+   - **3a. The zombies on the streets (building now):** Mara, Tomas and Wen on the High Street, the
+     wanderers, the sleepers behind the dark doorway, and creep, walk and run. Picture:
+     `art/ui/on_foot.png`.
+   - **3b. Inside the chemist:** the roof lifts away, the rooms, the ones asleep in there, and how the
+     zombies look close up.
+   - **3c. Searching and getting home:** finding things, carrying them, the walk back, how it went.
 4. **The day.** Giving jobs, ending the day, the night, the report, food and water running low
    (points 25–27).
 5. **A home.** Claiming a building and fortifying it (points 14–16).
 6. **The opening.** The prologue and the jump to "months later" (point 35).
+
+## Come back and do the art properly
+
+Agreed with the pictures of the interface (24 December 2026): how it works and how it's laid out is
+settled, but **the drawing is a sketch and we're coming back to do it properly.** One piece at a time,
+each shown before it goes in, the same way as the map. Every stand-in we build on the way joins this
+list, so nothing sketched is mistaken for finished.
+
+- [ ] **Your people on the map:** standing, creeping, walking, running, carrying, hurt; seen from every
+      side, moving properly (points 9 and 10).
+- [ ] **The zombies on the map:** asleep, wandering, after you, clawing at a wall, lying dead; moving
+      properly; then each kind (points 12 and 51).
+- [ ] **Both of them close up,** at the building zoom (step 3b).
+- [ ] **Nests from outside:** the dark doorway, the scuffed dirt, the grey-green roof.
+- [ ] **The streets themselves:** sand drifts, dusted-over cars, dead trees, awnings, street furniture.
+      Agreed in pictures (in the bible, 12.7 and 14.1), not in the game yet.
+- [ ] **The interface:** the panels, the tags, the gold buttons, the string and its knots.
+- [ ] **The icons:** creep, walk, run, the sun, the lamp, home (point 34).
+- [ ] **The day line:** the sky, the sun, the small heads, the crowd standing in the dark.
+- [ ] **Faces:** each person's expression and clothes, and how the portrait is cut to fit its tile.
+- [ ] **Home:** the walls, the yard, the fire, the shade cloth, the water tanks (points 13–16).
+- [ ] **The edge of sight:** how colour fades to grey memory in the game itself.
+- [ ] **The gold pointer** at the screen's edge when they're off screen.
 
 ## Test version: design points (first playable: survive and rob in Marlbrook and Bromsgrove)
 
@@ -80,11 +111,15 @@ further down are settled when a step needs them, not before.
    further), dry green (burns) and the tide (cuts routes) show on the map.
 
 ### People on the map
-9. Your crew at play size: walking, working, carrying, guarding, hurt.
-10. Telling people apart: names, the thin outline, and whether the bible's outline-colour rule
-    stays.
+9. Your crew at play size: walking, working, carrying, guarding, hurt. Agreed so far: they stand
+   straight, wear their own colours and a gold scarf (in the bible, 7.7). Sketched only.
+10. ✓ Telling people apart: yours by their colours and gold scarf, the dead by shape and grey-green.
+    The outline rule stays, and a red edge on one of the dead means it has noticed you (in the bible,
+    7.7 and 14.1).
 11. Strangers and other groups' people.
-12. The dead: the kinds, how they move, how they crowd at walls and doors, bodies on the ground.
+12. The dead. ✓ Asleep, wandering and after you; heads from above; nests and the clues to them; their
+    hours on the day line (in the bible, 7.7). Still open: the kinds, how they crowd at walls and
+    doors, bodies on the ground.
     **Research:** a crowd must still read when it's huge; decide how big crowds are drawn.
 
 ### Your base
@@ -106,26 +141,29 @@ further down are settled when a step needs them, not before.
 
 ### Heists (inside buildings)
 21. The inside view: roof fading away, floors, walls, furniture, cover.
-22. Noise: the noise ripple, and sleepers waking.
+22. Noise. ✓ On the streets: a dashed line round the way ahead for each pace, and three tags that say
+    who'll hear (in the bible, 8.2). Still to do: inside buildings, and sleepers waking.
 23. The heist steps: approach, searching, pulling out, walking home.
 24. The results screen.
 
 ### The day
-25. A turn: giving jobs, the end-of-day report.
+25. A turn. ✓ Sending people with one sentence, the day line, the gold sun in place of "End Turn", and
+    calls that stop everything (in the bible, 4.2 and 14.2). Still to do: the end-of-day report.
 26. The night report. **Research:** show where the defence failed (breach flags) and what it
     cost.
-27. Upkeep: food, water, charge, and running low.
+27. Upkeep: food, water, charge, and running low. ✓ Said as one plain line at home, no counters.
 28. **New: nights the dead can't reach** (a bridge down, a sealed camp): how a stalled fight ends
     (research).
 
 ### Screens
-29. The main map screen on a phone, and the bottom sheets.
+29. ✓ The main map screen on a phone and an iPad: one gold string through everything (in the bible,
+    14.2). iPad portrait is still to be drawn.
 30. A person's details screen.
 31. The base and building screen.
-32. The heist screen.
+32. The heist screen: on foot is agreed (`art/ui/on_foot.png`); inside a building comes with 3b.
 33. Start selection: the first two menus need more character. **Research:** centre each start on
     the busiest spot, the densest cluster of buildings.
-34. Icons: the pixel icon set.
+34. Icons: the pixel icon set (sketched for now).
 
 ### The prologue
 35. How the tutorial opens, and the jump to "months later".
