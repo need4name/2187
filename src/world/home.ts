@@ -4,6 +4,7 @@
 import { coldDead, dayOf, hourOf, isDark, light, seasonOf, weatherOf } from "./calendar";
 import { DOWN, N, NEARBY, PLACE, ROOMS, SHUT, TAKE, TIERS, WORKS, WOUNDS, YARD } from "./content";
 import { clamp, dice, newId, sum, whole } from "./dice";
+import { hashSeed } from "../lineage/rng";
 import { area, inside, onRing, stretches } from "./land";
 import { able, ageOf, athome, isChild, learn, mouths, ours, skill, stat, strainOn } from "./people";
 import { GOODS, POSTS, type Good, type Home, type Job, type Person, type Post, type Room, type RoomKind, type Stores, type Taken, type Work, type World } from "./types";
@@ -46,8 +47,8 @@ export function needs(w: World): { food: number; water: number; charge: number; 
 /** What a day brings in by itself. */
 export function makes(w: World, day = dayOf(w.t)): { food: number; water: number; charge: number } {
   const y = w.home.yard, sky = weatherOf(w, day), s = seasonOf(day), sun = (light(day).dusk - light(day).dawn) / 12;
-  const grows = { spring: 0.55, summer: 1.25, autumn: 0.95, winter: 0.08 }[s], minded = Math.min(1, (0.35 + growers(w) * 6) / Math.max(1, y.beds));
-  const out = { food: y.beds * N.bedGives * grows * minded, water: (0.35 + y.tanks) * N.tankCatches * sky.rain * 0.55, charge: y.panels * N.panelGives * 0.62 * sun * (sky.sky === "clear" || sky.sky === "scorch" ? 1.15 : 0.6) };
+  const grows = N.grows[s], minded = Math.min(1, (0.35 + growers(w) * 6) / Math.max(1, y.beds));
+  const out = { food: y.beds * N.bedGives * grows * minded, water: (0.35 + y.tanks) * N.tankCatches * sky.rain * 0.55 + y.well * N.wellGives, charge: y.panels * N.panelGives * 0.62 * sun * (sky.sky === "clear" || sky.sky === "scorch" ? 1.15 : 0.6) };
   for (const t of w.home.taken) if (t.post && t.crew > 0) {
     const g = POST_GIVES[PLACE[t.id]?.kind ?? ""] ?? {};
     out.food += g.food ?? 0;
@@ -65,14 +66,17 @@ const growers = (w: World) => athome(w).filter((p) => p.job === "grow" && !isChi
 
 /** How many days something will last, counting what comes in. */
 export function lasts(w: World, g: "food" | "water" | "charge"): number {
-  const use = needs(w)[g] - (g === "water" ? w.home.yard.tanks * N.tankCatches * 0.2 : makes(w)[g]);
+  const use = needs(w)[g] - (g === "water" ? w.home.yard.tanks * N.tankCatches * 0.12 + w.home.yard.well * N.wellGives : makes(w)[g]);
   return use <= 0.02 ? 99 : w.home.stores[g] / use;
 }
 
 /** Something that lifts them, or gets them down, for a while. */
 export function mood(w: World, why: string, worth: number, fades = Math.max(0.4, Math.abs(worth) / 9)) {
   const had = w.home.moods.find((m) => m.why === why);
-  if (had) Object.assign(had, { worth: clamp(had.worth + worth * 0.6, -30, 30), fades });
+  if (worth >= 7) w.last.good = w.t;
+  // the tenth good night in a row isn't ten times as good
+  const most = Math.max(Math.abs(worth) * 1.3, 2);
+  if (had) Object.assign(had, { worth: clamp(had.worth + worth * 0.6, -most, most), fades });
   else w.home.moods.push({ why, worth, fades });
 }
 /** What their spirits are heading for, and every reason. */
@@ -88,7 +92,9 @@ export function spiritsOf(w: World): { to: number; why: { why: string; worth: nu
   say("A bed each", n <= beds && n > 6 ? 4 : 0);
   if (w.home.warm === "none" && weatherOf(w, dayOf(w.t)).heat < 6) say("Cold", -14);
   say("Somewhere quiet to sit", roomsOf(w, "chapel") ? 4 : 0);
-  say("Things growing", Math.min(6, w.home.yard.beds));
+  say("Things growing", Math.min(5, w.home.yard.beds * 0.3));
+  const shut = (w.t - (w.last.good ?? 0)) / 24; // nobody says it out loud, but it's a long time to look at one wall
+  say("The same wall every day", shut > 6 ? -Math.min(9, (shut - 6) * 0.6) : 0);
   const lead = w.people[w.leader];
   if (lead && !lead.dead) say(`${lead.name}`, Math.round((stat(w, lead, "charm") - 5) * 1.6));
   else say("Nobody to follow", -12);
@@ -118,8 +124,10 @@ export function hourAtHome(w: World, hours: number) {
   const clinic = roomsOf(w, "clinic"), doctors = athome(w).filter((p) => p.job === "doctor" && p.sick < 40), best = Math.max(0, ...doctors.map((p) => able(w, p, "hands", "medicine")));
   const night = isDark(w.t), work = !night && hour >= dawn + 0.5 && hour < Math.max(dawn + 8, Math.min(dusk, 19));
   for (const p of athome(w)) {
-    if (starving && w.flags.hungry > 30) p.hurt = clamp(p.hurt + 9 * d);
-    if (dry && w.flags.thirsty > 16) p.hurt = clamp(p.hurt + 24 * d);
+    // nobody goes at the same pace: the small and the old go first
+    const soft = (starving || dry) && 1.5 - stat(w, p, "toughness") * 0.09 + ((hashSeed(w.seed, p.id) % 100) / 100 - 0.5) * 0.7;
+    if (starving && w.flags.hungry > 36) p.hurt = clamp(p.hurt + 8 * d * Number(soft));
+    if (dry && w.flags.thirsty > 24) p.hurt = clamp(p.hurt + 20 * d * Number(soft));
     if (cold) p.sick = clamp(p.sick + 9 * d);
     const resting = p.job === "rest" || p.sick > 30 || p.hurt > 45 || (night && p.job !== "watch") || (!night && p.job === "watch");
     p.tired = clamp(p.tired - (resting ? N.tiredRest * (night ? 1.7 : 1) : 0) * d + (work && !resting ? N.tiredWork * 2 : night && p.job === "watch" ? N.tiredWatch * 2 : 0) * d);
@@ -225,13 +233,13 @@ export function costOf(w: World, what: string): { name: string; says: string; ti
   const b = buildingOf(at); // down@
   return enough({ name: `${b.called}, pulled down`, says: `${Math.round(b.area * DOWN.timber)} timber and ${Math.round(b.area * DOWN.parts)} parts out of it, and nothing left to stand in.`, timber: 0, parts: 0, days: Math.max(2, b.area * DOWN.days) });
 }
-export const YARD_AS: Record<string, keyof Home["yard"]> = { tank: "tanks", bed: "beds", panel: "panels", lamp: "lamps", tower: "towers", traps: "traps", stove: "stove" };
+export const YARD_AS: Record<string, keyof Home["yard"]> = { tank: "tanks", bed: "beds", panel: "panels", lamp: "lamps", tower: "towers", traps: "traps", stove: "stove", well: "well" };
 
 export function start(w: World, what: string): boolean {
   const c = costOf(w, what);
   if (c.stop) return false;
-  w.home.stores.timber -= c.timber;
-  w.home.stores.parts -= c.parts;
+  w.home.stores.timber = Math.max(0, w.home.stores.timber - c.timber);
+  w.home.stores.parts = Math.max(0, w.home.stores.parts - c.parts);
   w.home.works.push({ id: newId(w, "w"), what, need: c.days, done: 0 });
   return true;
 }
@@ -345,6 +353,15 @@ export function morningAtHome(w: World) {
   for (const p of ours(w)) {
     for (const x of p.wounds.slice()) if (WOUNDS[x.what].days && w.t - x.since > WOUNDS[x.what].days! * 24) p.wounds.splice(p.wounds.indexOf(x), 1);
     if (p.set && p.job !== "rest" && (p.sick > 45 || p.hurt > 60)) p.set = false;
+  }
+  const parched = (w.flags.thirsty ?? 0) > 30, starved = (w.flags.hungry ?? 0) > 44;
+  if (h.settlers > 0 && (parched || starved)) {
+    const n = Math.min(h.settlers, Math.max(1, whole(r, h.settlers * (parched ? 0.2 : 0.12)))), died = r.chance(parched ? 0.5 : 0.25) ? 1 : 0;
+    h.settlers -= n;
+    h.tally.left += n - died;
+    h.tally.buried += died;
+    w.news.push({ at: w.t, kind: died ? "death" : "home", says: `${n - died ? `${n - died === 1 ? "One" : n - died} of them packed up and went to look for ${parched ? "water" : "something to eat"}.` : ""}${died ? `${n - died ? " And one" : "One"} of the old ones died${parched ? ". Of thirst, in England" : ""}.` : ""}`, who: null });
+    mood(w, parched ? "Nothing to drink, and people going" : "Nothing to eat, and people going", -5);
   }
   if (h.spirits < 24 && h.settlers > 0 && r.chance((24 - h.spirits) * 0.012)) {
     const n = Math.min(h.settlers, whole(r, 1 + h.settlers * 0.06));

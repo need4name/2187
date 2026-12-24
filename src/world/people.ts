@@ -141,7 +141,7 @@ export function makePerson(w: World, want: Wanted = {}): Person {
   const r = dice(w), sex = want.sex ?? (r.chance(0.5) ? "F" : "M"), age = want.age ?? Math.round(17 + (r.next() + r.next()) * 24);
   const id = newId(w, "p"), genome = founder(PACK, w.town, r.seed());
   const p = blank(id, want.name ?? newName(w, r, sex), sex, dayOf(w.t) - Math.round(age * 365 + r.next() * 364), genome, looksFor(r, sex, genome, age));
-  const pasts = Object.keys(PASTS).filter((k) => k !== "child" && k !== "homeborn");
+  const pasts = Object.keys(PASTS).filter((k) => !["about", "child", "homeborn"].includes(k));
   p.past = age < 14 ? "child" : (want.past ?? r.pick(pasts));
   for (const s of STATS) p.stats[s] = clamp(middling(r) + (PASTS[p.past].stat[s] ?? 0) + (want.good ?? 0) * (r.chance(0.6) ? 1 : 0), 1, 10);
   for (const k of SKILLS) p.skills[k] = Math.max(0, (PASTS[p.past].skill[k] ?? 0) + (r.chance(0.25) ? r.int(1, 2) : 0) + (want.good ?? 0) * (r.chance(0.3) ? 1 : 0));
@@ -192,7 +192,8 @@ export const everyone = (w: World) => Object.values(w.people).filter(alive);
 export const ours = (w: World) => everyone(w).filter((p) => p.camp === "home");
 /** Those behind the wall right now. */
 export const athome = (w: World) => ours(w).filter((p) => !p.out && !p.away);
-export const mouths = (w: World) => athome(w).reduce((n, p) => n + (isChild(w, p) ? N.child : 1), 0) + w.home.settlers;
+/** How many mouths that comes to. The others find a good part of their own: gardens, snares, a line in the brook. */
+export const mouths = (w: World) => athome(w).reduce((n, p) => n + (isChild(w, p) ? N.child : 1), 0) + w.home.settlers * N.settler;
 export const heads = (w: World) => ours(w).length + w.home.settlers;
 /** Whether somebody could be sent out: old enough, whole enough, and not already gone. */
 export const canGo = (w: World, p: Person) => alive(p) && p.camp === "home" && !p.out && !p.away && ageOf(w, p) >= 14 && ageOf(w, p) < 74 && p.sick < 35 && p.hurt < 60 && p.tired < 92 && !(p.baby && p.baby.due - w.t < 24 * 60);

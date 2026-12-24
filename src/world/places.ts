@@ -94,7 +94,7 @@ export const best = (people: Person[], by: (p: Person) => number) => people.redu
 /** How likely it is to wake them, and what somebody would say about it. */
 export const wakes = (w: World, id: string, people: Person[], how: How) => {
   const p = w.places[id];
-  return p.asleep ? clamp(0.16 + p.asleep * 0.0075 + p.loud * 0.003 - quiet(w, people, how) * 0.026, 0.02, 0.95) : 0;
+  return p.asleep ? clamp(N.wake + p.asleep * N.wakeEach + p.loud * 0.003 - quiet(w, people, how) * 0.026, 0.02, 0.95) : 0;
 };
 
 /** They go in and get on with it, without you. */

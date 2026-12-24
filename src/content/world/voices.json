@@ -1,0 +1,45 @@
+{
+  "about": "How each sort of people talk to you: when they like you, when they don't yet, when they don't, and over a trade. Hand-written; add as many as you like.",
+  "holdouts": {
+    "warm": ["You'll take something. It's the last of the good cups, so do be careful with it.", "I was saying to Hugh, they have manners. One forgets how one misses manners.", "Do sit. Not there. That was my husband's."],
+    "cool": ["You've come about something. People only come about something.", "Four minutes. I've a wall to look at.", "I trust you wiped your feet."],
+    "cold": ["I can't imagine what there is to say.", "Hugh will see you out. He'll see you out from here, in fact, you needn't come in."],
+    "war": ["You've a nerve. I'll give you that. It's about all I'll give you."],
+    "table": { "nothing": ["Well? One doesn't stand at a table and look at it."], "insult": ["Is that a joke? Hugh, is it a joke?", "I think not."], "more": ["A little more, I think.", "You're forgetting yourself. A little more."], "nearly": ["We're very nearly friends.", "One more, and I shan't mention the first offer."], "yes": ["That will do nicely.", "Very fair. Hugh, get the box."], "over": ["You're too kind. You are, you know. It'll be the end of you."] }
+  },
+  "boats": {
+    "warm": ["Look what the tide brought. There's no tide. Come in anyway.", "You're thin. Sit down. I'm not asking.", "There's a boat with your name on. There isn't, but there could be."],
+    "cool": ["Mind the nets. What is it?", "If it's fish, there's a queue.", "You walk loud, for people who're still alive."],
+    "cold": ["You've not brought water, then.", "Say it and go. I've eleven boats to bail."],
+    "war": ["There was a time I'd have thrown you a rope."],
+    "table": { "nothing": ["Go on, then. What've you brought us?"], "insult": ["You're taking the water out of my mouth.", "I've gutted better offers."], "more": ["Bit more. Bit more.", "You'd not cross a puddle for that."], "nearly": ["Nearly there. Lean on it.", "One more of anything and I'll shut up."], "yes": ["Done. Shake.", "That floats."], "over": ["You're giving it away. I'll take it. I'll think about you, after, but I'll take it."] }
+  },
+  "guards": {
+    "warm": ["At ease. That's a joke. You can sit down.", "I had your name put on the other list. The good one.", "You're on time. You've no idea how few people are on time."],
+    "cool": ["State your business. We write it down.", "Hands where I can see them. It's nothing personal, it's on the wall there.", "You're expected. You're always expected, we've people on the road."],
+    "cold": ["You're on the list. Not the good one.", "This won't take long."],
+    "war": ["You've got as long as it takes me to finish this sentence."],
+    "table": { "nothing": ["Put it on the table. Left to right."], "insult": ["No.", "I'll pretend I didn't hear that."], "more": ["Short.", "Count it again. Then add some."], "nearly": ["Round it up and we're done.", "Close. Close isn't on the form."], "yes": ["Agreed. Sign here.", "That's in order."], "over": ["That's more than it's worth. I'm obliged to tell you that. I'm not obliged to say no."] }
+  },
+  "gang": {
+    "warm": ["There they are! Get them a towel.", "I was only saying your name. In a nice way. Ask anybody.", "You look terrible. Sit down. Have you eaten? Have you had anything?"],
+    "cool": ["What can I get you? Everybody wants something, it's not a crime, there aren't any crimes.", "You've got a face on. We've something for that.", "Friends! Or are we? We could be."],
+    "cold": ["You've been saying things about me.", "I'm smiling. Look. Look how I'm smiling."],
+    "war": ["You came here. On your own legs. I'm impressed. Cato, are you impressed?"],
+    "table": { "nothing": ["Don't be shy."], "insult": ["You're funny. Isn't he funny? Aren't they funny.", "I've kids to feed. I haven't, but I could have."], "more": ["Ooh. Not quite.", "You're hurting my feelings a bit."], "nearly": ["So close I can taste it.", "Chuck in something for the wife."], "yes": ["Pleasure. It's always a pleasure.", "Lovely. No refunds."], "over": ["I love you. I do. Come back tomorrow."] }
+  },
+  "believers": {
+    "warm": ["We kept you a bun.", "Come and sit by the window. You get the light, about now.", "Somebody was asking after you. I won't say who. I'll just point up."],
+    "cool": ["You're welcome here. Everybody is, that's rather the difficulty.", "Mind the step. It's worn. It's four hundred years of people being sorry.", "Will you stay for the singing? Nobody has to sing."],
+    "cold": ["You're still welcome. I'd be lying if I said I was pleased.", "I'll hear you. I hear everybody."],
+    "war": ["We'll pray for you. I want you to know we'll be doing it through our teeth."],
+    "table": { "nothing": ["There's no hurry."], "insult": ["Oh, I don't think so, dear.", "I'm old, I'm not simple."], "more": ["Perhaps a little more. It's for the roof.", "It's a start, isn't it."], "nearly": ["Nearly. You've a kind face, you'll get there.", "One more, for luck. We don't believe in luck."], "yes": ["Bless you. Take a bun.", "That's fair, that's very fair."], "over": ["You must keep some for yourselves. No? Well. It'll go to somebody who needs it."] }
+  },
+  "machines": {
+    "warm": ["Good morning. We've put the heating on for you.", "You're back. We hoped you'd be back. There are nine of you, now, isn't that right?", "You've a splinter. In the left one. Would you like us to get it?"],
+    "cool": ["Good morning. Would you like to sit down?", "We don't often have visitors. We've dusted, just in case.", "You've come a long way. Six hundred and forty steps."],
+    "cold": ["Good morning. We've noticed you don't come as much.", "We're not cross. We'd only like to understand."],
+    "war": ["Good morning. We're so sorry about all this."],
+    "table": { "nothing": ["Anything you like. Really. Anything."], "insult": ["We think there's been a mistake. We don't mind.", "That's all right. Try again."], "more": ["A little more would make it even. We like things even.", "Is there anything written down, perhaps?"], "nearly": ["That's very nearly it.", "So close. Do you have any names?"], "yes": ["Thank you. That's just right.", "How kind. We'll write that down."], "over": ["That's more than we need. We'll look after it for you."] }
+  }
+}

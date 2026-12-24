@@ -79,7 +79,9 @@ export function weatherOf(w: Pick<World, "seed">, day: number): Weather {
     return x + (y - x) * (u * u * (3 - 2 * u));
   };
   const r = fork(w.seed, `sky${day}`), warm = 16 + swing * 11 + (spell("warm", 5) - 0.5) * 17 + (r.next() - 0.5) * 4;
-  const wet = spell("wet", 4) * 0.7 + r.next() * 0.3 - (warm > 28 ? 0.18 : 0);
+  // it's still England: one day in every eight it'll rain whatever else is going on, unless it's far too hot to
+  const due = Math.floor(day / 8), rains = Math.floor(fork(w.seed, `due${due}`).next() * 8) === day - due * 8;
+  const wet = Math.max(rains ? 0.6 + r.next() * 0.22 : 0, spell("wet", 4) * 0.7 + r.next() * 0.3 - (warm > 28 ? 0.18 : 0));
   if (warm >= 33) return { sky: "scorch", heat: warm, rain: 0 };
   if (wet > 0.78) return { sky: warm < 2 ? "snow" : "storm", heat: warm, rain: warm < 2 ? 0.4 : 1.5 };
   if (wet > 0.58) return { sky: warm < 1 ? "snow" : "rain", heat: warm, rain: warm < 1 ? 0.3 : 0.9 };

@@ -1,0 +1,183 @@
+{
+  "about": "What a group runs into while it's out. `a` is whoever's leading them; everyone else is found in the group too, unless they're new.",
+
+  "child_door": {
+    "who": { "a": "lead", "c": "new 9 child" }, "where": "{a}, outside the shoe shop",
+    "says": ["There's a child in the doorway. Nine, maybe. Holding a frying pan like they've used it. They're not allowed to talk to us, they say, until their dad gets back. The bed's only been slept in on one side for weeks."],
+    "tags": [
+      { "icon": "home", "word": "Bring them back with you", "says": "slowly", "do": "adopt c; slower 0.4; strain a 2; mood 6 '{c}, and the frying pan'; fame kind 3; nature a kind 2", "best": true },
+      { "icon": "food", "word": "Leave food, and the way to our gate", "says": "", "do": "bags food -2; chance 0.6 { adopt c; news '{c} knocked at the gate this evening with a frying pan. Wouldn't put it down.' life; mood 5 '{c}, and the frying pan' } { strain a 9 }; nature a kind 1" },
+      { "icon": "walk", "word": "Keep walking", "says": "", "do": "strain a 14; nature a kind -2; fame kind -2" }
+    ]
+  },
+  "bus_stop": {
+    "who": { "a": "lead" }, "where": "{a}, on the main road",
+    "says": ["There's an old man on a kitchen chair at the bus stop. He's got a tie on. He says it's late today. I said it might be a while. He said that's all right, he's got his sandwiches."],
+    "tags": [
+      { "icon": "home", "word": "Bring him home", "says": "", "do": "settlers 1; slower 0.5; mood 3 'The man from the bus stop'; fame kind 2; nature a kind 2", "best": true },
+      { "icon": "wait", "word": "Wait with him a bit", "says": "", "do": "slower 0.5; strain a -8; reveal; nature a patient 1" },
+      { "icon": "talk", "word": "Tell him there's no bus", "says": "", "do": "strain a 8; say 'He said he knew that. He said it wasn't the point.'" }
+    ]
+  },
+  "pram": {
+    "who": { "a": "lead" }, "where": "{a}, across the road from two strangers",
+    "says": ["Two of them, live ones. They've a pram full of tins. They've seen us. One's got a crowbar, and is holding it by the wrong end."],
+    "tags": [
+      { "icon": "walk", "word": "Nod, and let them by", "says": "", "do": "fame kind 1; reveal", "best": true },
+      { "icon": "home", "word": "Tell them there's a gate, and beds", "says": "", "do": "chance 0.65 { settlers 2; food 8; mood 3 'Two with a pram' } { say 'They said they'd think about it. They went the other way to think about it.' }; fame kind 2" },
+      { "icon": "blade", "word": "Take the pram", "says": "", "do": "bags food 12 medicine 1; fame kind -6; fame hard 3; strain a 10; nature a kind -2; nature a honest -1", "bad": true }
+    ]
+  },
+  "dog": {
+    "when": "!flag:dog", "who": { "a": "lead" }, "where": "{a}, looking behind them",
+    "says": ["There's a dog following us. It's got a collar on. It stops when we stop. It hasn't made one sound, which is more than I can say for some of us."],
+    "tags": [
+      { "icon": "home", "word": "Let it follow", "says": "another mouth, and a pair of ears", "do": "flag dog 1; mood 7 'The dog'; strain a -8; news 'There's a dog now. It came in at the gate as if it had been meaning to for a while.' home", "best": true },
+      { "icon": "walk", "word": "Send it off", "says": "", "do": "strain a 6; mood -2 'There was a dog, apparently'" }
+    ]
+  },
+  "dress": {
+    "when": "!flag:dress", "who": { "a": "lead" }, "where": "{a}, on Worcester Road",
+    "says": ["There's a wedding dress in a window here. Not a mark on it. Everything else in the street's been burned or bled on, and there's that. I don't know why I'm telling you."],
+    "tags": [
+      { "icon": "heart", "word": "Bring it", "says": "it weighs nothing", "do": "flag dress 1; strain a -6; mood 3 'A dress nobody's allowed to touch'", "best": true },
+      { "icon": "walk", "word": "Leave it where it is", "says": "something ought to be", "do": "strain a -3" }
+    ]
+  },
+  "tins": {
+    "who": { "a": "lead" }, "where": "{a}, with one foot in the air",
+    "says": ["Somebody's strung tins across the road, ankle high. I've got one foot over it. Somebody's listening for these."],
+    "tags": [
+      { "icon": "creep", "word": "Step over", "says": "all of you", "do": "nature a patient 1" },
+      { "icon": "string", "word": "Follow the string", "says": "it goes somewhere", "do": "chance 0.5 { bags medicine 3 parts 2; say 'It went to a bed. There was somebody in it. They'd died with the string round their finger. They'd some things left.' } { scrap 3; say 'It went to a cellar. They'd got in before we did.' }; slower 0.4" },
+      { "icon": "talk", "word": "Pull it, and wait", "says": "", "do": "chance 0.6 { settlers 1; mood 2 'The one with the tins'; say 'A window went up. She said, took you long enough.' } { scrap 4 }", "best": true }
+    ]
+  },
+  "horn": {
+    "who": { "a": "lead" }, "where": "{a}, on the corner",
+    "says": ["There's a car on fire on the Stourbridge Road with its horn stuck. Every one of them for half a mile's walking towards it. We've got ten minutes, I'd say, with nobody looking."],
+    "tags": [
+      { "icon": "food", "word": "Take everything you can", "says": "", "do": "bags food 9 parts 4 water 5; tired a 8", "best": true },
+      { "icon": "eye", "word": "See who's in the car", "says": "", "do": "chance 0.5 { settlers 1; hurt a 12; mood 3 'Pulled out of a car'; fame kind 3 } { strain a 14; say 'Nobody we could help.' }; nature a brave 2" },
+      { "icon": "walk", "word": "Use it to get past", "says": "", "do": "slower -0.4" }
+    ]
+  },
+  "rucksack": {
+    "who": { "a": "lead" }, "where": "{a}, sitting on a wall",
+    "says": ["There's somebody here with a rucksack on their knee. Been dead a while. There's a label on the bag, like you'd put on a parcel. It says HELP YOURSELF, I'VE FINISHED WITH IT."],
+    "tags": [
+      { "icon": "food", "word": "Take it, and say thank you", "says": "", "do": "bags food 6 medicine 1 filters 1; strain a -2", "best": true },
+      { "icon": "wait", "word": "Bury them first", "says": "", "do": "slower 0.8; bags food 6 medicine 1 filters 1; strain a -9; tired a 6; nature a kind 2" }
+    ]
+  },
+  "tidy": {
+    "when": "phase<4", "who": { "a": "lead" }, "where": "{a}, on Market Street",
+    "says": ["There's one of those machines in the middle of the road. It's picking up broken glass and putting it in a bucket. It said good morning. It said mind your feet."],
+    "tags": [
+      { "icon": "talk", "word": "Say good morning", "says": "", "do": "likes glass 2 'You said good morning'; smoke glass" },
+      { "icon": "blade", "word": "Take it to bits", "says": "good parts in there", "do": "bags parts 7 charge 3; slow 3; likes glass -14 'You broke one of us'; strain a 5" },
+      { "icon": "walk", "word": "Go round", "says": "", "do": "smoke glass; say 'It'd done the whole street. You could've eaten off it.'", "best": true }
+    ]
+  },
+  "flood": {
+    "when": "sky:storm", "who": { "a": "lead" }, "where": "{a}, at the bottom of the hill",
+    "says": ["The road's gone under. It's only up to the knee. It's what's in it I don't like the look of."],
+    "tags": [
+      { "icon": "walk", "word": "Go round", "says": "an hour, about", "do": "slower 1", "best": true },
+      { "icon": "water", "word": "Wade it", "says": "", "do": "chance 0.35 { sick a 34 } { tired a 6 }" }
+    ]
+  },
+  "singer": {
+    "who": { "a": "lead", "s": "new 27 singer" }, "where": "{a}, under the flats",
+    "says": ["Somebody's singing. Top floor, window open. It's a good voice. It's got half the street stood underneath with their faces up. I think they're doing it on purpose. I think they're bored."],
+    "tags": [
+      { "icon": "climb", "word": "Get them down", "says": "somebody has to go up the back", "do": "chance 0.6 { join s; mood 8 '{s}, who sings'; news '{s} came home with them. Hasn't stopped talking. Hasn't stopped singing, either.' life } { scrap 4; join s; mood 6 '{s}, who sings' }; slower 0.7; nature a brave 1", "best": true },
+      { "icon": "food", "word": "Use it", "says": "nobody's watching the shops", "do": "bags food 7 water 6; strain a 5" },
+      { "icon": "wait", "word": "Listen for a minute", "says": "", "do": "strain a -12; slower 0.3" }
+    ]
+  },
+  "ankle": {
+    "who": { "a": "lead", "b": "other" }, "where": "{a}, kneeling down",
+    "says": ["{b}'s gone over on an ankle. Says it's fine. Then stood on it, and said something else."],
+    "tags": [
+      { "icon": "medicine", "word": "Strap it, and go slowly", "says": "", "do": "slower 0.7; hurt b 6; bond a b 6", "best": true },
+      { "icon": "home", "word": "Come home", "says": "", "do": "hurt b 6; gohome" },
+      { "icon": "walk", "word": "Walk it off", "says": "", "do": "hurt b 16; bond a b -8; nature a kind -1" }
+    ]
+  },
+  "wall_of_notes": {
+    "when": "!flag:note", "who": { "a": "lead", "b": "other?" }, "where": "{a}, outside the library",
+    "says": ["There's a wall here with notes on it. Hundreds. 'Gone to Mum's.' 'Don't open the shed.' 'I waited till four.' There's a pencil, on a string."],
+    "tags": [
+      { "icon": "talk", "word": "Write where we are", "says": "anybody could read it", "do": "flag note 1; settlers 1; fame kind 2; dead 2; say 'Put your name on it as well. I hope that's all right.'", "best": true },
+      { "icon": "eye", "word": "Read them all", "says": "", "do": "slower 0.6; reveal; reveal; strain a 5" },
+      { "icon": "walk", "word": "Leave it", "says": "", "do": "strain a 2" }
+    ]
+  },
+  "patrol": {
+    "when": "!gone:station & !war:station", "camp": "station", "who": { "a": "lead" }, "where": "{a}, being looked at",
+    "says": ["Two from the fire station. Boots, and a clipboard. They'd like to know what's in the bags. They're asking very nicely. There's a third one on the roof."],
+    "tags": [
+      { "icon": "food", "word": "Give them a share", "says": "a road tax, they call it", "do": "smoke station; lose 0.25; like station 5 'You paid at the roadside'", "best": true },
+      { "icon": "talk", "word": "Laundry", "says": "say it with a straight face", "do": "smoke station; chance 0.55 { say 'They wrote down LAUNDRY.' } { lose 0.5; like station -5 'It wasn't laundry' }" },
+      { "icon": "run", "word": "Off, all of you", "says": "", "do": "smoke station; chance 0.7 { tired a 10; like station -7 'You ran from a patrol' } { hurt a 22; like station -7 'You ran from a patrol' }" }
+    ]
+  },
+  "cellar": {
+    "who": { "a": "lead" }, "where": "{a}, in somebody's hall",
+    "says": ["There's a cellar door with a chair wedged against it. On this side. And somebody down there knocking. Politely. Three knocks, and a gap, and three knocks."],
+    "tags": [
+      { "icon": "talk", "word": "Ask it something", "says": "", "do": "chance 0.5 { settlers 1; mood 2 'The one from the cellar'; say 'I said, what's the capital of France. They said, does it matter? So I moved the chair.' } { say 'I said who's there. It knocked three times. We left the chair.'; strain a 6 }", "best": true },
+      { "icon": "door", "word": "Move the chair", "says": "", "do": "chance 0.5 { settlers 1; mood 2 'The one from the cellar' } { scrap 3 }" },
+      { "icon": "walk", "word": "Put another chair there", "says": "", "do": "strain a 9" }
+    ]
+  },
+  "spoon": {
+    "who": { "a": "lead" }, "where": "{a}, in a flower bed",
+    "says": ["There's a spoon stood up in this flower bed. On its own. Either somebody's grown a spoon or somebody's buried something."],
+    "tags": [
+      { "icon": "blade", "word": "Dig", "says": "", "do": "slower 0.3; chance 0.7 { bags food 8 plm 1 filters 2 } { say 'It was a hamster. In a very nice box.'; strain a -4 }", "best": true },
+      { "icon": "walk", "word": "Leave them their spoon", "says": "", "do": "strain a -1; nature a honest 1" }
+    ]
+  },
+  "sulking": {
+    "who": { "a": "lead", "b": "rival a" }, "where": "{a}, some way ahead of {b}",
+    "says": ["{b} isn't speaking to me. That's fine. That's lovely, actually, it's very quiet. But one of us is going to have to say which way."],
+    "tags": [
+      { "icon": "talk", "word": "You say sorry", "says": "", "do": "bond a b 14; strain a 4; nature a patient 1", "best": true },
+      { "icon": "walk", "word": "Left at the church", "says": "", "do": "bond a b -4" }
+    ]
+  },
+  "twin": {
+    "when": "day>20 & phase<5", "who": { "a": "lead" }, "where": "{a}, by the bank",
+    "says": ["I've just seen myself. In the bank window. Only it wasn't doing what I was doing. It was a screen, I think, it must have been. It was me from about a week ago. It was smiling."],
+    "tags": [
+      { "icon": "blade", "word": "Put it out", "says": "", "do": "slow 2; strain a 3; bags parts 2", "best": true },
+      { "icon": "walk", "word": "Don't look at it", "says": "", "do": "strain a 8" }
+    ]
+  },
+  "bees": {
+    "when": "season:summer", "who": { "a": "lead" }, "where": "{a}, very still",
+    "says": ["There's bees. In a post box. I didn't think there were any. Do you know how long it is since I had honey? I've never had honey."],
+    "tags": [
+      { "icon": "food", "word": "Get a hand in there", "says": "", "do": "hurt a 8; bags food 6; mood 5 'Honey'", "best": true },
+      { "icon": "home", "word": "Bring the whole post box", "says": "it'll take all of you", "do": "slower 1; tired a 12; flag bees 1; mood 9 'Bees'; news 'There's a post box in the yard. Don't post anything in it.' home" }
+    ]
+  },
+  "shelling": {
+    "when": "phase>2", "who": { "a": "lead" }, "where": "{a}, in the road",
+    "says": ["The street lights are following us. They come on when we get there and go off when we've gone. In the middle of the day. I'd rather they didn't."],
+    "tags": [
+      { "icon": "run", "word": "Off the road. Back gardens", "says": "", "do": "slower 0.5; slow 2", "best": true },
+      { "icon": "walk", "word": "Walk in the light, then", "says": "", "do": "helps 2; strain a 7" }
+    ]
+  },
+  "mirror_sun": {
+    "when": "phase>2 & season:winter", "who": { "a": "lead" }, "where": "{a}, shading their eyes",
+    "says": ["There's two suns. I'm not being funny. There's one where it should be and one over the Glass Hall, and it's warm. The snow's gone off that whole street."],
+    "tags": [
+      { "icon": "eye", "word": "Watch what it does", "says": "", "do": "slower 0.4; slow 3; say 'It went along the road very slowly, like somebody with a torch, looking for something they'd dropped.'", "best": true },
+      { "icon": "home", "word": "Come home", "says": "", "do": "gohome" }
+    ]
+  }
+}

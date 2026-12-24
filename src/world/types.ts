@@ -122,6 +122,7 @@ export interface Taken {
   crew: number; // settlers who live there, if it does
 }
 export interface Yard {
+  well: number;
   tanks: number;
   beds: number; // growing beds
   panels: number;
@@ -229,7 +230,10 @@ export interface Party {
   implants: Implant[];
   papers: string[];
   with: Stores | null; // what they took along, to trade or to give
+  stay: number; // how long they're there, once they've got there
   street: boolean; // the streets are being walked for real: leave their steps alone
+  orders: string | null; // the last thing you told them, for whoever's walking them: on, home, hide, run
+  behind: number; // how many are coming along after them
   late: boolean;
 }
 
@@ -261,6 +265,44 @@ export interface News {
   kind: "night" | "in" | "life" | "camp" | "home" | "found" | "death" | "story" | "warn";
   says: string;
   who: string | null;
+}
+
+/** What's on the table between you and another camp: theirs on one side, yours on the other. */
+export interface Table {
+  camp: string;
+  party: string | null; // the group that's gone to them, or nobody if they've come to you
+  room: number; // how much can be carried away
+  give: Partial<Stores>;
+  take: Partial<Stores>;
+  keys: string[]; // ids of keys you'd part with
+}
+
+/** A night at the wall, half an hour at a time. */
+export interface Siege {
+  t: number; // when it began
+  till: number;
+  who: "dead" | string; // or a camp's id
+  coming: number; // still out there and on their way
+  first: number;
+  on: Record<Post, number>;
+  from: Post; // where most of them come from
+  sharp: number; // how well they find the weakest stretch, 0 to 1
+  guards: Record<string, Post>;
+  mates: Record<Post, number>; // settlers on each stretch
+  inside: number;
+  killed: number;
+  guns: boolean;
+  lure: Post | null; // somebody's out there making a noise
+  helps: number; // friends' people on the wall
+  all: boolean; // everyone's been got up
+  hidden: boolean; // the ones who can't fight are shut away somewhere
+  hurt: string[];
+  lost: string[];
+  settlers: number; // lost
+  broke: Post[];
+  says: { t: number; says: string; bad: boolean }[];
+  played: boolean; // you're running it yourself
+  done: "dawn" | "clear" | "fell" | null;
 }
 
 /** What's going on behind it all. Nothing in here is ever said on screen. */
@@ -299,6 +341,10 @@ export interface World {
   dead: { near: number; town: number; first: number; follow: number }; // the dead: round home, in the whole town, how many there were, and how many are coming
   found: string[]; // what doesn't add up, in the order it was found
   tied: string[]; // which of those have been put together: "a|b"
+  passing: { who: string | null; camp: string | null; says: string; at: number } | null; // the last thing somebody said in passing
+  siege: Siege | null; // a bad night, while it's happening
+  table: Table | null; // you're trading: nothing moves until it's settled
+  inside: unknown | null; // you've gone in with them, a step at a time
   name: { quiet: number; hard: number; kind: number; word: number }; // what people say about you
   coalition: { since: number; name: string; rules: string[]; seat: string } | null;
   radio: boolean;

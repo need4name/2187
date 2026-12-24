@@ -1,0 +1,215 @@
+{
+  "about": "What happens behind the wall. One of these every couple of days, when it fits.",
+
+  "family": {
+    "when": "day>1 & free>1", "odds": 2, "who": { "a": "watch" }, "where": "{a}, on the gate",
+    "says": ["There's a family out here. Two big, two small, and a rabbit in a hat box. They won't say where they've been. The rabbit looks all right."],
+    "tags": [
+      { "icon": "home", "word": "Let them in", "says": "four more to feed", "do": "settlers 4; mood 5 'The rabbit'; fame kind 4", "best": "food>2" },
+      { "icon": "food", "word": "Food, over the wall", "says": "", "do": "food -5; fame kind 1; mood -2 'The ones we sent on'", "best": true },
+      { "icon": "wall", "word": "We're full", "says": "", "do": "fame kind -5; mood -6 'The ones we sent on'; strain a 8" }
+    ]
+  },
+  "three_boys": {
+    "when": "day>8 & free>1", "again": 90, "who": { "a": "watch" }, "where": "{a}, on the gate",
+    "says": ["Three lads. They say they can fight. They've drawn moustaches on. The oldest might be fourteen."],
+    "tags": [
+      { "icon": "home", "word": "Let them in, and find a flannel", "says": "three more to feed", "do": "settlers 3; mood 4 'Three lads with moustaches'; fame kind 3", "best": "food>3 & water>2" },
+      { "icon": "wall", "word": "Give them a watch each", "says": "", "do": "settlers 3; fame hard 1; mood -2 'Children on the wall'" },
+      { "icon": "walk", "word": "Send them home", "says": "", "do": "say 'They said they'd come from home.'; fame kind -3; mood -4 'Three lads with moustaches'", "best": true }
+    ]
+  },
+  "road_people": {
+    "when": "day>12 & kind>4 & food>4", "again": 24, "odds": 1.3, "who": { "a": "watch" }, "where": "{a}, on the gate",
+    "says": ["There's five at the gate who say somebody at the market told them we don't turn people away. I don't know who told the market.", "Six of them today. One's got our name written on her hand, so as not to forget it."],
+    "tags": [
+      { "icon": "home", "word": "Then we'd better not", "says": "five more to feed", "do": "settlers 5; mood 2 'More of us'; fame kind 3", "best": "free>4 & food>6 & water>4" },
+      { "icon": "food", "word": "One night, and breakfast", "says": "", "do": "food -5; fame kind 1", "best": true },
+      { "icon": "wall", "word": "Somebody told them wrong", "says": "", "do": "fame kind -6; mood -5 'Turning people away'" }
+    ]
+  },
+  "vet_bag": {
+    "when": "day>9 & named<13", "who": { "a": "watch", "v": "new 52 nurse" }, "where": "{a}, on the gate",
+    "says": ["There's somebody out here with a bag. {v}. Says they were an animal doctor. I said we haven't got any animals. They said, you've got people, haven't you."],
+    "tags": [
+      { "icon": "medicine", "word": "Let {v} in", "says": "", "do": "join v; medicine 2; learns v medicine 1; mood 4 '{v}, and the bag'", "best": true },
+      { "icon": "wait", "word": "Ask them to come back tomorrow", "says": "", "do": "mood -2 'We sent a doctor away'" }
+    ]
+  },
+  "deserter": {
+    "when": "day>18 & named<14 & !gone:station", "camp": "station", "who": { "a": "watch", "v": "new 28 guard" }, "where": "{a}, on the gate, before it's light",
+    "says": ["{v}'s in uniform. Station uniform. {v} says could we please open the gate now, and talk about it after, because there'll be two more along in about ten minutes and they won't want to talk."],
+    "tags": [
+      { "icon": "home", "word": "Open it", "says": "", "do": "join v; loyal v 15; like them -13 'You're hiding somebody'; news 'Two from the Station came by. We hadn't seen anybody. We'd just had the kettle on for three, that's all.' camp", "best": true },
+      { "icon": "talk", "word": "Hand {v} back", "says": "", "do": "like them 14 'You gave us our deserter'; mood -9 'What we did to {v}'; fame kind -5; strain a 12" },
+      { "icon": "wall", "word": "We never saw you", "says": "", "do": "mood -3 'Somebody at the gate, before it was light'" }
+    ]
+  },
+  "little_thefts": {
+    "when": "settlers>3 & food<9", "who": { "a": "other" }, "where": "{a}, counting tins",
+    "says": ["Food's going. Not a lot. A bit every night, and whoever it is puts the lid back on. They've been eating the pears. They hate the pears. So it isn't for them."],
+    "tags": [
+      { "icon": "food", "word": "Leave a plate out, and say nothing", "says": "", "do": "food -3; mood 4 'Somebody left a plate out'; nature a kind 1; say 'It was for her mother. The mother'd been in the coal hole since Tuesday. She thought we'd send her away.'; settlers 1", "best": true },
+      { "icon": "eye", "word": "Sit up and catch them", "says": "", "do": "tired a 14; mood -4 'Being watched'; food 4" },
+      { "icon": "wall", "word": "Lock the store", "says": "", "do": "mood -3 'A lock on the food'; parts -1" }
+    ]
+  },
+  "potatoes": {
+    "when": "!season:winter & yard:beds<8", "who": { "a": "past:grower" }, "where": "{a}, in the churchyard",
+    "says": ["That's good soil, that is. That's the best soil in the town. It's had three hundred years of. Well. You know what it's had. I could get four beds in there. I'd leave the stones."],
+    "tags": [
+      { "icon": "plant", "word": "Dig it", "says": "four more beds", "do": "yard beds 4; timber -4; tired a 14; mood -4 'Potatoes in the churchyard'", "best": true },
+      { "icon": "wait", "word": "Leave them be", "says": "", "do": "mood 2 'We left the churchyard alone'; strain a 4" }
+    ]
+  },
+  "bell": {
+    "when": "day>4", "who": { "a": "old 40" }, "where": "{a}, looking up",
+    "says": ["That bell works. I went up and flicked it. I'd like to ring it, just the once. It's Sunday. I worked it out."],
+    "tags": [
+      { "icon": "bell", "word": "Ring it", "says": "they'll hear it at the hospital", "do": "mood 13 'The bell'; dead 14; strain all -5" },
+      { "icon": "hood", "word": "Put a sock on it, and ring it", "says": "", "do": "mood 7 'The bell, with a sock on'; dead 3", "best": true },
+      { "icon": "wall", "word": "No", "says": "", "do": "mood -3 'We didn't ring the bell'; strain a 5" }
+    ]
+  },
+  "football": {
+    "when": "settlers>5 & day>10", "who": { "a": "watch" }, "where": "{a}, on the wall",
+    "says": ["The ball's gone over. They want to go and get it. It's just there, I can see it. One of them out there's stood with its foot on it."],
+    "tags": [
+      { "icon": "run", "word": "I'll cover you. Go on", "says": "", "do": "chance 0.85 { mood 9 'Getting the ball back' } { hurt a 18; mood -5 'All that for a ball' }; rounds -2", "best": true },
+      { "icon": "wall", "word": "It's a ball", "says": "", "do": "mood -4 'The ball'" }
+    ]
+  },
+  "cake": {
+    "when": "food>5", "again": 50, "who": { "a": "other", "b": "friend a" }, "where": "{a}, keeping their voice down",
+    "says": ["It's {b}'s birthday. {b} hasn't said. I only know because I saw it written in a book. I want to do a cake. I'd need, well, I'd need quite a lot of things."],
+    "tags": [
+      { "icon": "food", "word": "Do a cake", "says": "six food", "do": "food -6; mood 9 '{b}'s birthday'; bond a b 12; strain b -16", "best": true },
+      { "icon": "wait", "word": "A candle, then", "says": "", "do": "mood 3 '{b}'s candle'; bond a b 5; strain b -6" }
+    ]
+  },
+  "names_wall": {
+    "when": "buried>0 & !flag:names", "who": { "a": "other" }, "where": "{a}, with a tin of gold paint",
+    "says": ["I want to put the names up. On the church wall, inside. Everybody we've lost. It'd have to be neat. I've been practising on a slate."],
+    "tags": [
+      { "icon": "talk", "word": "Do it", "says": "", "do": "flag names 1; mood 8 'The names, on the wall'; strain all -8; strain a -12", "best": true },
+      { "icon": "wait", "word": "That paint's for the wall", "says": "", "do": "mood -5 'No room for the names'; strain a 10" }
+    ]
+  },
+  "gramophone": {
+    "when": "have:charge>3 & day>7", "again": 40, "who": { "a": "other" }, "where": "{a}, very pleased with themselves",
+    "says": ["It plays. It's got one song on it, and it jumps in the middle, but it plays. It'll want charge. It'll want, well, it'll be loud."],
+    "tags": [
+      { "icon": "bell", "word": "One evening. Doors shut", "says": "", "do": "charge -2; mood 10 'The one with the jump in the middle'; dead 6; strain all -7; bondall 4", "best": true },
+      { "icon": "wait", "word": "Take the battery out of it", "says": "", "do": "charge 2; mood -4 'We had a song'" }
+    ]
+  },
+  "pans_out": {
+    "when": "sky:rain & water<4", "again": 14, "odds": 3, "who": { "a": "other" }, "where": "{a}, soaked, holding a bucket",
+    "says": ["Everybody out! Pans, baths, hats, anything! It's coming down like it's got somewhere to be!"],
+    "tags": [
+      { "icon": "water", "word": "Everybody out", "says": "", "do": "water 14; tired all 5; mood 5 'All of us in the yard, soaked'; chance 0.2 { sick a 24 }", "best": true },
+      { "icon": "wait", "word": "The tank'll do it", "says": "", "do": "water 4" }
+    ]
+  },
+  "parched": {
+    "when": "sky:scorch & yard:beds>2", "again": 20, "who": { "a": "job:grow" }, "where": "{a}, on their knees",
+    "says": ["They're dying. All of it. I can give them ours, or I can watch."],
+    "tags": [
+      { "icon": "water", "word": "Give them ours", "says": "ten water", "do": "water -10; food 6; mood 1 'The beans lived'; strain a -8", "best": true },
+      { "icon": "plant", "word": "Sheets, over the beds", "says": "off our own beds", "do": "mood -3 'Sleeping without sheets'; chance 0.5 { food 3 } { yard beds -1 }" },
+      { "icon": "wait", "word": "Let them go", "says": "", "do": "yard beds -2; strain a 14" }
+    ]
+  },
+  "pews": {
+    "when": "season:winter & have:timber<8", "who": { "a": "other" }, "where": "{a}, blowing on their hands",
+    "says": ["There's sixteen pews in that church. Oak. They'd burn for a week. I only mention it."],
+    "tags": [
+      { "icon": "fire", "word": "Burn them", "says": "", "do": "timber 18; mood -4 'Burning the pews'", "best": true },
+      { "icon": "wait", "word": "Leave us something to sit on", "says": "", "do": "mood 3 'We kept the pews'" }
+    ]
+  },
+  "vote": {
+    "when": "settlers>11 & day>40 & !flag:council", "who": { "a": "most honest" }, "where": "{a}, with a lot of people behind them",
+    "says": ["It's not that anybody minds you. It's that nobody asked them. There's more of them than there are of us now. They'd like to be asked."],
+    "tags": [
+      { "icon": "table", "word": "Then ask them", "says": "a council, once a week", "do": "flag council 1; mood 10 'We get asked'; loyal all 4; fame word 5", "best": true },
+      { "icon": "talk", "word": "Ask them now, out loud", "says": "", "do": "chance 0.6 { mood 6 'We got asked'; loyal all 3 } { mood -5 'We got asked, and it turned into a row' }" },
+      { "icon": "wall", "word": "There isn't time to ask", "says": "", "do": "mood -9 'Nobody asked us'; loyal a -12; fame hard 3" }
+    ]
+  },
+  "thief": {
+    "when": "settlers>7 & day>25", "who": { "a": "most kind", "b": "least kind" }, "where": "{b}, holding somebody by the collar",
+    "says": ["It was him had the medicine. Sold it to the Baths for a tin of that stuff. There's a girl in there with a fever who could have done with it. {a} says we should talk about it. I say he can talk about it outside."],
+    "tags": [
+      { "icon": "blade", "word": "He works it off", "says": "latrines, till spring", "do": "mood 2 'He's on the latrines'; bond a b -4; strain b 6", "best": true },
+      { "icon": "walk", "word": "Outside", "says": "", "do": "settlers -1; fame hard 5; fame kind -4; mood -4 'The one we put out'; strain a 12; strain b -4" },
+      { "icon": "heart", "word": "Get him off the stuff", "says": "", "do": "medicine -1; mood 3 'Somebody sat up with him'; fame kind 4; strain b 8; tired a 12" }
+    ]
+  },
+  "film": {
+    "when": "have:charge>9 & day>30", "again": 80, "who": { "a": "most machines" }, "where": "{a}, hanging up a sheet",
+    "says": ["There's a film on this. I've only watched the first bit, to check. There's a dog in it, and a boat, and nobody dies for at least ten minutes. It'd take six charge."],
+    "tags": [
+      { "icon": "charge", "word": "Everybody bring a chair", "says": "", "do": "charge -6; mood 14 'The film with the dog and the boat'; strain all -12; bondall 5", "best": true },
+      { "icon": "wait", "word": "Charge is charge", "says": "", "do": "mood -4 'There was going to be a film'" }
+    ]
+  },
+  "rats": {
+    "when": "food>9", "again": 60, "who": { "a": "other" }, "where": "{a}, in the store, not happy",
+    "says": ["Rats. They've had the bottom out of three sacks. They looked at me like I'd walked in on them."],
+    "tags": [
+      { "icon": "dog", "word": "Put the dog in there", "says": "", "do": "food -2; mood 5 'The dog earned its supper'", "if": "flag:dog", "best": true },
+      { "icon": "blade", "word": "Everyone with a shovel", "says": "", "do": "food -5; tired a 12; mood 2 'The night of the shovels'" },
+      { "icon": "food", "word": "They're food", "says": "", "do": "food 3; mood -6 'Stew'" }
+    ]
+  },
+  "came_back": {
+    "when": "flag:walks & day>10", "who": { "a": "watch" }, "again": 45, "where": "{a}, on the wall, very quiet",
+    "says": ["One of ours is out there. In the coat we gave them. It's got the buttons done up wrong. They always did them up wrong."],
+    "tags": [
+      { "icon": "gun", "word": "Do it kindly", "says": "", "do": "strain a 16; rounds -1; mood -3 'One of ours, at the wall'; flag walks 0; nature a kind 1", "best": true },
+      { "icon": "wall", "word": "Don't look", "says": "", "do": "strain a 8; strain watch 6" },
+      { "icon": "blade", "word": "Go out and bring them in", "says": "to bury", "do": "chance 0.8 { strain all -4; mood 3 'We buried them properly' } { hurt a 26 }; flag walks 0; nature a brave 2" }
+    ]
+  },
+  "soap": {
+    "when": "day>14", "who": { "a": "other" }, "where": "{a}, stirring",
+    "says": ["I've made soap. It's got ash in it, and don't ask what else. It smells like a wet horse. But it's soap."],
+    "tags": [
+      { "icon": "water", "word": "Bath night", "says": "eight water", "do": "water -8; mood 9 'Bath night'; sick all -8", "best": true },
+      { "icon": "trade", "word": "Keep it to trade", "says": "", "do": "medicine 1; mood -1 'We had soap'" }
+    ]
+  },
+  "tooth": {
+    "when": "day>5", "who": { "a": "most medicine", "b": "other" }, "where": "{a}, rolling up a sleeve",
+    "says": ["{b}'s got a tooth. It's got to come out. {b} says it doesn't. We've got pliers and we've got three people who'll hold {b} down, and one of them's volunteered twice."],
+    "tags": [
+      { "icon": "blade", "word": "Get it over with", "says": "", "do": "hurt b 6; strain b -4; learns a medicine 0.4; mood 3 'The tooth'", "best": true },
+      { "icon": "medicine", "word": "Give {b} something first", "says": "one medicine", "do": "medicine -1; learns a medicine 0.3; bond a b 6" }
+    ]
+  },
+  "letter": {
+    "when": "radio", "who": { "a": "other" }, "where": "{a}, by the radio",
+    "says": ["I got Hull. I got somebody in Hull! I've got a sister in Hull. He said he'd look. He said it's not good in Hull. But he said he'd look."],
+    "tags": [
+      { "icon": "talk", "word": "Keep the line open for a week", "says": "it'll cost charge", "do": "charge -3; chance 0.3 { strain a -40; mood 10 'Somebody's sister's alive in Hull' } { strain a 16; mood -2 'Nobody came back on from Hull' }", "best": true },
+      { "icon": "wait", "word": "Don't hope too hard", "says": "", "do": "strain a 10" }
+    ]
+  },
+  "council_ask": {
+    "when": "flag:council", "again": 30, "who": { "a": "other" }, "where": "The council",
+    "says": ["It went on for three hours. They'd like a proper day off. One in ten. They voted. It was unanimous, except for the man who votes against everything."],
+    "tags": [
+      { "icon": "sun", "word": "One day in ten", "says": "", "do": "tired all -14; mood 8 'A day off'", "best": true },
+      { "icon": "wait", "word": "When the wall's done", "says": "", "do": "mood -4 'When the wall's done'" }
+    ]
+  },
+  "ghost_story": {
+    "when": "settlers>2", "who": { "a": "young 24" }, "where": "{a}, too close to the lamp",
+    "says": ["Is it true you can hear them breathing if you put your ear on the wall? Because I did. And you can. And it's in time."],
+    "tags": [
+      { "icon": "talk", "word": "It's the wind", "says": "", "do": "strain a -4; nature a honest -1" },
+      { "icon": "eye", "word": "Go and listen with them", "says": "", "do": "strain a -8; bond a leader 6; slow 1", "best": true }
+    ]
+  }
+}

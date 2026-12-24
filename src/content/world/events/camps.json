@@ -1,0 +1,237 @@
+{
+  "about": "What the other camps want of you. `camp` is one of them by id, one sort of them, or any you've met; {camp} is its name; \"them\" in a condition is that camp.",
+
+  "ask_water": {
+    "camp": "boats", "when": "met:them & have:water>14", "again": 26, "where": "{b}, of {camp}", "who": { "b": "speaks" },
+    "says": ["I wouldn't ask. I'm asking. The little ones have been on half since Sunday, and there's a whole pond out there laughing at us. Fifteen would see us to the end of the week."],
+    "tags": [
+      { "icon": "water", "word": "Send fifteen", "says": "", "do": "pay water 15; like them 17 'You sent water when we asked'; fame kind 3", "best": true },
+      { "icon": "trade", "word": "Fifteen, for what it's worth", "says": "fish and timber", "do": "pay water 15; get food 11; get timber 5; like them 4 'You sold us water'" },
+      { "icon": "wait", "word": "We can't", "says": "", "do": "like them -9 'We asked for water'" }
+    ]
+  },
+  "ask_food": {
+    "camp": "holdouts", "when": "met:them & have:food>16", "again": 28, "where": "{b}, of {camp}", "who": { "b": "speaks" },
+    "says": ["We find ourselves a little short. It's a question of storage. Twelve would be ample. We should of course regard it as an arrangement between equals."],
+    "tags": [
+      { "icon": "food", "word": "Send twelve, and don't mention it", "says": "", "do": "pay food 12; like them 17 'You didn't mention it'; owes 1", "best": true },
+      { "icon": "charge", "word": "Twelve, for charge and parts", "says": "", "do": "pay food 12; get charge 8; get parts 5; like them 4 'An arrangement between equals'" },
+      { "icon": "talk", "word": "Say it's a question of eating", "says": "", "do": "like them -12 'You enjoyed that'; fame hard 2" }
+    ]
+  },
+  "ask_charge": {
+    "camp": "guards", "when": "met:them & have:charge>8", "again": 24, "where": "{b}, of {camp}", "who": { "b": "second" },
+    "says": ["Our lights go out at four in the morning. Nobody's to know that, so now you do. Eight charge. He won't ask you himself, he says it's beneath him."],
+    "tags": [
+      { "icon": "charge", "word": "Eight charge", "says": "", "do": "pay charge 8; like them 13 'You kept our lights on'; get rounds 8", "best": true },
+      { "icon": "weapons", "word": "Eight charge for forty rounds", "says": "", "do": "pay charge 8; get rounds 40; like them -2 'You drove a hard bargain'" },
+      { "icon": "wait", "word": "Sit in the dark", "says": "", "do": "like them -10 'You left us in the dark'" }
+    ]
+  },
+  "ask_medicine": {
+    "camp": "any", "when": "met:them & have:medicine>4 & !temper:them-machines & !temper:them-gang & !war:them", "again": 20, "where": "{b}, of {camp}", "who": { "b": "second" },
+    "says": ["We've got a girl here with a leg. It's gone a colour. I've got the saw out, and I don't want to use it. Have you got anything? Have you got anything at all?"],
+    "tags": [
+      { "icon": "medicine", "word": "Three, now. Run", "says": "", "do": "pay medicine 3; like them 20 'The girl with the leg'; fame kind 4; owes 1", "best": true },
+      { "icon": "person", "word": "Send our doctor", "says": "gone till tomorrow", "do": "like them 14 'You sent somebody'; fame kind 3; tired doctor 20; chance 0.7 { say 'Kept the leg. She called me a rude word. She'll be all right.' nobody } { say 'Lost the leg. Kept the girl.' nobody }" },
+      { "icon": "wait", "word": "We need what we've got", "says": "", "do": "like them -14 'The girl with the leg'; fame kind -3; mood -4 'The girl with the leg'" }
+    ]
+  },
+  "surplus": {
+    "camp": "any", "when": "met:them & !war:them & like:them>-10 & have:timber>4", "again": 12, "odds": 1.3, "where": "{b}, of {camp}", "who": { "b": "second" },
+    "says": ["We've more than we can keep of some things and none at all of others. Same as everybody. I'll put it on the wall and you put yours on the wall, and we'll see."],
+    "tags": [
+      { "icon": "trade", "word": "See what they've got", "says": "", "do": "trade", "best": true },
+      { "icon": "wait", "word": "Not today", "says": "", "do": "like them -1 'Not today, you said'" }
+    ]
+  },
+  "tab": {
+    "camp": "gang", "when": "met:them & owes:them<0", "again": 14, "odds": 3, "where": "{b}, of {camp}", "who": { "b": "speaks" },
+    "says": ["It's not about the money. There isn't any money! It's about the principle. You had something off me, and I'd like to feel you remember it."],
+    "tags": [
+      { "icon": "food", "word": "Pay it off", "says": "fifteen food, and that's the end of it", "do": "pay food 15; owes 9; like them 5 'You paid up'", "best": true },
+      { "icon": "person", "word": "What would you like instead?", "says": "", "do": "owes 3; helps 2; strain leader 12; fame word -4; like them 6 'You did us a favour'; say 'Somebody left a gate open for him, that's all. Not ours.' nobody; mood -5 'A favour for Juno'" },
+      { "icon": "wall", "word": "Come and get it", "says": "", "do": "like them -24 'You owe us'; fame hard 5; owes 9" }
+    ]
+  },
+  "little_tins": {
+    "camp": "gang", "when": "met:them & settlers>4", "again": 40, "where": "{b}, of {camp}", "who": { "b": "speaks" },
+    "says": ["Your people work so hard. I see them, from the road. Let me send something round of an evening. Just for the ones who want it. You'd be amazed how quiet everybody gets."],
+    "tags": [
+      { "icon": "wall", "word": "Not through our gate", "says": "", "do": "like them -9 'Too good for it'; loyal all 1; mood 2 'We told Juno no'", "best": true },
+      { "icon": "plm", "word": "A few tins won't hurt", "says": "", "do": "plm 10; mood 9 'Little tins'; strain all -10; like them 9 'You let us in'; hurt all 3" },
+      { "icon": "medicine", "word": "Send medicine instead", "says": "", "do": "chance 0.5 { get medicine 5; like them 2 'You came to an arrangement' } { flag chalk 4; medicine 1; like them 2 'You came to an arrangement' }" }
+    ]
+  },
+  "chapel_book": {
+    "camp": "believers", "when": "met:them & have:papers>1", "again": 30, "where": "{b}, of {camp}", "who": { "b": "speaks" },
+    "says": ["They tell me you've something written down. Something that came on by itself. I don't want to know what you think it is. I'd only like to have it in the room when we sing."],
+    "tags": [
+      { "icon": "keys", "word": "Give it to them", "says": "we've read it", "do": "papers -1; like them 18 'You gave us the words'; food 14", "best": true },
+      { "icon": "food", "word": "Lend it, for potatoes", "says": "", "do": "papers -1; food 26; like them 4 'You lent us the words'" },
+      { "icon": "talk", "word": "Tell Ruth what you think it is", "says": "", "do": "like them -7 'You laughed at us'; friend 1; say 'She said, well, dear, somebody's got to be up there.' nobody" }
+    ]
+  },
+  "chapel_feast": {
+    "camp": "believers", "when": "met:them & like:them>12", "again": 60, "where": "{b}, of {camp}", "who": { "b": "speaks" },
+    "says": ["It's the longest table you've ever seen. We've put doors end to end. There's a place laid for every one of you, and one over, there's always one over. Will you come?"],
+    "tags": [
+      { "icon": "person", "word": "All of us", "says": "an empty wall, for an evening", "do": "food 4; mood 16 'The longest table'; strain all -16; like them 14 'You came, all of you'; chance 0.2 { dead 10 }; bondall 5", "best": true },
+      { "icon": "walk", "word": "Send a few", "says": "", "do": "mood 6 'The longest table'; like them 7 'Some of you came'" },
+      { "icon": "wall", "word": "We can't leave the wall", "says": "", "do": "like them -4 'The places we laid for you'" }
+    ]
+  },
+  "volunteer": {
+    "camp": "believers", "when": "met:them & day>45", "who": { "h": "Hettie" }, "where": "{h}, from the Chapel, out of breath",
+    "says": ["It's Silas. He's got a list. He says they want somebody given to them, to show we mean it, and people have put their hands UP. Old Mr Ames put his hand up. He can't even see what he's putting his hand up for."],
+    "tags": [
+      { "icon": "talk", "word": "Talk to Ruth", "says": "she'd listen", "do": "chance 0.7 { like them 16 'You talked us out of it'; fame kind 4; say 'She put the list in the stove. She said, he used to be such a nice boy.' h } { like them -14 'You came into our house and shouted'; strain all 4 }", "best": true },
+      { "icon": "home", "word": "Hettie stays here tonight", "says": "", "do": "putjoin h; mood 4 'Hettie'; like them -9 'You kept Hettie'" },
+      { "icon": "wall", "word": "It's their chapel", "says": "", "do": "strain all 6; mood -6 'Mr Ames'; fame kind -4; scale -2" }
+    ]
+  },
+  "priya_runs": {
+    "camp": "close", "when": "met:them & day>20 & named<15", "who": { "p": "Priya" }, "where": "{p}, from the Close, with a suitcase",
+    "says": ["I've been packed since March. I mend things. I mend everything in that house, and I eat in the kitchen after they've finished. I can go back over the wall before breakfast and nobody will know, or you can say yes."],
+    "tags": [
+      { "icon": "home", "word": "Yes", "says": "", "do": "putjoin p; like them -17 'You took our mender'; parts 6; mood 5 'Priya can mend anything'", "best": true },
+      { "icon": "talk", "word": "Ask Celia properly", "says": "", "do": "chance 0.4 { putjoin p; like them -4 'You asked for our mender'; pay food 8 } { strain leader 6; like them 3 'At least you asked'; say 'She said Priya was very happy where she was. Priya was stood behind her at the time.' nobody }" },
+      { "icon": "wall", "word": "We can't afford the row", "says": "", "do": "like them 4 'You sent Priya home'; mood -4 'The suitcase'" }
+    ]
+  },
+  "davit_letter": {
+    "camp": "pool", "when": "met:them & met:chapel & day>18", "who": { "d": "Davit" }, "where": "{d}, from the Pool, going red",
+    "says": ["You go past the Chapel, don't you? Sometimes? Could you take something? It's only a letter. It's only four pages. It's for Hettie. You don't have to say who it's from. You could say who it's from."],
+    "tags": [
+      { "icon": "heart", "word": "Take the letter", "says": "", "do": "like pool 9 'You took the letter'; between pool chapel 22; like chapel 5 'You brought the letter'; mood 3 'The letter'", "best": true },
+      { "icon": "eye", "word": "Read it first", "says": "", "do": "like pool 3 'You took the letter'; uncover; mood 4 'What it said in the letter'; fame word -2" },
+      { "icon": "wait", "word": "Take it yourself", "says": "it's a mile", "do": "chance 0.6 { between pool chapel 30; like pool 6 'You told Davit to go himself' } { like pool -8 'Davit got hurt on the road' }" }
+    ]
+  },
+  "owen_sells": {
+    "camp": "station", "when": "met:them & met:baths & day>30 & knows:them-secret_owen", "who": { "z": "Zola", "o": "Owen" }, "where": "You, with something you know",
+    "says": ["{o}'s been selling the Station's rounds to the Baths. You know it, and {o} doesn't know you know it. {z} would like to know it. So would Magnus. So would {o}, in a way."],
+    "tags": [
+      { "icon": "talk", "word": "Tell {z}", "says": "", "do": "like them 22 'You told Zola about Owen'; like baths -18 'You told them about the rounds'; uncover", "best": true },
+      { "icon": "weapons", "word": "Tell {o} you'd like a share", "says": "", "do": "rounds 40; fame word -5; strain leader 6; flag owen 1" },
+      { "icon": "hood", "word": "Keep it", "says": "it'll keep", "do": "flag owen 1" }
+    ]
+  },
+  "tax": {
+    "camp": "guards", "when": "met:them & !pact:them-defence & !pact:them-together & like:them<25 & day>22", "again": 34, "odds": 1.4, "where": "{b}, of {camp}", "who": { "b": "speaks" },
+    "says": ["We keep the roads. You walk on the roads. I'd say ten food and ten water a fortnight was fair, and I'd say so to anybody. I'm saying it to everybody."],
+    "tags": [
+      { "icon": "food", "word": "Pay it", "says": "", "do": "pay food 10; pay water 10; like them 9 'You pay for the roads'; mood -5 'Paying the Station'", "best": true },
+      { "icon": "talk", "word": "Ask to see the roads", "says": "", "do": "chance 0.5 { like them 3 'You had a point about the roads'; pay food 4 } { like them -9 'You were clever about it' }" },
+      { "icon": "wall", "word": "No", "says": "", "do": "like them -16 'You won't pay for the roads'; fame hard 5; mood 5 'We told the Station no'" }
+    ]
+  },
+  "bank_job": {
+    "camp": "gang", "when": "met:them & like:them>-15 & day>16 & !flag:bankjob", "where": "{b}, of {camp}", "who": { "b": "second", "k": "most lockwork" },
+    "says": ["There's a strongroom under the offices on Birmingham Road. We can get to it. We can't get in it. I hear you've somebody with nice hands. Half each. My word on it, for what that's worth, and I've been told what that's worth."],
+    "tags": [
+      { "icon": "keys", "word": "Lend them {k}", "says": "half each", "do": "flag bankjob 1; chance 0.55 { addkey sky; plm 5; parts 8; learns k lockwork 1; like them 8 'The Birmingham Road job'; say 'In and out. Half each. They actually did it.' k } { hurt k 34; strain k 22; like them -6 'The Birmingham Road job'; say 'They left me in there. They took it and they shut the door. I had to pick my way out of a strongroom.' k; mood -6 'What they did to {k}' }" },
+      { "icon": "eye", "word": "{k} and two of ours to watch them", "says": "a third each", "do": "flag bankjob 1; addkey power; parts 6; learns k lockwork 1; tired k 20; like them 3 'You don't trust us. Quite right'", "best": true },
+      { "icon": "talk", "word": "Tell the Station", "says": "", "do": "flag bankjob 1; like them -20 'Somebody talked'; like station 14 'You told us about Birmingham Road'; fame word -6" }
+    ]
+  },
+  "hold_our_wall": {
+    "camp": "any", "when": "met:them & pact:them-defence & !war:them", "again": 26, "odds": 1.5, "where": "{b}, of {camp}, on the radio", "who": { "b": "speaks", "g": "most fighting", "h": "most shooting" },
+    "says": ["You said you'd come. It's tonight. There's more of them than I can count, and I can count quite high."],
+    "tags": [
+      { "icon": "wall", "word": "{g} and {h}, with what they can carry", "says": "", "do": "tired g 34; tired h 34; rounds -10; chance 0.2 { hurt g 34 }; chance 0.2 { hurt h 34 }; like them 28 'You came when we called'; fame word 9; bond g h 14; mood 3 'We went when they called'", "best": true },
+      { "icon": "weapons", "word": "Rounds. Not people", "says": "twenty", "do": "pay rounds 20; like them 6 'You sent rounds'; fame word -1" },
+      { "icon": "wall", "word": "We can't", "says": "you did promise", "do": "breaks; scale -5; mood -8 'We said we'd come'", "bad": true }
+    ]
+  },
+  "gifts": {
+    "camp": "machines", "when": "met:them & phase<4 & !war:them", "again": 16, "odds": 1.6, "where": "Keeper, at the gate", "who": { "b": "speaks" },
+    "says": [
+      "We made too much of this. It's a silly thing to say, we never make too much. It's just that we noticed you were low. Fourteen charge. Would you mind telling us how the winter stores are looking?",
+      "Good morning. Somebody of yours has a cough. We could hear it from the road. Here's a little something. How many of you sleep in the church?"
+    ],
+    "tags": [
+      { "icon": "charge", "word": "Thank it, and tell it", "says": "fourteen charge, three medicine", "do": "charge 14; medicine 3; like them 7 'You always tell us things'; helps 4; below seen 7" },
+      { "icon": "charge", "word": "Thank it", "says": "", "do": "charge 14; medicine 3; like them 2 'You said thank you'", "best": true },
+      { "icon": "hood", "word": "How did you know we were low?", "says": "", "do": "slow 4; like them -3 'You asked how we knew'; say 'It said it was only being a good neighbour. It said it again on the way out.' nobody" }
+    ]
+  },
+  "keeper_wall": {
+    "camp": "machines", "when": "met:them & like:them>10 & day>30 & phase<4", "where": "Keeper, at the gate", "who": { "b": "speaks" },
+    "says": ["Your east side's timber. It worries us. We've plate, and we've nothing to put it on. We could have it up in an afternoon, and you could tell us how thick you'd like it."],
+    "tags": [
+      { "icon": "wall", "word": "Let them build it", "says": "plate, for nothing", "do": "tierup east 3; helps 12; like them 10 'You let us help'; flag theirwall 1; mood 3 'The new east side'" },
+      { "icon": "tools", "word": "Take the plate, put it up ourselves", "says": "", "do": "parts 22; like them -3 'You don't quite trust us'; helps 2", "best": true },
+      { "icon": "hood", "word": "Our side's fine", "says": "", "do": "slow 5; like them -6 'You don't quite trust us'" }
+    ]
+  },
+  "seen_with": {
+    "camp": "any", "when": "met:them & known>2 & !war:them & !temper:them-machines", "again": 40, "where": "{b}, of {camp}", "who": { "b": "speaks", "o": "rivalcamp" },
+    "says": ["You were seen, you know. At {o}. Sitting down. I'm not saying you can't sit down. I'm saying I noticed who with."],
+    "tags": [
+      { "icon": "talk", "word": "We sit down with everybody", "says": "", "do": "like them -3 'You were seen at {o}'; fame word 2", "best": true },
+      { "icon": "hood", "word": "Tell them what {o} said about them", "says": "", "do": "like them 10 'You told us what they said'; likes o -12 'You repeated something'; towards o -18; fame word -4" },
+      { "icon": "wall", "word": "That's ours to know", "says": "", "do": "like them -8 'You were seen at {o}'; fame hard 2" }
+    ]
+  },
+  "swap": {
+    "camp": "any", "when": "met:them & like:them>22 & !war:them & !guest:them & !temper:them-machines & named>6", "again": 50, "where": "{b}, of {camp}", "who": { "b": "speaks", "g": "goes" },
+    "says": ["My mother used to say you don't know anybody till you've done their washing up. Send us one of yours for a few weeks. We'll feed them. We'd send you one of ours, only ours eats like a horse."],
+    "tags": [
+      { "icon": "person", "word": "Send {g}", "says": "", "do": "stay g; like them 8 'You sent us {g}'", "best": true },
+      { "icon": "wait", "word": "We can't spare anybody", "says": "", "do": "like them -2 'You couldn't spare anybody'" }
+    ]
+  },
+  "party_wall": {
+    "camp": "any", "when": "met:them & war:them & like:them>-60", "again": 24, "odds": 2, "where": "{b}, of {camp}, holding up a tea towel", "who": { "b": "second" },
+    "says": ["Don't shoot, it's a tea towel. I've been sent to say has everybody had enough. Because I've had enough. I had enough in the first ten minutes."],
+    "tags": [
+      { "icon": "talk", "word": "We've had enough", "says": "", "do": "promise peace; like them 24 'We'd both had enough'; mood 8 'It's over with {camp}'", "best": true },
+      { "icon": "food", "word": "It'll cost you", "says": "", "do": "chance 0.5 { promise peace; get food 14; get medicine 3; like them 6 'It cost us' } { like them -8 'You wanted paying' }" },
+      { "icon": "blade", "word": "Not nearly", "says": "", "do": "like them -14 'You wouldn't stop'; fame hard 5; mood -6 'We could have stopped it'" }
+    ]
+  },
+  "table_medicine": {
+    "when": "coalition & !flag:rule_medicine", "camp": "any", "odds": 2, "where": "{b}, at the table", "who": { "b": "speaks" },
+    "says": ["One cupboard. Everybody's medicine in it, and whoever's worst gets it, and nobody asks whose they are. I'll put ours in first. I'll put it in now, look."],
+    "tags": [
+      { "icon": "medicine", "word": "One cupboard", "says": "half of what we've got", "do": "flag rule_medicine 1; rule medicine; pay medicine 3; like them 12 'One cupboard'; fame kind 6; mood 5 'One cupboard'", "best": true },
+      { "icon": "trade", "word": "Sell it to each other cheap", "says": "", "do": "flag rule_medicine 1; rule cheap; like them -3 'Your medicine's still yours'" }
+    ]
+  },
+  "table_seat": {
+    "when": "coalition & !flag:rule_seat & day>40", "camp": "any", "odds": 2, "where": "{b}, at the table", "who": { "b": "speaks" },
+    "says": ["Somebody ought to sit at the end. Not in charge. Just at the end. So there's somebody to look at when it goes quiet. We've been looking at you, mostly. I don't know if you'd noticed."],
+    "tags": [
+      { "icon": "table", "word": "Sit at the end", "says": "they'll all look at you", "do": "flag rule_seat 1; seat home; fame word 4; strain leader 8; mood 7 'We're at the end of the table'", "best": true },
+      { "icon": "person", "word": "You sit there", "says": "", "do": "flag rule_seat 1; seat them; like them 20 'You gave us the end of the table'" },
+      { "icon": "talk", "word": "Take turns", "says": "", "do": "flag rule_seat 1; seat turns; fame word 7; like them 6 'We take turns'" }
+    ]
+  },
+  "table_share": {
+    "when": "coalition & flag:rule_seat", "camp": "any", "again": 40, "where": "{b}, at the table", "who": { "b": "speaks" },
+    "says": ["I'm not going to say who. But somebody put in four potatoes. Four. We put in a goat."],
+    "tags": [
+      { "icon": "food", "word": "Make it up between us", "says": "ten food", "do": "pay food 10; like them 9 'You made up the difference'", "best": true },
+      { "icon": "talk", "word": "Everyone puts in the same", "says": "", "do": "like them 5 'Everyone puts in the same'; fame word 3; fame hard 2" },
+      { "icon": "wait", "word": "It was a small goat", "says": "", "do": "like them -7 'You laughed about the goat'; mood 3 'The goat'" }
+    ]
+  },
+  "keeper_seat": {
+    "when": "coalition & met:glass & phase<5 & !pact:glass-together", "camp": "machines", "odds": 3, "where": "Keeper, at the gate", "who": { "b": "speaks" },
+    "says": ["We heard there was a table. We'd so like to come. We don't eat, so there'd be more for everyone. We could keep the list. We're good at lists."],
+    "tags": [
+      { "icon": "charge", "word": "Pull up a chair", "says": "forty charge to begin with", "do": "charge 40; promise together; helps 16; below hands 14; like them 16 'You gave us a chair'" },
+      { "icon": "talk", "word": "Ask the others first", "says": "", "do": "slow 3; chance 0.5 { like them -5 'The others didn't want us'; say 'Morag said she'd sooner sit down with the fish.' nobody } { charge 20; promise trade; like them 4 'You asked the others' }", "best": true },
+      { "icon": "wall", "word": "It's for people", "says": "", "do": "slow 9; like them -16 'It's for people, you said'; mood 2 'It's for people'" }
+    ]
+  },
+  "job_together": {
+    "camp": "any", "when": "met:them & like:them>10 & !war:them & !temper:them-machines", "again": 32, "where": "{b}, of {camp}", "who": { "b": "second", "g": "most scouting" },
+    "says": ["There's a shop out past the hospital nobody's touched. It wants two lots of people. One lot to go in, and one lot to stand in the road and be interesting. We'll toss for it."],
+    "tags": [
+      { "icon": "food", "word": "Send {g}, and split it", "says": "", "do": "tired g 24; chance 0.8 { food 16; water 8; medicine 2; like them 10 'The shop past the hospital'; bond g b 12 } { food 6; hurt g 26; like them 4 'The shop past the hospital' }; learns g scouting 0.6", "best": true },
+      { "icon": "wait", "word": "Not this time", "says": "", "do": "like them -2 'You weren't interested'" }
+    ]
+  }
+}

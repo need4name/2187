@@ -1,0 +1,126 @@
+{
+  "about": "What goes on between people. Small things, mostly. One of these every few days.",
+
+  "quarrel": {
+    "again": 30, "odds": 1.6, "who": { "a": "other", "b": "rival a" }, "where": "{a} and {b}, not together",
+    "says": ["{a} says {b} hums. {b} says {a} counts, out loud, everything, all day. They've each asked me to ask you to do something about it."],
+    "tags": [
+      { "icon": "blade", "word": "Same job, same shovel", "says": "till they sort it out", "do": "chance 0.55 { bond a b 26; mood 2 '{a} and {b}, one shovel' } { bond a b -12; hurt b 5 }", "best": true },
+      { "icon": "walk", "word": "Opposite ends of the wall", "says": "", "do": "bond a b 5; strain a -4; strain b -4" },
+      { "icon": "talk", "word": "Take {a}'s side", "says": "", "do": "bond a leader 9; bond b leader -12; bond a b -8" }
+    ]
+  },
+  "nightmares": {
+    "again": 45, "who": { "a": "worst strain" }, "where": "{a}, up again",
+    "says": ["It's the same one. I'm in the kitchen and everybody's sat round the table and I'm the only one who's got a plate. That's all. Doesn't sound like much, does it?"],
+    "tags": [
+      { "icon": "person", "word": "Sit up with them", "says": "", "do": "strain a -18; bond a leader 9; tired leader 8", "best": true },
+      { "icon": "medicine", "word": "Something to sleep", "says": "one medicine", "do": "medicine -1; strain a -14; tired a -30" },
+      { "icon": "wait", "word": "Everyone has them", "says": "", "do": "strain a 5" }
+    ]
+  },
+  "find_them": {
+    "who": { "a": "most loyal" }, "when": "day>14", "where": "{a}, with a map drawn on a plate",
+    "says": ["My mum's is there. It's four miles. I've not said, because I know what you'll say, and I know what I'll find. But it's four miles. I could be back for supper."],
+    "tags": [
+      { "icon": "walk", "word": "Go. Take a day", "says": "", "do": "strain a -30; tired a 30; loyal a 14; chance 0.12 { hurt a 30 }; say 'She'd put a blanket over the birdcage. She'd locked the door behind her. So she went somewhere, didn't she.' a", "best": true },
+      { "icon": "wall", "word": "Not now", "says": "", "do": "strain a 16; loyal a -9" }
+    ]
+  },
+  "wrong_job": {
+    "again": 60, "who": { "a": "job:watch" }, "where": "{a}, yawning",
+    "says": ["I'm not complaining. I'd only like to know what I did. I've been on nights since. I can't remember since when, that's how long I've been on nights."],
+    "tags": [
+      { "icon": "sun", "word": "Three nights off", "says": "", "do": "tired a -40; loyal a 7; strain a -10", "best": true },
+      { "icon": "wall", "word": "Nobody else hears like you", "says": "", "do": "loyal a 3; strain a 4; nature a loyal 1" }
+    ]
+  },
+  "same_group": {
+    "again": 60, "who": { "a": "goes", "b": "friend a" }, "where": "{a} and {b}, shoulder to shoulder",
+    "says": ["When we go out, can we go out together? We don't have to talk about it. I just know where {b} is without looking."],
+    "tags": [
+      { "icon": "person", "word": "When we can", "says": "", "do": "bond a b 10; loyal a 5; loyal b 5", "best": true },
+      { "icon": "talk", "word": "I'd rather not lose you both", "says": "", "do": "strain a 6; strain b 6; bond a b 4" }
+    ]
+  },
+  "good_word": {
+    "again": 40, "when": "spirits>58", "who": { "a": "other" }, "where": "{a}, passing",
+    "says": ["I was going to say something nice, and then I couldn't think how to put it. So I've done your boots.", "Somebody said the other day, 'back home', and they meant here. Thought you'd like to know."],
+    "tags": [
+      { "icon": "heart", "word": "Say thank you", "says": "", "do": "strain leader -12; bond a leader 6; mood 2 'A good word'", "best": true }
+    ]
+  },
+  "confess": {
+    "when": "day>20", "who": { "a": "chipped", "l": "leader" }, "where": "{a}, who's shut the door",
+    "says": ["I was on it. The network. I had the chip in, same as they did. I was in the bath, and it said it was updating, so I thought, I'll have five more minutes. I don't know why I'm not one of them. I check, every morning."],
+    "tags": [
+      { "icon": "person", "word": "I'm glad you said", "says": "", "do": "loyal a 16; strain a -20; bond a leader 12", "best": true },
+      { "icon": "eye", "word": "Tell me if anything changes", "says": "", "do": "loyal a 3; slow 3; strain a 4" },
+      { "icon": "wall", "word": "Who else knows?", "says": "", "do": "strain a 16; loyal a -10" }
+    ]
+  },
+  "wants_metal": {
+    "when": "day>12", "who": { "a": "plain" }, "where": "{a}, looking at the box",
+    "says": ["If there's one of those going spare I'll have it. I know where it came from. I don't mind. You don't ask a coat where it's been."],
+    "tags": [
+      { "icon": "talk", "word": "We'll see what we've got", "says": "", "do": "loyal a 4", "best": true },
+      { "icon": "hood", "word": "Keep what you were born with", "says": "", "do": "strain a 3; nature a patient 1" }
+    ]
+  },
+  "last_dose": {
+    "when": "have:medicine>0 & have:medicine<2", "again": 25, "who": { "a": "most medicine", "b": "worst sick", "c": "worst hurt" }, "where": "{a}, with one bottle",
+    "says": ["There's one of these left, and there's two of them. {b} or {c}. I'm not being the one who picks. I've done enough picking."],
+    "tags": [
+      { "icon": "medicine", "word": "{b}", "says": "burning up", "do": "medicine -1; sick b -40; strain c 8; strain a 5; loyal c -5", "best": true },
+      { "icon": "medicine", "word": "{c}", "says": "bleeding", "do": "medicine -1; hurt c -26; strain b 8; strain a 5; loyal b -5" },
+      { "icon": "wait", "word": "Half each", "says": "", "do": "medicine -1; sick b -14; hurt c -9; strain a -4" }
+    ]
+  },
+  "teach_me": {
+    "again": 50, "who": { "a": "young 28", "b": "old 38" }, "where": "{a}, following {b} about",
+    "says": ["{a}'s been following {b} round all week, asking things. {b}'s started leaving the door open so {a} can keep up."],
+    "tags": [
+      { "icon": "talk", "word": "Give them an afternoon a day", "says": "", "do": "bond a b 14; learns a building 0.8; learns a medicine 0.8; learns a machines 0.8; strain b -6", "best": true },
+      { "icon": "wall", "word": "There's work to do", "says": "", "do": "bond a b 3; strain a 3" }
+    ]
+  },
+  "old_score": {
+    "when": "day>16", "who": { "a": "past:runaway", "b": "past:guard" }, "where": "{a}, very quiet",
+    "says": ["{b} wore the uniform. {b} won't know me. I had a different coat on, and I was on the ground. I'm not going to do anything. I only want somebody else to know."],
+    "tags": [
+      { "icon": "talk", "word": "Make {b} hear it", "says": "", "do": "chance 0.6 { bond a b 22; strain a -16; strain b 10 } { bond a b -20; strain b 12 }", "best": true },
+      { "icon": "wait", "word": "I know now", "says": "", "do": "strain a -8; bond a leader 8; bond a b -6" }
+    ]
+  },
+  "old_hands": {
+    "when": "day>25", "who": { "a": "old 60" }, "where": "{a}, holding a cup with both hands",
+    "says": ["I dropped it again. It's not that I can't do the work. It's that I can't do the work and have anybody watch. Find me something I can do sat down, would you?"],
+    "tags": [
+      { "icon": "talk", "word": "Teach the young ones", "says": "", "do": "strain a -20; loyal a 8; mood 4 'Lessons with {a}'; learns a bargaining 0.3", "best": true },
+      { "icon": "eye", "word": "Nights, by the radio", "says": "", "do": "strain a -8; tired a 10" }
+    ]
+  },
+  "singing": {
+    "again": 70, "who": { "a": "past:singer", "b": "other" }, "where": "{b}, with a pillow",
+    "says": ["{a}'s got to stop. It was lovely. It was really lovely, for about a week."],
+    "tags": [
+      { "icon": "bell", "word": "Sundays only", "says": "", "do": "mood 6 'Sundays, with {a}'; bond a b 5", "best": true },
+      { "icon": "wait", "word": "Buy earplugs", "says": "", "do": "mood 4 '{a} singing'; bond a b -8; strain b 4" }
+    ]
+  },
+  "boots": {
+    "again": 80, "who": { "a": "goes" }, "where": "{a}, holding up a boot",
+    "says": ["You can see my toes. Look. That's my toe. Hello. I'm not asking for new ones, I'm only saying that's my toe."],
+    "tags": [
+      { "icon": "tools", "word": "Fix them properly", "says": "two parts, and an evening", "do": "parts -2; strain a -8; loyal a 6", "best": true },
+      { "icon": "wait", "word": "It's a nice toe", "says": "", "do": "strain a 2; bond a leader 4" }
+    ]
+  },
+  "drawing": {
+    "again": 60, "who": { "c": "child" }, "where": "{c}, holding a piece of paper",
+    "says": ["This is the wall and this is all of us and this is the dog and this is them. I did them small because they're far away."],
+    "tags": [
+      { "icon": "heart", "word": "Put it up in the kitchen", "says": "", "do": "mood 7 'The drawing in the kitchen'; strain all -4; strain c -20", "best": true }
+    ]
+  }
+}

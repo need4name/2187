@@ -102,7 +102,7 @@
     {"id":"square","called":"the square house","middle":[1876.2,9325.8],"door":[1908.2,9308.6],"stand":[1909.6,9307.1],"out":[0.68,-0.74],"pieces":[8392],"area":552,"floors":1,"long":29,"wide":24,"turn":-47},
     {"id":"pavilion","called":"the pavilion","middle":[1993.9,9027.3],"door":[1993.7,9034.4],"stand":[1993.6,9038.3],"out":[-0.02,1],"pieces":[7956],"area":72,"floors":1,"long":10,"wide":7,"turn":-179},
     {"id":"brook","called":"the brook house","middle":[2285.6,9370],"door":[2301.3,9354.3],"stand":[2301.8,9352.4],"out":[0.24,-0.97],"pieces":[8438],"area":579,"floors":2,"long":42,"wide":21,"turn":7},
-    {"id":"George","called":"the corner inn","middle":[2368.3,9389.8],"door":[2386,9396.8],"stand":[2388.7,9397.9],"out":[0.93,0.37],"pieces":[8459],"area":274,"floors":2,"long":19,"wide":14,"turn":21}
+    {"id":"inn","called":"the corner inn","middle":[2368.3,9389.8],"door":[2386,9396.8],"stand":[2388.7,9397.9],"out":[0.93,0.37],"pieces":[8459],"area":274,"floors":2,"long":19,"wide":14,"turn":21}
   ],
   "camps": [
     {"id":"close","stand":[1757.4,10563.1],"far":1670},

@@ -19,4 +19,4 @@ west1     | the west house      | 8117
 square    | the square house    | 8392
 pavilion  | the pavilion        | 7956
 brook     | the brook house     | 8438
-George    | the corner inn      | 8459
+inn       | the corner inn      | 8459
