@@ -48,3 +48,6 @@ export function shift(name: string, steps: number): number {
   const n = RAMPS[ramp].colours.length;
   return col(`${ramp}:${Math.min(n - 1, Math.max(0, i + steps))}`);
 }
+
+/** Every colour there is. */
+export const everyColour = (): number[] => [...new Set(BY_NAME.values())];

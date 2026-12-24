@@ -29,7 +29,7 @@ describe("renderTile", () => {
   });
 
   it("draws the same tile the same way every time", () => {
-    for (const lv of [LEVELS[1], LEVELS[2]]) {
+    for (const lv of Object.values(LEVELS)) {
       const a = renderTile(map, lv, 0, 0);
       const again = renderTile(map, lv, 0, 0);
       expect(again).toEqual(a);
@@ -37,7 +37,7 @@ describe("renderTile", () => {
   });
 
   it("is the same picture whether drawn as one big tile or four small ones", () => {
-    for (const lv of [LEVELS[1], LEVELS[2]]) {
+    for (const lv of Object.values(LEVELS)) {
       for (const [bx, by] of [[0, 0], [3, 1], [6, 2], [1, 0]]) {
         const big = renderTile(map, lv, bx, by, 128);
         for (const [qx, qy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {

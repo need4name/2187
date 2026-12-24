@@ -8,9 +8,10 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { makeRng } from "../../src/lineage/rng";
+import scene from "../../src/street/testing/on_foot.json";
 import { decodeNav, locate, nearest, routeLength } from "../../src/walk/nav";
 import { act, tick, type Game } from "../../src/street/game";
-import { openingScene } from "../../src/street/opening";
+import { outOnFoot } from "../../src/street/opening";
 import { R } from "../../src/street/rules";
 
 const walks = Number(process.argv[2] ?? 300), bold = process.argv[3] === "bold", tell = process.argv.includes("tell");
@@ -18,7 +19,7 @@ const log = (g: Game, what: string) => {
   if (tell) console.log(`${String(g.steps).padStart(7)} ${what.padEnd(10)} ${g.mode.padEnd(8)} ${(g.said?.says ?? "").padEnd(34)} ${g.tags?.map((q) => `${q.pace}: ${q.says}`).join(" | ") ?? ""}`);
 };
 const nav = decodeNav(new Uint8Array(gunzipSync(readFileSync("public/maps/marlbrook.nav.gz"))));
-const first = openingScene(nav);
+const first = outOnFoot(nav, scene);
 const fresh = () => first;
 const rng = makeRng(20590813);
 

@@ -1,4 +1,5 @@
 // What the screen and the tile worker say to each other.
+import type { LevelN } from "./render";
 
 export type ToWorker =
   | { type: "load"; url: string }
@@ -11,6 +12,6 @@ export type FromWorker =
   | { type: "error"; message: string };
 
 /** A tile's name: "level/tx/ty". */
-export function tileKey(level: 1 | 2, tx: number, ty: number): string {
+export function tileKey(level: LevelN, tx: number, ty: number): string {
   return `${level}/${tx}/${ty}`;
 }

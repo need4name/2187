@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import palette from "../../art/palette.json";
 import { col } from "../map/palette";
-import { deadFigure, HUNTING, personFigure } from "./figures";
+import crew from "../content/people/crew.json";
+import { ASLEEP, deadFigure, fallenFigure, HUNTING, personFigure } from "./figures";
+import { deadHeadPixels, HEAD, headPixels } from "./heads";
 import { pointerPixels } from "./pointer";
 
 const shades = (ramp: keyof typeof palette.ramps) => new Set(palette.ramps[ramp].colours.map((_, i) => col(`${ramp}:${i}`)));
@@ -9,17 +11,27 @@ const all = new Set((Object.keys(palette.ramps) as (keyof typeof palette.ramps)[
 const used = (p: { px: Uint32Array }) => new Set([...p.px].filter((c) => c >>> 24));
 const some = (a: Set<number>, b: Set<number>) => [...a].some((c) => b.has(c));
 
-const people = ["mara", "tomas", "wen"].flatMap((who) => [false, true].flatMap((low) => [false, true].flatMap((stride) => [false, true].map((left) => personFigure(who, low, stride, left)))));
+const everybody = Object.keys(crew).filter((k) => k !== "about");
+const people = everybody.flatMap((who) => [false, true].flatMap((low) => [false, true].flatMap((stride) => [false, true].map((left) => personFigure(who, low, stride, left)))));
 const dead = (walks: number) => [0, 1, 2, 3, 4].flatMap((rags) => [0, 1, 2, 3, 4].flatMap((hair) => [false, true].map((stride) => deadFigure(walks, stride, rags, hair, stride))));
 
+const fallen = ["back", "side"].flatMap((how) => [0, 1, 2].flatMap((rags) => [false, true].map((left) => fallenFigure(how, rags, left))));
+
 describe("everyone on the map", () => {
+  it("has a picture of each of the eight at home, no two alike", () => {
+    expect(everybody).toHaveLength(8);
+    const looks = everybody.map((who) => personFigure(who, false, false, false).px.join());
+    expect(new Set(looks).size).toBe(8);
+  });
+
+
   it("is drawn only in the palette", () => {
-    for (const p of [...people, ...[0, 1, 2, HUNTING].flatMap(dead)]) for (const c of used(p)) expect(all.has(c)).toBe(true);
+    for (const p of [...people, ...[0, 1, 2, HUNTING, ASLEEP].flatMap(dead), ...fallen]) for (const c of used(p)) expect(all.has(c)).toBe(true);
   });
 
   it("keeps grey-green for the dead, and gold for your people", () => {
     for (const p of people) expect([some(used(p), shades("ash")), some(used(p), shades("gold"))]).toEqual([false, true]);
-    for (const p of [0, 1, 2, HUNTING].flatMap(dead)) expect([some(used(p), shades("ash")), some(used(p), shades("gold"))]).toEqual([true, false]);
+    for (const p of [...[0, 1, 2, HUNTING, ASLEEP].flatMap(dead), ...fallen]) expect([some(used(p), shades("ash")), some(used(p), shades("gold"))]).toEqual([true, false]);
   });
 
   it("puts a red edge only on one that's after you", () => {
@@ -35,6 +47,23 @@ describe("everyone on the map", () => {
       expect(row(p.fy + 1)).toBe(false);
       expect(row(p.fy)).toBe(true);
     }
+  });
+});
+
+describe("heads, from far above", () => {
+  const theirs = everybody.map((who) => headPixels(who, col("gold:2"))), dead = [0, 1, 2].map((n) => deadHeadPixels(n));
+
+  it("are all one size, drawn only in the palette, and no two of your people's are alike", () => {
+    for (const p of theirs) expect([p.w, p.h]).toEqual([HEAD.w, HEAD.h]);
+    for (const p of [...theirs, ...dead]) for (const c of used(p)) expect(all.has(c)).toBe(true);
+    expect(new Set(theirs.map((p) => p.px.join())).size).toBe(8);
+  });
+
+  it("are grey-green only for the dead, with a red edge only on one that's after you", () => {
+    const red = new Set([col("red:3")]);
+    for (const p of theirs) expect(some(used(p), shades("ash"))).toBe(false);
+    for (const p of dead) expect([some(used(p), shades("ash")), some(used(p), red)]).toEqual([true, false]);
+    for (const n of [0, 1, 2]) expect(some(used(deadHeadPixels(n, true)), red)).toBe(true);
   });
 });
 

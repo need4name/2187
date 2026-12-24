@@ -2,7 +2,7 @@
 // in full colour and as it's remembered (14.1: colour only where your people can see).
 import { col } from "./palette";
 import type { Camera, LevelN } from "./camera";
-import { TILE } from "./render";
+import { LEVELS, TILE } from "./render";
 import { tileKey, type FromWorker, type ToWorker } from "./tiles";
 
 const KEEP = 90; // tiles kept in memory
@@ -34,6 +34,9 @@ export class TileStore {
   private asked = "";
   private known: string[] = [];
   private closed = false;
+  /** tiles you're likely to want next, once the ones on screen are done; each is only asked for ahead of time once */
+  private later: string[] = [];
+  private foreseen = new Set<string>();
 
   constructor(url: string, private on: { ready(m: Extract<FromWorker, { type: "ready" }>): void; tile(): void; error(message: string): void }) {
     this.worker.onmessage = (e: MessageEvent<FromWorker>) => void this.hear(e.data);
@@ -64,6 +67,19 @@ export class TileStore {
   learn(known: string[]) {
     this.known = known;
   }
+  /** Have the tiles ready for some other views the size of this one. */
+  soon(cam: Camera, views: { level: LevelN; x: number; y: number }[]) {
+    for (const { level, x, y } of views) {
+      const k = LEVELS[level].apu, w = cam.W / cam.s / 2, h = cam.H / cam.s / 2;
+      for (let ty = Math.max(0, Math.floor((y * k - h) / TILE)); ty * TILE < y * k + h; ty++)
+        for (let tx = Math.max(0, Math.floor((x * k - w) / TILE)); tx * TILE < x * k + w; tx++) {
+          const key = tileKey(level, tx, ty);
+          if (this.foreseen.has(key)) continue;
+          this.foreseen.add(key);
+          if (!this.tiles.has(key)) this.later.push(key);
+        }
+    }
+  }
   get(level: LevelN, tx: number, ty: number): Tile | undefined {
     return this.tiles.get(tileKey(level, tx, ty));
   }
@@ -88,7 +104,8 @@ export class TileStore {
         }
         if (!tile || tile.known !== tile.nests.filter((n) => this.known.includes(n)).join()) want.push([(seen ? 0 : 1000) + Math.hypot(tx - (tx0 + tx1) / 2, ty - (ty0 + ty1) / 2), key]);
       }
-    const list = want.sort((a, b) => a[0] - b[0]).map((w) => w[1]), sign = `${this.known.join()}|${list.join()}`;
+    this.later = this.later.filter((key) => !this.tiles.has(key));
+    const now = want.sort((a, b) => a[0] - b[0]).map((w) => w[1]), list = [...now, ...this.later.filter((key) => !now.includes(key))], sign = `${this.known.join()}|${list.join()}`;
     if (list.length && sign !== this.asked) {
       this.asked = sign;
       this.send({ type: "want", tiles: list, known: this.known });

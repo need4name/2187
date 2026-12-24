@@ -2,6 +2,7 @@
 // hour, with the sun riding along a gold string knotted into the eight parts of the day. The dead stand in the dark
 // part: a few at dusk, shoulder to shoulder by midnight, a few left at first light (7.7).
 import { col, darker } from "../map/palette";
+import { headPixels } from "../art/heads";
 import type { Art } from "../art/pixels";
 
 export const DAWN = 5; // the hour the strip starts and ends
@@ -42,8 +43,14 @@ function crowd(art: Art, x0: number, y: number, h: number, hour: number, now: nu
   for (const [t, face, up] of front) one(t, face, up, false);
 }
 
+/** Somebody leading a group, at the hour they're due home. */
+export interface Due {
+  who: string;
+  hour: number;
+}
+
 /** Draw the strip across a picture, `w` wide and `h` tall. `now` = the hour. */
-export function dayLine(art: Art, x0: number, y: number, w: number, h: number, now: number) {
+export function dayLine(art: Art, x0: number, y: number, w: number, h: number, now: number, due: readonly Due[] = []) {
   const hour = w / 24, sy = y + h - 5;
   for (let x = 0; x < w; x++) {
     const t = DAWN + (x + 0.5) / hour, c = skyAt(t);
@@ -59,6 +66,8 @@ export function dayLine(art: Art, x0: number, y: number, w: number, h: number, n
     art.rect(x - 1, sy - 1, 3, 3, t < now ? col("dust:1") : t < DUSK ? col("gold:0") : col("gold:1"));
     art.dot(x, sy, t < now ? col("dust:2") : col("gold:3"));
   }
+  // whoever is out, tied on where they should be home: rimmed in gold, or in red once they're late
+  for (const { who, hour: at } of due) art.paste(headPixels(who, col(at < now ? "red:3" : "gold:2")), Math.min(x0 + w - 14, x0 + Math.round((at - DAWN) * hour) - 6), sy - 12);
   const x = x0 + Math.round((now - DAWN) * hour);
   if (now < DUSK) {
     art.disc(x, sy - 1, 5, col("gold:1"));

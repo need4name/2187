@@ -1,19 +1,24 @@
 // Keeps the street going away from the screen's own thread: the walking map, the rules and the clock live here. The
 // screen says what you did; this sends back each moment as it comes.
-import { decodeNav, type Nav } from "../walk/nav";
-import { act, seen, tick, type Game } from "./game";
+import { readGround, type Nav } from "../walk/nav";
+import { nextPart } from "./camp";
+import { act, running, seen, tick, type Game } from "./game";
+import { withHome } from "./home";
 import type { FromStreet, Shown, ToStreet } from "./messages";
 import { openingScene } from "./opening";
-import { lineAhead } from "./plan";
+import { lineAhead, near } from "./plan";
 import { R } from "./rules";
 import { restOf } from "../walk/walker";
 
-const EVERY = (R.tick / R.screenSpeed) * 1000; // thousandths of a second between steps
+const EVERY = (R.tick / R.screenSpeed) * 1000; // thousandths of a second between beats
 const post = (m: FromStreet) => (self as unknown as Worker).postMessage(m);
 
 let nav: Nav | null = null;
 let game: Game | null = null;
 let games = 0;
+/** how many moments the screen has been sent since this game began */
+let beats = 0;
+let above = false;
 let timer = 0;
 let due = 0;
 let resting = false;
@@ -28,12 +33,10 @@ async function readNav(url: string): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-const running = (g: Game) => g.mode === "walking" || g.mode === "waiting";
-
 function show(g: Game): Shown {
   const s = g.street, going = g.order?.going ?? null;
   return {
-    step: g.steps,
+    step: beats,
     game: games,
     mode: g.mode,
     running: running(g),
@@ -41,11 +44,17 @@ function show(g: Game): Shown {
     pace: g.mode === "walking" && going ? going.pace : null,
     low: going?.pace === "creep",
     people: s.people.map((p) => ({ who: p.who, x: p.x, y: p.y, walked: p.walked, left: p.left, moving: p.moving && g.mode === "walking" })),
-    dead: s.dead.filter((d) => seen(s, d)).map((d) => ({ id: d.id, x: d.x, y: d.y, walked: d.walked, left: d.left, after: d.mood === "after", walks: d.walks, rags: d.rags, hair: d.hair })),
+    dead: near(s).filter((d) => seen(s, d)).map((d) => ({ id: d.id, x: d.x, y: d.y, walked: d.walked, left: d.left, after: d.mood === "after", asleep: d.mood === "asleep", walks: d.walks, rags: d.rags, hair: d.hair })),
     known: s.nests.filter((n) => n.known && n.asleep > 0).map((n) => n.id),
     way: going ? restOf(going.walk, going.at) : [],
     line: g.tags && going ? lineAhead(s, going) : [],
     string: g.string,
+    camp: g.camp.map(({ who, is, indoors, out, x, y, walked, left, moving }) => ({ who, is, indoors, out, x, y, walked, left, moving })),
+    stores: g.stores,
+    plan: g.plan,
+    errand: g.errand,
+    homeward: (g.errand?.got || g.order?.back) ? true : false,
+    next: nextPart(s.clock)?.[1] ?? null,
     tags: g.tags,
     best: g.best,
     said: g.said,
@@ -54,6 +63,7 @@ function show(g: Game): Shown {
 
 function fresh(): Game {
   games++;
+  beats = 0;
   return openingScene(nav!);
 }
 
@@ -69,12 +79,16 @@ function keepTime() {
   }
 }
 
+/** How many steps go by in one beat: more with nobody out, or while you look on from above. */
+const pace = (g: Game) => (g.mode === "passing" ? R.sun.idle : above && g.street.people.length > 0 ? R.sun.fast : 1);
+
 function beat() {
   const now = performance.now();
   // catch up if a step ran late, but never by more than a few: better slow than a jump
   if (now - due > EVERY * 4) due = now - EVERY * 4;
   while (due <= now && game && nav && running(game)) {
-    game = tick(game, nav);
+    for (let k = pace(game); k > 0 && running(game); k--) game = tick(game, nav);
+    beats++;
     due += EVERY;
     post({ type: "shown", shown: show(game) });
   }
@@ -85,7 +99,7 @@ self.onmessage = async (e: MessageEvent<ToStreet>) => {
   const m = e.data;
   if (m.type === "load") {
     try {
-      nav = decodeNav(await readNav(m.url));
+      nav = withHome(readGround(await readNav(m.url)));
       game = fresh();
       post({ type: "shown", shown: show(game) });
     } catch (err) {
@@ -94,6 +108,8 @@ self.onmessage = async (e: MessageEvent<ToStreet>) => {
   } else if (m.type === "rest") {
     resting = m.on;
     keepTime();
+  } else if (m.type === "above") {
+    above = m.on;
   } else if (nav && game) {
     game = act(game, nav, m.act, fresh);
     post({ type: "shown", shown: show(game) });

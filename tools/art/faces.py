@@ -12,6 +12,7 @@ for who, c in crew.items():
     if who == 'about': continue
     q = c['portrait']
     p = {'sex': q['sex'], 'seed': q['seed'], 'pheno': q['pheno'], 'mark': q['mark'], 'style': q['style'], 'beard': q['beard'], 'top': q['top'], 'shirt': tuple(q['shirt']), 'trim': tuple(q['trim'])}
+    if 'hairCol' in q: p['hairCol'] = q['hairCol']
     im, _ = K.render(p, q['age'])
     im.convert('RGBA').save(os.path.join(PEOPLE, 'faces', who + '.png'), optimize=True)
     print(who, im.size)

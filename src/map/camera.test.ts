@@ -41,6 +41,24 @@ describe("the camera", () => {
     expect(Math.abs(X - (585 + 1170 / 4))).toBeLessThanOrEqual(1);
   });
 
+  it("puts a place in the very middle of what's left above a note", () => {
+    const c = phone();
+    c.standing = { above: 75, corner: { w: 0, h: 0 } };
+    c.look(...c.centre(2700, 9100));
+    const [x, y] = c.toScreen(2700, 9100);
+    expect(Math.abs(x - 585)).toBeLessThanOrEqual(1);
+    expect(Math.abs(y - (2532 - (155 + 75) * 3) / 2)).toBeLessThanOrEqual(1);
+  });
+
+  it("picks the closest level that shows a whole box, however small the screen", () => {
+    const c = phone();
+    // 390 points across is 234 art pixels: 234 map units at the home view, half that at the street view
+    expect(c.levelFor(100, 100, 5, 2)).toBe(2);
+    expect(c.levelFor(200, 200, 5, 2)).toBe(3);
+    expect(c.levelFor(200, 700, 5, 3)).toBe(4);
+    expect(c.levelFor(5000, 5000, 5, 3)).toBe(5);
+  });
+
   it("counts them out of sight behind a note, and points from above it", () => {
     const c = phone(), [x, y] = c.toMap(195, 660);
     expect(c.shows(x, y)).toBe(true);

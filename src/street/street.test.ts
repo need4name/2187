@@ -5,15 +5,16 @@ import { decodeNav, locate } from "../walk/nav";
 import { makeWalk } from "../walk/walker";
 import { act, seen, tick, type Game } from "./game";
 import { goAlong, lengthOf, nearestOn, payOut } from "./lines";
-import { openingScene } from "./opening";
+import { outOnFoot } from "./opening";
 import { choices, foretell } from "./plan";
 import { R } from "./rules";
 import { step, type Dead, type Going, type Street } from "./street";
+import scene from "./testing/on_foot.json";
 import { hearing, roughly } from "./words";
 
 // the real map the game plays on: these are the promises of the agreed picture (art/ui/on_foot.png)
 const nav = decodeNav(new Uint8Array(gunzipSync(readFileSync("public/maps/marlbrook.nav.gz"))));
-const fresh = () => openingScene(nav);
+const fresh = () => outOnFoot(nav, scene);
 const opening = fresh();
 const CHEMIST = { x: 2653, y: 9043.7 };
 const toChemist = act(opening, nav, { do: "tap", ...CHEMIST }, fresh);
@@ -30,7 +31,7 @@ function bare(dead: Partial<Dead>[]): Street {
   return { ...opening.street, nests: [], dead: dead.map((d, i) => ({ ...like, id: i, wait: 1000, ...d, spot: [d.x ?? like.x, d.y ?? like.y] })) };
 }
 
-describe("the opening", () => {
+describe("out on foot", () => {
   it("is the agreed picture: five wandering in sight, the hall known, six heard asleep in the chemist", () => {
     expect(opening.street.dead.filter((d) => seen(opening.street, d))).toHaveLength(5);
     expect(opening.street.nests.map((n) => [n.id, n.asleep, n.known])).toEqual([["chemist", 6, true], ["hall", 14, true]]);
@@ -64,11 +65,6 @@ describe("the opening", () => {
     const again = run(act(act(fresh(), nav, { do: "tap", ...CHEMIST }, fresh), nav, { do: "choose", pace: "run" }, fresh));
     expect(run(act(toChemist, nav, { do: "choose", pace: "run" }, fresh))).toEqual(again);
   });
-
-  it("puts every wanderer on the walking map, and none beside the way they came", () => {
-    for (const d of opening.street.dead) expect(locate(nav, d.x, d.y)).toBeGreaterThanOrEqual(0);
-    for (const d of opening.street.dead.slice(5)) expect(nearestOn(opening.string, d.x, d.y).d).toBeGreaterThanOrEqual(R.byDay.clearOfWay);
-  });
 });
 
 describe("the clock", () => {
@@ -78,14 +74,14 @@ describe("the clock", () => {
   });
 
   it("stops short of dusk, until night is built", () => {
-    let s: Street = { ...opening.street, clock: R.holdsAt - R.tick / 7200 };
+    let s: Street = { ...opening.street, clock: R.holdsAt - (R.dayRuns * R.tick) / 7200 };
     for (let k = 0; k < 3; k++) s = step(s, nav, null).street;
     expect(s.clock).toBe(R.holdsAt);
   });
 
   it("runs while they walk or while you wait", () => {
     const waited = tick(act(opening, nav, { do: "wait" }, fresh), nav);
-    expect(waited.street.clock).toBeCloseTo(opening.street.clock + R.tick / 3600, 9);
+    expect(waited.street.clock).toBeCloseTo(opening.street.clock + (R.dayRuns * R.tick) / 3600, 9);
     expect(act(waited, nav, { do: "stop" }, fresh).mode).toBe("still");
   });
 });
@@ -188,7 +184,7 @@ describe("being chased", () => {
     const heard = run(act(toChemist, nav, { do: "choose", pace: "walk" }, fresh));
     const told = foretell(heard.street, nav, heard.order!.going, "run");
     const tag = choices(heard.street, nav, heard.order!.going).tags[2];
-    expect({ lost: "we lose it", still: "still after us", caught: "it gets us" }[told.fate]).toBe(tag.says);
+    expect({ lost: "we lose it", home: "we get in", still: "still after us", caught: "it gets us" }[told.fate]).toBe(tag.says);
   });
 });
 

@@ -86,18 +86,19 @@ const [ASH0, ASH2, ASH3] = [0, 2, 3].map((i) => channels(col(`ash:${i}`)));
 function channels(px: number): [number, number, number] {
   return [(px & 255) / 255, ((px >>> 8) & 255) / 255, ((px >>> 16) & 255) / 255];
 }
-const tinted = new Map<number, number>();
-/** A roof's colour half way to grey-green, keeping its light and dark. */
-export function ashen(px: number): number {
-  let out = tinted.get(px);
+const tinted = new Map<number, number>(), further = new Map<number, number>();
+/** A roof's colour half way to grey-green, keeping its light and dark; from far above nearly all the way, to be picked out. */
+export function ashen(px: number, far = false): number {
+  const known = far ? further : tinted, much = far ? 0.8 : 0.5;
+  let out = known.get(px);
   if (out === undefined) {
     const c = channels(px), L = c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;
     const mix = c.map((v, k) => {
       const dark = ASH0[k] * 0.8, r = L < 0.45 ? dark + (ASH2[k] - dark) * (L / 0.45) : ASH2[k] + (ASH3[k] * 1.12 - ASH2[k]) * Math.min(1, (L - 0.45) / 0.45);
-      return Math.round(Math.min(1, v * 0.5 + r * 0.5) * 255);
+      return Math.round(Math.min(1, v * (1 - much) + r * much) * 255);
     });
     out = ((255 << 24) | (mix[2] << 16) | (mix[1] << 8) | mix[0]) >>> 0;
-    tinted.set(px, out);
+    known.set(px, out);
   }
   return out;
 }
@@ -106,7 +107,8 @@ export function ashen(px: number): number {
 export function markNests(px: Uint32Array, map: GameMap, lv: Level, tx: number, ty: number, size: number, known: readonly string[]): string[] {
   const ox = tx * size, oy = ty * size, f = lv.apu / A, here: string[] = [];
   for (const nest of scene.nests) {
-    const m = (nest as { marks?: "hall" }).marks ? marks[(nest as { marks: "hall" }).marks] : null;
+    // the marks round a door are there to be found from the street
+    const m = lv.n <= 2 && (nest as { marks?: "hall" }).marks ? marks[(nest as { marks: "hall" }).marks] : null;
     if (m) {
       const { steps, box } = spotsOf(nest.id, m);
       if (box[0] * f < ox + size && (box[2] + 1) * f > ox && box[1] * f < oy + size && (box[3] + 1) * f > oy) {
@@ -142,11 +144,24 @@ export function markNests(px: Uint32Array, map: GameMap, lv: Level, tx: number, 
     here.push(nest.id);
     if (known.includes(nest.id))
       fillRings(p.rings, lv.apu, ox, oy, size, size, (row, a, b) => {
-        for (let i = row * size + a; i < row * size + b; i++) px[i] = ashen(px[i]);
+        for (let i = row * size + a; i < row * size + b; i++) px[i] = ashen(px[i], lv.far);
       });
   }
   return here;
 }
+
+/** From far above, what nobody's been near for a long time is nearly dark, all but the places the dead are known to sleep. */
+const NESTS = new Set(["brick:1", "brick:2", "brick:3", "brick:4", "dust:0", "dust:1", "dust:2", "dust:3", "dust:4", "dust:5", "sand:4"].map((c) => ashen(col(c), true)));
+export function longAgo(px: number): number {
+  let out = dark.get(px);
+  if (out === undefined) {
+    const c = [px & 255, (px >>> 8) & 255, (px >>> 16) & 255], L = c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;
+    const [r, g, b] = NESTS.has(px) ? c.map((v) => Math.round(v * 0.72)) : [1, 0.985, 0.97].map((k) => Math.round(L * 0.4 * k));
+    dark.set(px, (out = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0));
+  }
+  return out;
+}
+const dark = new Map<number, number>();
 
 /** What a place looks like once your people have moved on: its light and dark, most of its colour gone. */
 export function remembered(px: number): number {

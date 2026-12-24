@@ -1,39 +1,59 @@
 {
-  "about": "The three out on the High Street in step 3a. Made up for the pictures of the interface; how they wear their colours on the map and what they look like in their portrait (the agreed parts, tools/art/portrait_kit.py) are kept together so they always match.",
+  "about": "Everyone who lives behind the wall at the start, made up for the pictures of the interface. How they wear their colours on the map, what they look like in their portrait (the agreed parts, tools/art/portrait_kit.py) and their small heads (src/art/heads.ts) are kept together so they always match. What each does in a group goes by their place on the string, not by who they are.",
   "mara": {
-    "name": "Mara",
-    "job": "leads",
-    "shape": "plain",
-    "wears": ["brick", 3],
-    "hair": ["ink", 1],
-    "skin": "skinA",
+    "name": "Mara", "shape": "plain", "wears": ["brick", 3], "hair": ["ink", 1], "skin": "skinA",
     "portrait": {
       "sex": "F", "age": "adult", "seed": 7, "style": "bun", "beard": "none", "top": "coat", "shirt": ["brick", 1], "trim": ["sand", 1], "mark": ["line"],
-      "pheno": { "skin": "skinA", "hairColour": "black", "hairTexture": "straight", "face": "narrow", "nose": "hooked", "brows": "heavy", "eyeShape": "almond", "eyeColour": "brown", "lips": "average", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": 0 }
+      "pheno": {"skin": "skinA", "hairColour": "black", "hairTexture": "straight", "face": "narrow", "nose": "hooked", "brows": "heavy", "eyeShape": "almond", "eyeColour": "brown", "lips": "average", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": 0}
     }
   },
   "tomas": {
-    "name": "Tomas",
-    "job": "carries",
-    "shape": "pack",
-    "wears": ["wood", 3],
-    "hair": ["ink", 1],
-    "skin": "skinB",
+    "name": "Tomas", "shape": "pack", "wears": ["wood", 3], "hair": ["ink", 1], "skin": "skinB",
     "portrait": {
       "sex": "M", "age": "adult", "seed": 7, "style": "cropped", "beard": "beard", "top": "overalls", "shirt": ["wood", 1], "trim": ["dust", 2], "mark": [],
-      "pheno": { "skin": "skinB", "hairColour": "black", "hairTexture": "coily", "face": "broad", "nose": "broad", "brows": "heavy", "eyeShape": "almond", "eyeColour": "brown", "lips": "full", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": 0.6 }
+      "pheno": {"skin": "skinB", "hairColour": "black", "hairTexture": "coily", "face": "broad", "nose": "broad", "brows": "heavy", "eyeShape": "almond", "eyeColour": "brown", "lips": "full", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": 0.6}
     }
   },
   "wen": {
-    "name": "Wen",
-    "job": "listens",
-    "shape": "hood",
-    "wears": ["sand", 4],
-    "hair": ["ink", 1],
-    "skin": "skinCA",
+    "name": "Wen", "shape": "hood", "wears": ["sand", 4], "hair": ["ink", 1], "skin": "skinCA",
     "portrait": {
       "sex": "F", "age": "young", "seed": 7, "style": "long", "beard": "none", "top": "hood", "shirt": ["sand", 0], "trim": ["sand", 1], "mark": ["dots"],
-      "pheno": { "skin": "skinCA", "hairColour": "black", "hairTexture": "straight", "face": "round", "nose": "small", "brows": "light", "eyeShape": "monolid", "eyeColour": "brown", "lips": "thin", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": -0.5 }
+      "pheno": {"skin": "skinCA", "hairColour": "black", "hairTexture": "straight", "face": "round", "nose": "small", "brows": "light", "eyeShape": "monolid", "eyeColour": "brown", "lips": "thin", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": -0.5}
+    }
+  },
+  "nell": {
+    "name": "Nell", "shape": "plain", "wears": ["dust", 3], "hair": ["dust", 4], "skin": "skinP",
+    "portrait": {
+      "sex": "F", "age": "elder", "seed": 5, "style": "long", "beard": "none", "top": "tee", "shirt": ["dust", 1], "trim": ["sand", 1], "mark": [], "hairCol": "white",
+      "pheno": {"skin": "skinP", "hairColour": "brown", "hairTexture": "straight", "face": "narrow", "nose": "hooked", "brows": "light", "eyeShape": "hooded", "eyeColour": "grey", "lips": "thin", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": 0}
+    }
+  },
+  "idris": {
+    "name": "Idris", "shape": "plain", "wears": ["denim", 2], "hair": ["ink", 1], "skin": "skinD",
+    "portrait": {
+      "sex": "M", "age": "adult", "seed": 7, "style": "locs", "beard": "stubble", "top": "poncho", "shirt": ["denim", 0], "trim": ["rust", 1], "mark": ["cheek"],
+      "pheno": {"skin": "skinD", "hairColour": "black", "hairTexture": "coily", "face": "narrow", "nose": "broad", "brows": "arched", "eyeShape": "hooded", "eyeColour": "brown", "lips": "full", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": 0}
+    }
+  },
+  "jo": {
+    "name": "Jo", "shape": "plain", "wears": ["olive", 2], "hair": ["rust", 1], "skin": "skinP",
+    "portrait": {
+      "sex": "F", "age": "young", "seed": 7, "style": "short", "beard": "none", "top": "vest", "shirt": ["olive", 0], "trim": ["sand", 1], "mark": [],
+      "pheno": {"skin": "skinP", "hairColour": "red", "hairTexture": "straight", "face": "average", "nose": "small", "brows": "light", "eyeShape": "almond", "eyeColour": "green", "lips": "average", "ears": "out", "freckles": "freckles", "balding": "keeps", "height": 0, "build": 0}
+    }
+  },
+  "kit": {
+    "name": "Kit", "shape": "plain", "wears": ["sand", 3], "hair": ["wood", 0], "skin": "skinA",
+    "portrait": {
+      "sex": "M", "age": "young", "seed": 7, "style": "curly", "beard": "none", "top": "tee", "shirt": ["sand", 0], "trim": ["sand", 1], "mark": [],
+      "pheno": {"skin": "skinA", "hairColour": "brown", "hairTexture": "curly", "face": "round", "nose": "small", "brows": "light", "eyeShape": "almond", "eyeColour": "hazel", "lips": "average", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": 0}
+    }
+  },
+  "bea": {
+    "name": "Bea", "shape": "plain", "wears": ["brick", 2], "hair": ["ink", 1], "skin": "skinAB",
+    "portrait": {
+      "sex": "F", "age": "adult", "seed": 7, "style": "shaved", "beard": "none", "top": "vest", "shirt": ["brick", 1], "trim": ["dust", 2], "mark": ["bar"],
+      "pheno": {"skin": "skinAB", "hairColour": "black", "hairTexture": "coily", "face": "broad", "nose": "broad", "brows": "heavy", "eyeShape": "narrow", "eyeColour": "brown", "lips": "average", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": 0.6}
     }
   }
 }

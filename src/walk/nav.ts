@@ -15,6 +15,15 @@ export const enum Kind {
   Wade = 2,
 }
 
+/** The walking map as it's kept in its file: corners, triangles (three corners each, all turning the same way) and what
+ *  kind of ground each one is. */
+export interface Ground {
+  vx: Float64Array;
+  vy: Float64Array;
+  tri: Int32Array;
+  kind: Uint8Array;
+}
+
 export interface Nav {
   nv: number;
   nt: number;
@@ -41,11 +50,10 @@ export interface Nav {
   sideOf: Int32Array;
   px: Float32Array;
   py: Float32Array;
-  /** search scratch, one entry per crossing point */
-  g: Float64Array;
-  from: Int32Array;
-  seen: Uint32Array;
-  search: number;
+  /** scratch paper for a search, one entry per crossing point; `count` = how many searches there have been */
+  search: { g: Float64Array; from: Int32Array; seen: Uint32Array; count: number };
+  /** the same ground as the dead find it: your gates are shut to them */
+  theirs?: Nav;
 }
 
 /** Crossing points along a side: its two ends (where routes bend round corners), and about every 5 m between them
@@ -55,7 +63,9 @@ const SPACING = 10, MAX_POINTS = 12;
 const CELL = 16; // the lookup grid's square, in map units (8 m)
 
 /** Read a walking map file (already un-gzipped). */
-export function decodeNav(bytes: Uint8Array): Nav {
+export const decodeNav = (bytes: Uint8Array): Nav => buildNav(readGround(bytes));
+
+export function readGround(bytes: Uint8Array): Ground {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
   if (magic !== "NAV2") throw new Error("not a walking map");
@@ -84,11 +94,35 @@ export function decodeNav(bytes: Uint8Array): Nav {
     tri[t * 3 + 1] = a + t1[t];
     tri[t * 3 + 2] = a + t2[t];
   }
-  return buildNav(vx, vy, tri, kind);
+  return { vx, vy, tri, kind };
 }
 
-/** Put a walking map together from its corners, triangles and kinds: neighbours, areas and the lookup grid. */
-export function buildNav(vx: Float64Array, vy: Float64Array, tri: Int32Array, kind: Uint8Array): Nav {
+/** Which separate area each triangle belongs to, going by its neighbours. */
+export function areas(nbr: Int32Array): Int32Array {
+  const nt = nbr.length / 3, comp = new Int32Array(nt).fill(-1), stack = new Int32Array(nt);
+  let n = 0;
+  for (let t = 0; t < nt; t++) {
+    if (comp[t] >= 0) continue;
+    let sp = 0;
+    stack[sp++] = t;
+    comp[t] = n;
+    while (sp > 0) {
+      const u = stack[--sp];
+      for (let k = 0; k < 3; k++) {
+        const w = nbr[u * 3 + k];
+        if (w >= 0 && comp[w] < 0) {
+          comp[w] = n;
+          stack[sp++] = w;
+        }
+      }
+    }
+    n++;
+  }
+  return comp;
+}
+
+/** Put a walking map together from its ground: neighbours, areas and the lookup grid. */
+export function buildNav({ vx, vy, tri, kind }: Ground): Nav {
   const nv = vx.length, nt = tri.length / 3;
   const nbr = new Int32Array(nt * 3).fill(-1);
   const open = new Map<number, number>();
@@ -103,26 +137,7 @@ export function buildNav(vx: Float64Array, vy: Float64Array, tri: Int32Array, ki
       open.delete(key);
     }
   }
-  const comp = new Int32Array(nt).fill(-1);
-  const stack = new Int32Array(nt);
-  let ncomp = 0;
-  for (let t = 0; t < nt; t++) {
-    if (comp[t] >= 0) continue;
-    let sp = 0;
-    stack[sp++] = t;
-    comp[t] = ncomp;
-    while (sp > 0) {
-      const u = stack[--sp];
-      for (let k = 0; k < 3; k++) {
-        const w = nbr[u * 3 + k];
-        if (w >= 0 && comp[w] < 0) {
-          comp[w] = ncomp;
-          stack[sp++] = w;
-        }
-      }
-    }
-    ncomp++;
-  }
+  const comp = areas(nbr);
   const first = new Int32Array(nt * 3 + 1);
   for (let s = 0; s < nt * 3; s++) {
     let n = 0;
@@ -170,7 +185,7 @@ export function buildNav(vx: Float64Array, vy: Float64Array, tri: Int32Array, ki
   for (let t = 0; t < nt; t++) span(t, (c) => (cellTris[fill[c]++] = t));
   return {
     nv, nt, vx, vy, tri, kind, nbr, comp, mx, my, cell: CELL, gw, gh, cellStart: count, cellTris,
-    first, sideOf, px, py, g: new Float64Array(np), from: new Int32Array(np), seen: new Uint32Array(np), search: 0,
+    first, sideOf, px, py, search: { g: new Float64Array(np), from: new Int32Array(np), seen: new Uint32Array(np), count: 0 },
   };
 }
 
@@ -396,8 +411,8 @@ class Heap {
  */
 function corridor(nav: Nav, s: number, sx: number, sy: number, e: number, ex: number, ey: number): number[] | null {
   if (s === e) return [];
-  const { nbr, kind, first, sideOf, px, py, g, from, seen } = nav;
-  const stamp = ++nav.search;
+  const { nbr, kind, first, sideOf, px, py } = nav, { g, from, seen } = nav.search;
+  const stamp = ++nav.search.count;
   const GOAL = first[nav.nt * 3];
   const heap = new Heap();
   let goalCost = Infinity, goalFrom = -1;

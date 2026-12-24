@@ -26,10 +26,13 @@ export async function loadFaces(): Promise<Record<string, Pixels>> {
   return out;
 }
 
-/** Their face, close up, in a tile with stepped corners. */
-export function faceTile(art: Art, x: number, y: number, face: Pixels | undefined, ground = col("sand:3")) {
-  art.shape(x - 1, y - 1, FACE.w + 2, FACE.h + 4, DAY.edge, [4, 2, 1, 1]);
-  art.shape(x, y + 2, FACE.w, FACE.h, darker(ground));
+/** Behind their face: your camp's blue at home, bare ground when they're out. */
+export const AT_HOME = col("denim:3"), OUT = col("sand:3");
+
+/** Their face, close up, in a tile with stepped corners; `picked` = tied on the string to go, with a gold rim. */
+export function faceTile(art: Art, x: number, y: number, face: Pixels | undefined, ground = OUT, picked = false) {
+  art.shape(x - 1, y - 1, FACE.w + 2, FACE.h + 4, picked ? col("gold:2") : DAY.edge, [4, 2, 1, 1]);
+  art.shape(x, y + 2, FACE.w, FACE.h, picked ? col("gold:0") : darker(ground));
   art.shape(x, y, FACE.w, FACE.h, ground);
   if (!face) return;
   const keep = insideCorners(FACE.w, FACE.h);

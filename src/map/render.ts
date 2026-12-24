@@ -5,18 +5,24 @@
 // Pure: map and tile in, pixels out.
 import { col, darker, shift } from "./palette";
 import { fillMask, fillRings } from "./raster";
+import { renderFar } from "./far";
 import { reach, type GameMap, type GroundKind, type Piece } from "./mapData";
 
+export type LevelN = 1 | 2 | 3 | 4 | 5;
 export interface Level {
-  n: 1 | 2;
+  n: LevelN;
   apu: number; // art pixels per map unit (2 units to the metre): 8 = 16 px a metre, 2 = 4 px a metre
   lw: number; // one art pixel in units: the thinnest line
   detail: boolean; // the building view's extra detail
+  far: boolean; // seen from high above: whole blocks and even roofs (far.ts)
 }
 
-export const LEVELS: Record<1 | 2, Level> = {
-  1: { n: 1, apu: 8, lw: 0.125, detail: true }, // the building view
-  2: { n: 2, apu: 2, lw: 0.5, detail: false }, // the street view (the normal view)
+export const LEVELS: Record<LevelN, Level> = {
+  1: { n: 1, apu: 8, lw: 0.125, detail: true, far: false }, // the building view
+  2: { n: 2, apu: 2, lw: 0.5, detail: false, far: false }, // the street view (the normal view)
+  3: { n: 3, apu: 1, lw: 1, detail: false, far: false }, // the whole of your camp
+  4: { n: 4, apu: 0.5, lw: 2, detail: false, far: true }, // the streets round it
+  5: { n: 5, apu: 0.25, lw: 4, detail: false, far: true }, // the town
 };
 
 export const TILE = 256;
@@ -47,8 +53,8 @@ function mask(n: number): Uint8Array {
   return scratch;
 }
 
-/** Ground for a window of pixels (global position ox, oy; size w × h). */
-function drawGround(map: GameMap, lv: Level, ox: number, oy: number, w: number, h: number): Uint32Array {
+/** Ground for a window of pixels (global position ox, oy; size w × h). `bare` = as if nobody had ever laid a path on it. */
+export function drawGround(map: GameMap, lv: Level, ox: number, oy: number, w: number, h: number, bare = false): Uint32Array {
   const g = new Uint32Array(w * h).fill(C.open);
   const kerbOff = Math.max(lv.lw, 0.5); // the kerb's face shows below a road's edge, on the pavement
   const ux0 = ox / lv.apu, uy0 = oy / lv.apu - kerbOff, ux1 = (ox + w) / lv.apu, uy1 = (oy + h) / lv.apu;
@@ -64,7 +70,7 @@ function drawGround(map: GameMap, lv: Level, ox: number, oy: number, w: number, 
         if (layer.kind === kind)
           for (const p of layer.polys) fillRings(p.rings, lv.apu, ox, oy, w, h, (row, a, b) => g.fill(colour, row * w + a, row * w + b));
   };
-  for (const kind of GROUND_ORDER) paint(kind, C[kind]);
+  for (const kind of GROUND_ORDER) if (!bare || (kind !== "pave" && kind !== "ped")) paint(kind, C[kind]);
   // the kerb's face: the road's shape moved down, kept only where it lands on pavement or paving
   for (const c of chunks)
     for (const layer of c)
@@ -77,8 +83,9 @@ function drawGround(map: GameMap, lv: Level, ox: number, oy: number, w: number, 
   return g;
 }
 
-function candidates(map: GameMap, lv: Level, ox: number, oy: number, size: number): Piece[] {
-  const ux0 = ox / lv.apu, uy0 = oy / lv.apu, ux1 = (ox + size) / lv.apu, uy1 = (oy + size) / lv.apu;
+/** Every piece of building that could show in a tile, or within so many units of it, far to near. */
+export function candidates(map: GameMap, lv: Level, ox: number, oy: number, size: number, more = 0): Piece[] {
+  const ux0 = ox / lv.apu - more, uy0 = oy / lv.apu - more, ux1 = (ox + size) / lv.apu + more, uy1 = (oy + size) / lv.apu + more;
   const seen = new Set<number>();
   for (let by = Math.max(0, Math.floor(uy0 / map.bucket)); by <= Math.floor(uy1 / map.bucket); by++)
     for (let bx = Math.max(0, Math.floor(ux0 / map.bucket)); bx <= Math.min(map.bucketsX - 1, Math.floor(ux1 / map.bucket)); bx++)
@@ -88,6 +95,7 @@ function candidates(map: GameMap, lv: Level, ox: number, oy: number, size: numbe
 
 /** One tile of the map: TILE × TILE pixels, row by row, as 32-bit RGBA. */
 export function renderTile(map: GameMap, lv: Level, tx: number, ty: number, size = TILE): Uint32Array {
+  if (lv.far) return renderFar(map, lv, tx, ty, size);
   const S = size, apu = lv.apu;
   const ox = tx * S, oy = ty * S;
   // the ground, with a few rows to spare below so a shop front can see the pavement under it

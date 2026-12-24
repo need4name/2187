@@ -4,6 +4,7 @@
 import { roll } from "../lineage/rng";
 import { findRoute, straightWay, type Nav } from "../walk/nav";
 import { onward, pointAlong, type Walk } from "../walk/walker";
+import { atHome, type Home } from "./home";
 import { goAlong, lengthOf } from "./lines";
 import { R, type Pace } from "./rules";
 
@@ -19,8 +20,9 @@ export interface Person {
   moving: boolean;
 }
 
-/** wandering: hasn't noticed anyone. after: has noticed your people, and is coming. back: gave up, going back in to sleep */
-export type Mood = "wandering" | "after" | "back";
+/** asleep: on its feet in the shade, folded over, and hard of hearing. wandering: hasn't noticed anyone. after: has
+ *  noticed your people, and is coming. back: gave up, going back in to sleep */
+export type Mood = "asleep" | "wandering" | "after" | "back";
 
 export interface Dead {
   id: number;
@@ -41,6 +43,8 @@ export interface Dead {
   /** how long it has looked about without hearing anything more */
   quiet: number;
   path: number[];
+  /** where that path was to lead */
+  aim: [number, number] | null;
   dice: number;
   walked: number;
   left: boolean;
@@ -64,10 +68,18 @@ export interface Nest {
 export interface Street {
   /** the hour of the day */
   clock: number;
+  /** the ones who are out, in walking order; nobody when they're all at home */
   people: Person[];
+  /** the ones near enough to matter */
   dead: Dead[];
+  /** the rest of the town's: they stand where they are until your people come nearer */
+  away: Dead[];
+  /** where your people were when the two were last sorted out */
+  sorted: [number, number] | null;
   nests: Nest[];
   nextId: number;
+  /** your camp, if there is one here */
+  home: Home | null;
 }
 
 /** What your people are doing: walking a way at a pace, from so far along it. */
@@ -78,7 +90,7 @@ export interface Going {
 }
 
 export type Happened =
-  | { is: "heard"; id: number }
+  | { is: "heard"; id: number; woke: boolean }
   | { is: "lost"; id: number }
   | { is: "stirred"; nest: number }
   | { is: "woken"; nest: number }
@@ -121,14 +133,18 @@ function nearestOf(people: Person[], x: number, y: number, within: number): Pers
   return best;
 }
 
-/** A step towards a place: straight there if nothing's in the way, round by the streets if there is. */
+/** A step towards a place: straight there if nothing's in the way, round by the streets if there is, and as near as it
+ *  can get if there's a wall round it. */
 function towards(d: Dead, tx: number, ty: number, go: number, nav: Nav): Dead {
-  let path = d.path;
-  if (straightWay(nav, d.x, d.y, tx, ty)) path = [tx, ty];
-  else if (path.length < 2 || far(path[path.length - 2], path[path.length - 1], tx, ty) > 1) path = findRoute(nav, d.x, d.y, tx, ty)?.pts.slice(2) ?? [];
+  let { path, aim } = d;
+  if (straightWay(nav, d.x, d.y, tx, ty)) path = [...(aim = [tx, ty])];
+  else if (!aim || far(aim[0], aim[1], tx, ty) > 1) {
+    path = findRoute(nav, d.x, d.y, tx, ty)?.pts.slice(2) ?? [];
+    aim = [tx, ty];
+  }
   const to = goAlong(d.x, d.y, path, go);
   const step = far(to.x, to.y, d.x, d.y);
-  return { ...d, x: to.x, y: to.y, path: to.way, walked: d.walked + step, left: facing(d.left, to.x - d.x) };
+  return { ...d, x: to.x, y: to.y, path: to.way, aim, walked: d.walked + step, left: facing(d.left, to.x - d.x) };
 }
 
 /** Shuffling about near its own spot, resting between. */
@@ -150,15 +166,42 @@ function wander(d: Dead, nav: Nav): Dead {
   return { ...d, wait: 1, dice };
 }
 
-const hears = (d: Dead, p: Person): Dead => ({ ...d, mood: "after", heard: [p.x, p.y], quiet: 0, goal: null, path: [], wait: R.startles, left: facing(d.left, p.x - d.x) });
+const hears = (d: Dead, p: Person): Dead => ({ ...d, mood: "after", heard: [p.x, p.y], quiet: 0, goal: null, path: [], aim: null, wait: d.mood === "asleep" ? R.wakes : R.startles, left: facing(d.left, p.x - d.x) });
 
-/** One moment on the street. `at` in the answer is how far along their way your people are now. */
-export function step(s: Street, nav: Nav, going: Going | null): { street: Street; at: number; happened: Happened[] } {
-  const dt = R.tick, happened: Happened[] = [];
+/** How much of a sound one of them takes in. */
+export const ears = (d: Pick<Dead, "mood">) => (d.mood === "asleep" ? R.asleepHears : 1);
+
+/** Near enough to your people, or to your wall, for it to matter what they do. */
+function minded(s: Street): (d: Dead) => boolean {
+  const lead = s.people[0], h = s.home;
+  return (d) => (lead !== undefined && (d.x - lead.x) ** 2 + (d.y - lead.y) ** 2 <= R.awake ** 2) || (h !== null && (d.x - h.middle[0]) ** 2 + (d.y - h.middle[1]) ** 2 <= (R.lookout + 20) ** 2);
+}
+
+const FURTHER = 100; // map units your people go before anyone looks again who's near enough
+
+/** Sort out who's near enough to matter. There are thousands in the town, and only the ones round your people and your
+ *  wall can move or be seen, so the rest are put by until your people have gone some way. */
+export function sortOut(s: Street): Street {
+  const at = s.people[0] ?? (s.home ? { x: s.home.middle[0], y: s.home.middle[1] } : null);
+  if (!at || (s.sorted && far(s.sorted[0], s.sorted[1], at.x, at.y) < FURTHER)) return s;
+  const reach = R.awake + FURTHER, dead: Dead[] = [], away: Dead[] = [], h = s.home;
+  for (const list of [s.dead, s.away])
+    for (const d of list) {
+      const matters = d.mood === "after" || d.mood === "back" || (d.x - at.x) ** 2 + (d.y - at.y) ** 2 <= reach ** 2 || (h !== null && (d.x - h.middle[0]) ** 2 + (d.y - h.middle[1]) ** 2 <= (R.lookout + 2 * R.wanderWithin + 20) ** 2);
+      (matters ? dead : away).push(d);
+    }
+  return { ...s, dead, away, sorted: [at.x, at.y] };
+}
+
+/** One moment on the street. `at` in the answer is how far along their way your people are now; `runs` = how many times
+ *  faster than the street the day's own clock goes. */
+export function step(s: Street, nav: Nav, going: Going | null, runs = R.dayRuns): { street: Street; at: number; happened: Happened[] } {
+  const dt = R.tick, happened: Happened[] = [], theirs = nav.theirs ?? nav;
   const at = going ? onward(going.walk, going.at, dt, R.speed[going.pace], R.wading) : 0;
   const people = going ? follow(s.people, pointAlong(going.walk, at), going.pace, nav) : s.people.map((p) => (p.moving ? { ...p, moving: false } : p));
   const loud = going ? R.heard[going.pace] : 0;
-  const making = people.filter((p) => p.moving);
+  // inside your own walls nobody can hear them, or get at them
+  const out = people.filter((p) => !atHome(s.home, p.x, p.y)), making = out.filter((p) => p.moving);
 
   // nests: the first noise stirs them, the next wakes them, a while of quiet lets them settle
   const woken: Dead[] = [];
@@ -178,32 +221,33 @@ export function step(s: Street, nav: Nav, going: Going | null): { street: Street
       [c, dice] = roll(dice);
       woken.push({
         id: nextId++, x: n.door[0], y: n.door[1], mood: "after", nest: i, inside: true, wait: R.startles + k * R.comesOut, spot: [n.door[0], n.door[1]], goal: null,
-        heard: [by.x, by.y], quiet: 0, path: [], dice, walked: 0, left: by.x < n.door[0], walks: Math.floor(a * 3), rags: Math.floor(b * 5), hair: Math.floor(c * 5),
+        heard: [by.x, by.y], quiet: 0, path: [], aim: null, dice, walked: 0, left: by.x < n.door[0], walks: Math.floor(a * 3), rags: Math.floor(b * 5), hair: Math.floor(c * 5),
       });
     }
     return { ...n, asleep: 0, stirring: 0 };
   });
 
   // the dead
-  const lead = people[0];
+  const near = minded(s);
   const dead = s.dead.slice();
   const wentIn = new Set<number>();
   for (let i = 0; i < dead.length; i++) {
     let d = dead[i];
-    if (d.mood === "wandering" && far(d.x, d.y, lead.x, lead.y) > R.awake) continue;
+    // nothing happens to the ones nobody could see
+    if ((d.mood === "wandering" || d.mood === "asleep") && !near(d)) continue;
     if (d.inside) {
       dead[i] = d.wait > dt ? { ...d, wait: d.wait - dt } : { ...d, wait: 0, inside: false };
       continue;
     }
-    const sound = (loud > 0 ? nearestOf(making, d.x, d.y, loud) : null) ?? nearestOf(people, d.x, d.y, R.bumps);
+    const sound = (loud > 0 ? nearestOf(making, d.x, d.y, loud * ears(d)) : null) ?? nearestOf(out, d.x, d.y, R.bumps);
     if (d.mood !== "after") {
       if (sound) {
-        happened.push({ is: "heard", id: d.id });
+        happened.push({ is: "heard", id: d.id, woke: d.mood === "asleep" });
         dead[i] = hears(d, sound);
-      } else if (d.mood === "wandering") dead[i] = wander(d, nav);
-      else {
+      } else if (d.mood === "wandering") dead[i] = wander(d, theirs);
+      else if (d.mood === "back") {
         const door = nests[d.nest].door;
-        dead[i] = d = towards(d, door[0], door[1], R.goesBack * dt, nav);
+        dead[i] = d = towards(d, door[0], door[1], R.goesBack * dt, theirs);
         if (far(d.x, d.y, door[0], door[1]) < 0.5) wentIn.add(i);
       }
       continue;
@@ -215,17 +259,17 @@ export function step(s: Street, nav: Nav, going: Going | null): { street: Street
       continue;
     }
     const [hx, hy] = d.heard;
-    const to = towards(d, hx, hy, R.comes * dt, nav);
+    const to = towards(d, hx, hy, R.comes * dt, theirs);
     // they don't stand inside one another: whoever is nearer goes first
     const mine = far(to.x, to.y, hx, hy);
     const inTheWay = dead.some((o, j) => j !== i && o.mood === "after" && !o.inside && far(o.x, o.y, to.x, to.y) < 1.7 && far(o.x, o.y, hx, hy) < mine);
-    d = inTheWay ? { ...d, path: [] } : to;
-    const got = nearestOf(people, d.x, d.y, R.catches);
+    d = inTheWay ? { ...d, path: [], aim: null } : to;
+    const got = nearestOf(out, d.x, d.y, R.catches);
     if (got) happened.push({ is: "caught", who: people.indexOf(got) });
     if (!sound && (inTheWay || far(d.x, d.y, hx, hy) < 1 || d.path.length === 0)) d = { ...d, quiet: d.quiet + dt };
     if (d.quiet >= R.givesUp) {
       happened.push({ is: "lost", id: d.id });
-      d = d.nest >= 0 ? { ...d, mood: "back", path: [], quiet: 0 } : { ...d, mood: "wandering", spot: [d.x, d.y], goal: null, path: [], quiet: 0, wait: 2 };
+      d = d.nest >= 0 ? { ...d, mood: "back", path: [], aim: null, quiet: 0 } : { ...d, mood: "wandering", spot: [d.x, d.y], goal: null, path: [], aim: null, quiet: 0, wait: 2 };
     }
     dead[i] = d;
   }
@@ -235,7 +279,7 @@ export function step(s: Street, nav: Nav, going: Going | null): { street: Street
   }
 
   return {
-    street: { clock: Math.min(Math.max(R.holdsAt, s.clock), s.clock + dt / 3600), people, nests, nextId, dead: wentIn.size || woken.length ? dead.filter((_, i) => !wentIn.has(i)).concat(woken) : dead },
+    street: { ...s, clock: Math.min(Math.max(R.holdsAt, s.clock), s.clock + (dt * runs) / 3600), people, nests, nextId, dead: wentIn.size || woken.length ? dead.filter((_, i) => !wentIn.has(i)).concat(woken) : dead },
     at,
     happened,
   };

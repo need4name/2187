@@ -1,16 +1,26 @@
 {
-  "about": "What they say out on the street. {in} is where a nest is, {count} is what the one listening makes it, {who} is a name.",
+  "about": "What they say. Out on the street 'by' is what that one does in the group: leads, carries or listens. At home it's a name; with nobody's name it's the game itself speaking, about a part of it that isn't built yet. {in} is where a nest is, {count} is what the one listening makes it, {who} is a name, and [words in brackets] are tied with string: touch them to go there.",
   "asleep": { "by": "listens", "says": "There are more asleep {in}. I can hear {count}." },
   "stirring": { "by": "listens", "says": "They’re stirring {in}." },
   "woken": { "by": "listens", "says": "They’re awake {in}. They’re coming out." },
   "ahead": { "by": "leads", "one": "Wait. There’s one up ahead.", "more": "Wait. There are {count} up ahead." },
+  "sleeping": { "by": "leads", "one": "Wait. There’s one asleep up ahead.", "more": "Wait. There are {count} asleep up ahead." },
   "blocked": { "by": "leads", "one": "There’s no quiet way past that one.", "more": "There’s no quiet way past them." },
   "mightMove": { "by": "leads", "one": "It might move on.", "more": "They might move on." },
   "noGood": { "by": "leads", "says": "That way’s no good." },
   "close": { "by": "leads", "says": "One’s coming this way." },
   "heard": { "by": "leads", "one": "That one’s heard us.", "more": "They’ve heard us." },
+  "woke": { "by": "leads", "one": "That one’s woken up.", "more": "They’ve woken up." },
   "worse": { "by": "leads", "says": "They’re cutting us off." },
   "still": { "by": "leads", "one": "It’s still after us.", "more": "They’re still after us." },
   "lost": { "by": "leads", "one": "It’s lost us.", "more": "They’ve lost us." },
-  "caught": { "by": "leads", "says": "One of them has hold of {who}." }
+  "quiet": { "by": "leads", "says": "Quiet now." },
+  "door": { "by": "leads", "says": "This is it. Stay close, and stay quiet." },
+  "inside": { "by": "", "says": "The inside of the chemist isn’t built yet. For now it takes them an hour, and they come out with the medicine." },
+  "caught": { "by": "leads", "says": "One of them has hold of {who}." },
+  "worse than before": { "by": "bea", "says": "Nell’s fever is worse. [The chemist] might still have something." },
+  "no better": { "by": "bea", "says": "Nell’s no better. [The chemist] might still have something." },
+  "better": { "by": "bea", "says": "Nell’s taken the first dose. The fever should be down by tonight." },
+  "more": { "by": "bea", "says": "More for the shelf. That’ll keep." },
+  "evening": { "by": "", "says": "Evening. The night at the wall isn’t built yet, so this is as far as the day goes for now." }
 }

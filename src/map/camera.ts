@@ -1,9 +1,9 @@
 // Where the screen is on the map (9.7): one of the fixed zoom levels, never a sliding zoom. Each art pixel is the same
 // size at every level and lands on whole screen pixels, so the pixel art stays crisp. The camera looks at the middle
 // of the part of the screen the interface leaves free. Pure sums, so they can be tested.
-import { LEVELS } from "./render";
+import { LEVELS, type LevelN } from "./render";
 
-export type LevelN = 1 | 2;
+export type { LevelN } from "./render";
 
 /** Each art pixel is about 2 points on screen (9.7): 5/3 of a point, so a phone 390 points wide shows the street
  *  view's agreed 58 m across, rounded to whole screen pixels. */
@@ -94,6 +94,17 @@ export class Camera {
       else py = top;
     }
     return [px, py];
+  }
+  /** where to look so that a place is in the very middle of the clear part of the screen */
+  centre(x: number, y: number): [number, number] {
+    const f = this.free, c = this.clear, k = this.apu * this.s;
+    return [x + (f.x - c.x) / k, y + (f.y - c.y) / k];
+  }
+  /** the closest level, from `nearest` outwards, that shows a box on the map with so many points to spare all round */
+  levelFor(w: number, h: number, spare: number, nearest: LevelN): LevelN {
+    const c = this.clear, room = 2 * spare * this.dpr;
+    for (let n = nearest; n < 5; n++) if (w * LEVELS[n].apu * this.s <= c.w - room && h * LEVELS[n].apu * this.s <= c.h - room) return n;
+    return 5;
   }
   look(x: number, y: number) {
     this.x = Math.min(this.mapW, Math.max(0, x));

@@ -18,7 +18,7 @@ function gridNav(rows: string[], size = 1): Nav {
     tri.push(tl, tr, br, tl, br, bl);
     kind.push(k, k);
   }
-  return buildNav(vx, vy, new Int32Array(tri), new Uint8Array(kind));
+  return buildNav({ vx, vy, tri: new Int32Array(tri), kind: new Uint8Array(kind) });
 }
 
 /** every point along the route is on the walking map */

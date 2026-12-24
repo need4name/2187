@@ -11,6 +11,10 @@ export const R = {
   screenSpeed: data.screenSpeed,
   /** seconds of the game's own time in one step */
   tick: data.tick,
+  /** the day's clock runs this many times faster than that */
+  dayRuns: data.dayRunsFaster,
+  /** what the gold sun does: how many steps go by for one of the street's own; and with nobody out, how many times faster than the street the day runs */
+  sun: { fast: data.sun.fast, idle: data.sun.idle, idleDay: (data.sun.idleMinutes * 60) / (data.screenSpeed * data.sun.idle) },
   speed: { creep: u(data.speed.creep), walk: u(data.speed.walk), run: u(data.speed.run) } as Record<Pace, number>,
   /** how much slower they go in water */
   wading: data.speed.wading,
@@ -21,6 +25,8 @@ export const R = {
   heard: { creep: u(data.heard.creep), walk: u(data.heard.walk), run: u(data.heard.run) } as Record<Pace, number>,
   /** asleep behind walls they hear only this part of it, measured from their door */
   throughWalls: data.heardThroughWalls,
+  /** asleep on their feet in the shade they hear this part of it */
+  asleepHears: data.heardAsleep,
   /** seconds a stirred nest takes to settle again */
   settles: data.settleAgain,
   /** this close, one of them notices you even if you make no sound */
@@ -28,14 +34,20 @@ export const R = {
   catches: u(data.catches),
   /** seconds between hearing you and coming */
   startles: data.startles,
+  /** and between waking and coming */
+  wakes: data.wakes,
   /** seconds it looks about where it last heard you before it gives up */
   givesUp: data.givesUpAfter,
   wanderWithin: u(data.wander.within),
   rests: data.wander.rest as [number, number],
   sight: u(data.sight),
+  /** how far the lookout sees from your wall */
+  lookout: u(data.lookout),
   listens: u(data.listens),
   /** how much of the way ahead the one in front keeps an eye on as they walk */
   looksAhead: u(data.looksAhead),
+  /** how much room there is between a wall and anybody walking beside it */
+  clear: u(data.clearOfWalls),
   tooClose: u(data.tooClose),
   /** how far apart they walk on the string */
   apart: u(data.apart),
@@ -43,14 +55,28 @@ export const R = {
   comesOut: data.comesOutEvery,
   /** the dead further off than this stand still until you're nearer: nobody can see them */
   awake: u(data.awakeWithin),
+  /** the hour each part of the day starts, and what it's called */
+  parts: data.partsOfTheDay as [number, string][],
   /** the hour the clock stops at, for now */
   holdsAt: data.holdsAt,
+  /** hours the chemist takes them */
+  searching: data.searching / 60,
   byDay: {
-    // per square map unit
-    out: data.byDay.perThousandSquareMetres / 1000 / (UNITS * UNITS),
-    centre: data.byDay.inTheCentre / 1000 / (UNITS * UNITS),
+    wandering: {
+      // per square map unit
+      out: data.byDay.wandering.perThousandSquareMetres / 1000 / (UNITS * UNITS),
+      centre: data.byDay.wandering.inTheCentre / 1000 / (UNITS * UNITS),
+      together: data.byDay.wandering.together,
+      within: u(data.byDay.wandering.within),
+    },
+    asleep: {
+      // per map unit of shaded wall
+      out: data.byDay.asleep.perHundredMetresOfShade / 100 / UNITS,
+      centre: data.byDay.asleep.inTheCentre / 100 / UNITS,
+      together: data.byDay.asleep.together,
+      apart: data.byDay.asleep.apart.map(u) as [number, number],
+      offTheWall: data.byDay.asleep.offTheWall.map(u) as [number, number],
+    },
     centres: data.byDay.centres.map((c) => ({ x: c.at[0], y: c.at[1], across: u(c.across) })),
-    clearOfPeople: u(data.byDay.clearOfThePeople),
-    clearOfWay: u(data.byDay.clearOfTheWayTheyCame),
   },
 };

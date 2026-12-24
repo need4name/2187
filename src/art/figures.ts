@@ -28,15 +28,23 @@ const LURCH = ["......zzz...", ".....zzzzx..", ".....zezex..", "...CCxzmzx..", "
 const DRAG = ["............", "..zzz.......", ".zzzzx......", ".ezezx......", ".zmzxCCc....", "..xxCCdcc...", "..zCCdCccc..", "..zCdCCc.z..", ".zZ.CCdc.z..", "....zl.l.zZ.", "....l...lL..", "...bb....LLb"];
 const SHAMBLE = ["............", "...zzz......", "..zzzzx.....", "..zezex.....", "..xzmzxCc...", "..CxxCCcc...", ".zCCdCCccz..", ".zCdCCdccz..", ".zZCCCdc.z..", ".x..lz.l.zZ.", "....l..L..x.", "...bb..bb..."];
 const HUNT = [".......zzz..", "......zzzzx.", "......zezex.", "....CCxzmmx.", "...CCCdxzzzZ", "..CCCdcc....", "..CdCCczzzzZ", "...CCdccc...", "..llzlLLL...", ".lllz..zLLL.", "lll......LLL", "bb........bb"];
+/** folded over at the waist, head and arms hanging: the back of a coat, and a bald crown below it */
+const BOWED = ["............", "............", "....CCc.....", "...CCCcc....", "..CCdccxzz..", "..CCCc.zzzx.", "..CdCc.zzzx.", "..CCcc.xzx..", "...ll.z..z..", "...lL.z..z..", "...lL.Z.....", "...bbb......"];
 const step = (rows: string[], legs: string[]) => [...rows.slice(0, rows.length - legs.length), ...legs];
-/** in the order of WALKS in src/street/opening.ts, then the one that's after you; which way each picture faces */
+/** in the order of WALKS in src/street/opening.ts, then the one that's after you, then one asleep; which way each picture faces */
 const DEAD: { rows: [string[], string[]]; left: boolean }[] = [
   { rows: [SHAMBLE, step(SHAMBLE, [".x..lzl..zZ.", ".....lL...x.", "....bb.bb..."])], left: true },
   { rows: [DRAG, step(DRAG, ["....zl.l.zZ.", "....l..lL...", "...bb...LLb."])], left: true },
   { rows: [LURCH, step(LURCH, [".x..zllz....", "....l.zL....", "...bb..bb..."])], left: false },
   { rows: [HUNT, step(HUNT, ["..zzlLLL....", "...lz.LLL...", "...ll..LL...", "...bb...bb.."])], left: false },
+  { rows: [BOWED, BOWED], left: false },
 ];
-export const HUNTING = 3;
+export const HUNTING = 3, ASLEEP = 4;
+/** killed, and lying where they fell: on their backs, and on their sides */
+const FALLEN: Record<string, string[]> = {
+  back: ["..zz........", ".zzzzCCCc...", ".xezzCdCcclL", "..xxCCCcclLb", ".zz..z......"],
+  side: [".......zz...", "bl..CCCzzz..", "bLlCCdCzezx.", "..LlCCccxx..", "...zz..z...."],
+};
 const RAGS = [["dust:1", "dust:0"], ["dust:0", "ink:3"], ["sand:0", "dust:0"], ["ink:3", "ink:2"], ["dust:1", "ink:3"]];
 /** what's left of their hair: none on some */
 const HAIR = [null, "ink:2", null, "dust:1", "wood:0"];
@@ -73,9 +81,9 @@ export function personFigure(who: string, low: boolean, stride: boolean, left: b
   return { ...(left ? mirror(p) : p), fx: 5, fy: p.h - 2 };
 }
 
-/** One of the dead. `walks` = which way it walks (HUNTING when it's after you, with the red edge). */
+/** One of the dead. `walks` = which way it walks (HUNTING when it's after you, with the red edge; ASLEEP on its feet). */
 export function deadFigure(walks: number, stride: boolean, rags: number, hair: number, left: boolean): Figure {
-  const pose = DEAD[walks], r = RAGS[rags % RAGS.length], h = HAIR[hair % HAIR.length];
+  const pose = DEAD[walks], r = RAGS[rags % RAGS.length], h = walks === ASLEEP ? null : HAIR[hair % HAIR.length];
   let rows = pose.rows[stride ? 1 : 0];
   if (h) {
     // the crown, and a strand down the back of the head
@@ -88,4 +96,10 @@ export function deadFigure(walks: number, stride: boolean, rags: number, hair: n
     l: col("dust:0"), L: col("ink:3"), b: col("ash:1"), h: h ? col(h) : 0,
   }, walks === HUNTING ? col("red:3") : 0);
   return { ...(left !== pose.left ? mirror(p) : p), fx: 7, fy: p.h - 3 };
+}
+
+/** One of the dead that won't get up again. */
+export function fallenFigure(how: string, rags: number, left: boolean): Figure {
+  const r = RAGS[rags % RAGS.length], p = figure(FALLEN[how], { z: col("ash:2"), Z: col("ash:1"), x: col("ash:1"), d: col("ash:1"), e: col("ink:0"), C: col(r[0]), c: col(r[1]), l: col("dust:0"), L: col("ink:3"), b: col("ash:1") });
+  return { ...(left ? mirror(p) : p), fx: 7, fy: p.h - 3 };
 }

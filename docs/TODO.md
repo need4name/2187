@@ -24,8 +24,9 @@ under "Come back and do the art properly", just below, and every new stand-in ge
    counter as a stand-in for the person; a gold pointer at the screen's edge when they're off screen.
    Checked with 20,000 random trips: every one found its way, none through a building, 99 in 100
    within 5% of the best route.
-3. **Out on a raid** (points 12 and 21–23), in three smaller steps:
-   - **3a. The zombies on the streets (built, waiting for you to try it):** Mara, Tomas and Wen on the
+3. **Out on a raid, from a home** (points 12, 16 and 21–25), in smaller steps. On 24 December 2026 the
+   home moved ahead of the inside of the chemist, so walking, zombies and home can be judged together:
+   - **3a. The zombies on the streets (tried):** Mara, Tomas and Wen on the
      High Street, the wanderers, the sleepers behind the dark doorway, and creep, walk and run.
      Picture: `art/ui/on_foot.png`. Built: time only passes while they walk or you wait. Tap
      somewhere and they go, keeping wide of any zombie they can see; when somebody would hear them
@@ -35,13 +36,41 @@ under "Come back and do the art properly", just below, and every new stand-in ge
      and more of it wakes them. All the numbers are in `src/content/street/rules.json`. Checked with
      two made-up players walking hundreds of routes (`tools/street/check_street.ts`): nobody ever got
      stuck; the careful one was hardly ever heard, and the reckless one got away about nine times in
-     ten. After you've tried it: settle the numbers and lock it in the bible.
-   - **3b. Inside the chemist:** the roof lifts away, the rooms, the ones asleep in there, and how the
+     ten. **What you found:** walking about works, but there were far too few zombies (five wandering
+     in the whole town), and it has to be seen with the base built in. Both are in 3b.
+   - **3b. Home by day, and far more zombies (built, waiting for you to try it):** the game opens at
+     home at first light (picture: `art/ui/home_at_dawn.png`). Tap *The chemist* in Bea's note, choose
+     who goes and send them, then walk them there yourself or pinch out and watch from above. They
+     bring the medicine home, and the gold sun passes the rest of the day. There are about ten
+     thousand zombies out in the two towns now, instead of five: about twenty in sight of the wall at
+     first light and about twenty round the chemist. The ones round home and along the way were placed
+     by hand (`src/content/street/bromsgrove.json`); fixed rules place the rest.
+     *Being tried, to lock or change once you've played it* (marked the same way in the bible):
+     - a group told to keep quiet creeps past by itself when that's enough, and stops to ask only when
+       it isn't (8.2);
+     - a second of walking is a minute of the day, and all of it goes four times faster while you
+       watch from above (4.2);
+     - some of the dead sleep on their feet outdoors by day, in the shade of a wall (7.7);
+     - from far above, one small head stands for a few of them close together (7.7);
+     - at most three go out together, and picking a fourth takes the last one's place (14.2);
+     - all five zoom levels are open from the start (9.7).
+
+     *Stand-ins:* going into the chemist takes an hour and they come out with the medicine (3d); the
+     day stops at five in the evening (3c); in the sentence only who goes can be changed, there's one
+     place to send them, and food and water don't open or run down (step 4); being caught is one line
+     and "Start again".
+     Checked with three kinds of made-up player (`tools/street/check_day.ts`): the careful ones and
+     the ones who just take the best tag came home every time (100 trips), the reckless ones about
+     three times in four. A trip takes about two minutes on foot, or half a minute from above.
+   - **3c. The night at the wall (next, if you're happy with 3b):** dusk, the crowd at the gate, the
+     lamps, what the wall can take, and first light again (points 12, 16, 17 and 26). Picture:
+     `art/ui/after_dark.png`.
+   - **3d. Inside the chemist:** the roof lifts away, the rooms, the ones asleep in there, and how the
      zombies look close up.
-   - **3c. Searching and getting home:** finding things, carrying them, the walk back, how it went.
-4. **The day.** Giving jobs, ending the day, the night, the report, food and water running low
-   (points 25–27).
-5. **A home.** Claiming a building and fortifying it (points 14–16).
+   - **3e. Searching and getting home:** finding things, carrying them, the walk back, how it went.
+4. **The rest of the day.** Other jobs and other places, several groups out at once, every word of the
+   sentence, the report, food and water running low (points 25–27).
+5. **A home of your own.** Claiming a building and fortifying it (points 14–16).
 6. **The opening.** The prologue and the jump to "months later" (point 35).
 
 ## Come back and do the art properly
@@ -53,12 +82,13 @@ list, so nothing sketched is mistaken for finished.
 
 - [ ] **Your people on the map:** standing, creeping, walking, running, carrying, hurt; seen from every
       side, moving properly (points 9 and 10). In the game now: two pictures each, standing and
-      mid-step, and the same again crouched for creeping.
+      mid-step, and the same again crouched for creeping. At home they only stand about: nobody works,
+      sits or keeps watch on the wall yet.
 - [ ] **The zombies on the map:** asleep, wandering, after you, clawing at a wall, lying dead; moving
-      properly; then each kind (points 12 and 51). In the game now: three ways of standing and one for
-      coming after you, two pictures each.
-- [ ] **Both of them close up,** at the building zoom (step 3b). In the game now: the street figures,
-      signs and scuffed dirt simply blown up.
+      properly; then each kind (points 12 and 51). In the game now: three ways of wandering and one for
+      coming after you, two pictures each; one picture for asleep on their feet; two for lying dead.
+- [ ] **Both of them close up,** at the building zoom (step 3d). In the game now: the street figures,
+      signs, scuffed dirt and everything at home simply blown up.
 - [ ] **Nests from outside:** the dark doorway, the scuffed dirt, the grey-green roof.
 - [ ] **The streets themselves:** sand drifts, dusted-over cars, dead trees, awnings, street furniture.
       Agreed in pictures (in the bible, 12.7 and 14.1), not in the game yet.
@@ -66,7 +96,11 @@ list, so nothing sketched is mistaken for finished.
 - [ ] **The icons:** creep, walk, run, the sun, the lamp, home (point 34).
 - [ ] **The day line:** the sky, the sun, the small heads, the crowd standing in the dark.
 - [ ] **Faces:** each person's expression and clothes, and how the portrait is cut to fit its tile.
-- [ ] **Home:** the walls, the yard, the fire, the shade cloth, the water tanks (points 13–16).
+- [ ] **Home:** the walls, the yard, the fire, the shade cloth, the water tanks (points 13–16). In the
+      game now: all of them, and the gate swinging open and shut, after the agreed picture; but nothing
+      in the yard moves, the fire doesn't flicker, and the church is only its roof.
+- [ ] **The town from above:** the three far zooms. In the game now: a first version after
+      `art/map/zoom_levels.png`, with the same small round head for every zombie.
 - [ ] **The edge of sight:** how colour fades to grey memory in the game itself.
 - [ ] **The gold pointer** at the screen's edge when they're off screen.
 - [ ] **Being caught:** in the game now it's one line and "Start again". What really happens is still to
@@ -132,8 +166,8 @@ list, so nothing sketched is mistaken for finished.
     7.7 and 14.1).
 11. Strangers and other groups' people.
 12. The dead. ✓ Asleep, wandering and after you; heads from above; nests and the clues to them; their
-    hours on the day line (in the bible, 7.7). Still open: the kinds, how they crowd at walls and
-    doors, bodies on the ground.
+    hours on the day line (in the bible, 7.7). Being tried: some asleep on their feet outdoors by day.
+    Still open: the kinds, how they crowd at walls and doors, bodies on the ground.
     **Research:** a crowd must still read when it's huge; decide how big crowds are drawn.
 
 ### Your base
@@ -147,10 +181,12 @@ list, so nothing sketched is mistaken for finished.
 17. **New: red breach flags,** left on the map where a wall gave way, so you see what failed
     (research).
 18. **New: the cost of a bigger camp:** how the player sees that a longer wall is thinner
-    (material, guards, repairs per stretch) before committing (research). Also which camp sizes
-    unlock zoom levels 3, 4 and 5.
+    (material, guards, repairs per stretch) before committing (research). Also whether camp size
+    unlocks anything about the zoom, now that home and sending people out need the far levels from the
+    start.
 19. Gates and watchtowers. **Research:** a gate is a cut in the movement network; decide how gates
-    open and close for your people but not the dead.
+    open and close for your people but not the dead. In the game now: it opens as your people come up
+    to it and shuts behind them, and the dead can't use it.
 20. Things being worked on: how repair or building in progress shows.
 
 ### Heists (inside buildings)
@@ -162,7 +198,8 @@ list, so nothing sketched is mistaken for finished.
 
 ### The day
 25. A turn. ✓ Sending people with one sentence, the day line, the gold sun in place of "End Turn", and
-    calls that stop everything (in the bible, 4.2 and 14.2). Still to do: the end-of-day report.
+    calls that stop everything (in the bible, 4.2 and 14.2). In the game now for one group and one
+    place, by day. Still to do: the end-of-day report.
 26. The night report. **Research:** show where the defence failed (breach flags) and what it
     cost.
 27. Upkeep: food, water, charge, and running low. ✓ Said as one plain line at home, no counters.
@@ -171,10 +208,11 @@ list, so nothing sketched is mistaken for finished.
 
 ### Screens
 29. ✓ The main map screen on a phone and an iPad: one gold string through everything (in the bible,
-    14.2). iPad portrait is still to be drawn.
+    14.2). iPad portrait was never drawn as a picture: in the game it's the phone's layout with more
+    of the map, waiting for you to see it.
 30. A person's details screen.
 31. The base and building screen.
-32. The heist screen: on foot is agreed (`art/ui/on_foot.png`); inside a building comes with 3b.
+32. The heist screen: on foot is agreed (`art/ui/on_foot.png`); inside a building comes with 3d.
 33. Start selection: the first two menus need more character. **Research:** centre each start on
     the busiest spot, the densest cluster of buildings.
 34. Icons: the pixel icon set (sketched for now).
@@ -189,8 +227,9 @@ list, so nothing sketched is mistaken for finished.
 37. ✓ **New: movement on real streets.** This is where the other game struggled most (people
     stuck, detours, walking into danger). Decided with step 2: a walking map of everywhere except
     the buildings as drawn and deep water, kept half a person's width clear, cut into triangles
-    (street, open ground, water to wade); routes found across them and pulled tight. Still to come:
-    steering round the dead (step 3), gates and walls cutting routes (point 19), interiors (point 21).
+    (street, open ground, water to wade); routes found across them and pulled tight. Since then:
+    steering round the dead (3a), and your wall and its gate cutting routes (3b). Still to come: walls
+    built and broken while you play (point 19), interiors (point 21).
 38. ✓ **New: performance on a big map.** Decided with step 1: the phone draws the map itself from a
     small map file, a tile at a time in the background, and keeps what it drew. Marlbrook and
     Bromsgrove (about 19 square kilometres) is a 0.9 MB download; a tile takes about 15 thousandths

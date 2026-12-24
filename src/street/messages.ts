@@ -1,5 +1,6 @@
 // What the screen and the street's own worker say to each other. Places are in map units.
 import type { Act, Mode } from "./game";
+import type { Camper, Errand, Plan } from "./state";
 import type { Tag } from "./plan";
 import type { Pace } from "./rules";
 import type { Said } from "./words";
@@ -7,6 +8,8 @@ import type { Said } from "./words";
 export type ToStreet =
   | { type: "load"; url: string }
   | { type: "act"; act: Act }
+  /** looking on from high up: time runs faster until someone needs you */
+  | { type: "above"; on: boolean }
   /** the page is out of sight (or back): nothing goes on without you */
   | { type: "rest"; on: boolean };
 
@@ -18,6 +21,8 @@ export interface PersonShown {
   left: boolean;
   moving: boolean;
 }
+/** Someone who lives behind your wall, wherever they are now. */
+export type CamperShown = Pick<Camper, "who" | "is" | "indoors" | "out" | "x" | "y" | "walked" | "left" | "moving">;
 export interface DeadShown {
   id: number;
   x: number;
@@ -25,6 +30,7 @@ export interface DeadShown {
   walked: number;
   left: boolean;
   after: boolean;
+  asleep: boolean;
   walks: number;
   rags: number;
   hair: number;
@@ -32,7 +38,7 @@ export interface DeadShown {
 
 /** One moment on the street: everything the screen needs to show it, and nothing your people couldn't know. */
 export interface Shown {
-  /** which step of the clock this is; it starts again from nought when you start again */
+  /** which moment this is, twenty a second while time passes; it starts again from nought when you start again */
   step: number;
   game: number;
   mode: Mode;
@@ -53,6 +59,15 @@ export interface Shown {
   line: number[];
   /** the string back home */
   string: number[];
+  camp: CamperShown[];
+  stores: { food: number; water: number };
+  /** the sentence you're putting together, and what the ones who are out were sent to do */
+  plan: Plan | null;
+  errand: Errand | null;
+  /** they're on their way back, with it or without */
+  homeward: boolean;
+  /** the part of the day that comes next, if the day goes that far */
+  next: string | null;
   tags: Tag[] | null;
   best: Pace | null;
   said: Said | null;
