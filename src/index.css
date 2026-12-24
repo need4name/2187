@@ -22,45 +22,23 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
-.holding {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
-  text-align: center;
-}
-
-.holding h1 {
-  font-family: "Sora", system-ui, sans-serif;
-  font-weight: 600;
-  font-size: 56px;
-  margin: 0;
-}
-
-.holding p {
-  color: var(--muted);
-  margin: 0;
-}
-
 /* the map fills the screen; touches on it move the map, never the page */
-.map-view {
+.street {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #cbbb98;
+  background: #77716a;
+  color: #2c2422;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .map-canvas {
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
 }
 
 .map-status {
@@ -75,14 +53,129 @@ body {
   font-size: 15px;
 }
 
+/* what the edges of the phone take up */
+.safe-area {
+  position: absolute;
+  visibility: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+}
+
+/* ---- the interface: pictures in art pixels (src/ui), words laid over them */
+.pixel-art {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.panel {
+  position: absolute;
+  overflow: hidden;
+}
+
+.press,
+.face {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.press-art {
+  position: absolute;
+  pointer-events: none;
+}
+
+.press:active .press-art,
+.press:active .tag-words,
+.press.wide:active .press-word {
+  translate: 0 1.67px;
+}
+
+.press-word,
+.face-words,
+.tag-words {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.press-word,
+.face-words b,
+.tag-words b {
+  font-family: "Sora", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.15;
+}
+
+.press.wide .press-word {
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+}
+
+.face-words span {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.15;
+  color: #4d413b;
+}
+
+.face-words b,
+.tag-words b {
+  display: block;
+}
+
+.tag-words {
+  left: 0;
+  right: 0;
+  transform: none;
+}
+
+.tag-words span {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.note {
+  position: absolute;
+  text-align: left;
+}
+
+.note-words {
+  position: relative;
+}
+
+.note-words b {
+  display: block;
+  font-family: "Sora", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.note-words p {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.32;
+}
+
 .map-credit {
   position: absolute;
-  left: calc(8px + env(safe-area-inset-left));
-  bottom: calc(8px + env(safe-area-inset-bottom));
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 10px;
+  overflow: hidden;
+  font-size: 9.5px;
+  line-height: 13px;
+  color: #6b5d53;
+  white-space: nowrap;
   pointer-events: none;
 }

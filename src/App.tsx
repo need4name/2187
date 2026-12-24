@@ -1,7 +1,7 @@
-import { MapView } from "./map/MapView";
+import { StreetScreen } from "./street/StreetScreen";
 
-// The first playable, step by step: the Marlbrook and Bromsgrove map, and one of your people walking it.
+// The first playable, step by step: Marlbrook and Bromsgrove, and three of your people out on the High Street.
 export function App() {
   const maps = `${import.meta.env.BASE_URL}maps/`;
-  return <MapView url={`${maps}marlbrook.json`} navUrl={`${maps}marlbrook.nav.gz`} />;
+  return <StreetScreen map={`${maps}marlbrook.json`} nav={`${maps}marlbrook.nav.gz`} />;
 }

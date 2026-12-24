@@ -1,0 +1,33 @@
+{
+  "about": "Where step 3a opens: Mara, Tomas and Wen on Bromsgrove High Street, one summer morning (art/ui/on_foot.png). Places are in map units, 2 to the metre. Everything here was placed by hand; the rest of the town's wanderers come from the seed.",
+  "seed": 2187,
+  "clock": 9.2,
+  "lookAt": [2640, 9076],
+  "home": [2175, 9132],
+  "cameBy": [[2540, 9200], [2566.5, 9161.5]],
+  "people": [
+    { "who": "mara", "at": [2625.5, 9077] },
+    { "who": "tomas", "at": [2619, 9086] },
+    { "who": "wen", "at": [2612.5, 9095] }
+  ],
+  "places": [
+    {
+      "id": "chemist",
+      "sign": "medicine",
+      "signAt": [2655.5, 9041],
+      "stand": [2653, 9043.7],
+      "outline": [2664.7, 9056.2, 2669.9, 9048.5, 2656.8, 9039.4, 2651.2, 9047.5]
+    }
+  ],
+  "nests": [
+    { "id": "chemist", "called": "in the chemist", "inside": [2661.5, 9049], "door": [2655.1, 9040.7], "asleep": 6, "known": false },
+    { "id": "hall", "called": "in the hall on the lane", "inside": [2596.5, 9026], "door": [2596.1, 9040.4], "asleep": 14, "known": true, "marks": "hall" }
+  ],
+  "wanderers": [
+    { "at": [2644.5, 9036.5], "walks": "shamble", "rags": 0, "hair": 4, "left": false },
+    { "at": [2657, 9017.5], "walks": "drag", "rags": 1, "hair": 0, "left": true },
+    { "at": [2663, 9012], "walks": "lurch", "rags": 2, "hair": 1, "left": true },
+    { "at": [2606, 9052.5], "walks": "lurch", "rags": 1, "hair": 0, "left": true },
+    { "at": [2612.5, 9057], "walks": "drag", "rags": 0, "hair": 3, "left": false }
+  ]
+}

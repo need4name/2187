@@ -247,6 +247,12 @@ function lineCost(nav: Nav, t: number, x0: number, y0: number, x1: number, y1: n
   return Infinity;
 }
 
+/** Whether someone could walk straight from one point to the other without leaving the walking map. */
+export function straightWay(nav: Nav, x0: number, y0: number, x1: number, y1: number): boolean {
+  const t = locate(nav, x0, y0);
+  return t >= 0 && lineCost(nav, t, x0, y0, x1, y1) < Infinity;
+}
+
 /**
  * Straighten a route: skip any corner where a straight line to a later point stays on the walking map and weighs
  * no more than the way it replaces (so a route along the street isn't swapped for a cut across a garden).

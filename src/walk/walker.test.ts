@@ -1,28 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { advance, PACE, pointAlong, startWalk } from "./walker";
+import { makeWalk, onward, pointAlong, restOf } from "./walker";
 
-describe("walking a route", () => {
-  it("moves at the set pace and stops at the end", () => {
-    const w = startWalk([0, 0, 30, 0, 30, 40], []); // 70 units = 35 m
+describe("walking a way", () => {
+  it("moves at the speed given and stops at the end", () => {
+    const w = makeWalk([0, 0, 30, 0, 30, 40], []);
     expect(w.total).toBe(70);
-    advance(w, 1);
-    expect(w.at).toBeCloseTo(PACE * 2, 6);
-    expect(pointAlong(w, w.at)[0]).toBeCloseTo(PACE * 2, 6);
-    expect(advance(w, 100)).toBe(false);
-    expect(pointAlong(w, w.at)).toEqual([30, 40]);
+    const at = onward(w, 0, 1, 11, 0.4);
+    expect(at).toBeCloseTo(11, 6);
+    expect(pointAlong(w, at)[0]).toBeCloseTo(11, 6);
+    expect(onward(w, at, 100, 11, 0.4)).toBe(70);
+    expect(pointAlong(w, 70)).toEqual([30, 40]);
   });
 
   it("goes slower while wading", () => {
-    const dry = startWalk([0, 0, 100, 0], []);
-    const wet = startWalk([0, 0, 100, 0], [0, 100]);
-    advance(dry, 1);
-    advance(wet, 1);
-    expect(wet.at).toBeCloseTo(dry.at * 0.4, 6);
+    const wet = makeWalk([0, 0, 100, 0], [0, 100]);
+    expect(onward(wet, 0, 1, 10, 0.4)).toBeCloseTo(4, 6);
   });
 
   it("changes pace where the water starts", () => {
-    const w = startWalk([0, 0, 100, 0], [PACE * 2, 100]); // dry for one second's walk, then wading
-    advance(w, 2);
-    expect(w.at).toBeCloseTo(PACE * 2 * 1.4, 6);
+    const w = makeWalk([0, 0, 100, 0], [10, 100]); // dry for one second's walk, then wading
+    expect(onward(w, 0, 2, 10, 0.4)).toBeCloseTo(14, 6);
+  });
+
+  it("knows what's left of the way", () => {
+    const w = makeWalk([0, 0, 30, 0, 30, 40], []);
+    expect(restOf(w, 10)).toEqual([10, 0, 30, 0, 30, 40]);
+    expect(restOf(w, 50)).toEqual([30, 20, 30, 40]);
+    expect(restOf(w, 70)).toEqual([30, 40]);
   });
 });

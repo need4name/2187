@@ -1,0 +1,16 @@
+{
+  "about": "What gives a nest away from outside, placed by hand (art/ui/on_foot.png): the ground scuffed by what goes in at dawn and comes out at dusk, trodden to dirt at the door, and the door itself gone. Everything is measured in map units from the doorway, `at`.",
+  "hall": {
+    "at": [2596.5, 9039.5],
+    "trails": [
+      [[73, -44], [60, -16], [41, 11], [21, 16], [8, 10], [0, 0]],
+      [[60, -32], [44, 0], [28, 12], [13, 10], [0, 0]],
+      [[5, 70], [18, 41], [22, 22], [10, 12], [0, 0]],
+      [[-18, 7], [-8, 7], [0, 0]],
+      [[28, 43], [27, 24], [14, 13], [0, 0]]
+    ],
+    "trodden": [[-4.5, -4.5], [4.5, -0.5], [8.5, 4], [9.5, 6.5], [6.5, 8.5], [2, 8], [-2.5, 6.5], [-7.5, 4.5], [-9.5, 2], [-8.5, -1]],
+    "clods": [[12, 5.5, 1], [11.5, 8, 0.5], [4.5, 10, 1.5], [-1, 9, 1], [-6.5, 7, 1], [-12, 3, 1], [-11, 0, 0.5]],
+    "doorway": { "about": "a hole in the wall under the roof's edge: how wide each side of the middle, and where its top and bottom edges run (height at the middle, slope)", "half": 3.5, "top": [-2.745, 0.487], "bottom": [0.6, 0.5] }
+  }
+}

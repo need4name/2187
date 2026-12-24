@@ -1,0 +1,31 @@
+{
+  "about": "How people and the dead move and hear on the streets (bible 8.2). Metres and seconds of the game's own time; the screen shows it four times faster, tuned on the phone. Tune here, not in the code.",
+  "screenSpeed": 4,
+  "tick": 0.2,
+  "speed": { "creep": 0.7, "walk": 1.4, "run": 2.8, "wading": 0.4, "wander": 0.35, "after": 2.1, "goingBack": 0.7 },
+  "heard": { "creep": 2.75, "walk": 8.5, "run": 17.5 },
+  "heardThroughWalls": 0.2,
+  "settleAgain": 60,
+  "bumpsInto": 1.5,
+  "catches": 0.9,
+  "startles": 0.8,
+  "givesUpAfter": 4,
+  "wander": { "within": 4, "rest": [6, 25] },
+  "sight": 40,
+  "listens": 35,
+  "looksAhead": 15,
+  "tooClose": 5,
+  "apart": 5.5,
+  "apartRunning": 2,
+  "comesOutEvery": 1.2,
+  "awakeWithin": 70,
+  "holdsAt": 17,
+  "holdsAtWhy": "Night on the streets is not built yet (step 4, the day), so the clock stops short of dusk for now.",
+  "byDay": {
+    "perThousandSquareMetres": 0.25,
+    "inTheCentre": 2,
+    "centres": [ { "at": [2640, 9060], "across": 420 } ],
+    "clearOfThePeople": 45,
+    "clearOfTheWayTheyCame": 20
+  }
+}

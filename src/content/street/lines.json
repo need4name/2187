@@ -1,0 +1,16 @@
+{
+  "about": "What they say out on the street. {in} is where a nest is, {count} is what the one listening makes it, {who} is a name.",
+  "asleep": { "by": "listens", "says": "There are more asleep {in}. I can hear {count}." },
+  "stirring": { "by": "listens", "says": "They’re stirring {in}." },
+  "woken": { "by": "listens", "says": "They’re awake {in}. They’re coming out." },
+  "ahead": { "by": "leads", "one": "Wait. There’s one up ahead.", "more": "Wait. There are {count} up ahead." },
+  "blocked": { "by": "leads", "one": "There’s no quiet way past that one.", "more": "There’s no quiet way past them." },
+  "mightMove": { "by": "leads", "one": "It might move on.", "more": "They might move on." },
+  "noGood": { "by": "leads", "says": "That way’s no good." },
+  "close": { "by": "leads", "says": "One’s coming this way." },
+  "heard": { "by": "leads", "one": "That one’s heard us.", "more": "They’ve heard us." },
+  "worse": { "by": "leads", "says": "They’re cutting us off." },
+  "still": { "by": "leads", "one": "It’s still after us.", "more": "They’re still after us." },
+  "lost": { "by": "leads", "one": "It’s lost us.", "more": "They’ve lost us." },
+  "caught": { "by": "leads", "says": "One of them has hold of {who}." }
+}

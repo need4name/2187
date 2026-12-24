@@ -1,0 +1,91 @@
+// Everyone out on the street, as they stand on the map: sketches to be drawn properly later (docs/TODO.md, "Come back
+// and do the art properly"), but the rules they're drawn to are agreed (bible 7.7). Your people stand straight, wear
+// colour and a gold scarf. The dead are bent, bare-headed and in colourless rags, and grey-green belongs to them
+// alone. A red edge, outside the figure's own dark outline, means that one has noticed you.
+import crew from "../content/people/crew.json";
+import { col, shift } from "../map/palette";
+import { blank, mirror, type Pixels } from "./pixels";
+
+/** Which pixel of the picture is at their feet. */
+export interface Figure extends Pixels {
+  fx: number;
+  fy: number;
+}
+
+// ---- your people, facing right. h hair, f F skin, C c d clothes light to dark, l L legs, b feet, p P pack
+const PLAIN = ["..hhh..", ".hhffh.", "..fFf..", ".CCCcc.", "CCCCccc", "CCCCccc", "fCCCccF", ".lllLL.", ".ll.LL.", ".ll.LL.", ".bb.bb."];
+const HOOD = ["..CCC..", ".CCffc.", ".CfFfc.", "CCCCccc", "CCCCccc", "CCCCccc", "fCCCccF", ".lllLL.", ".ll.LL.", ".ll.LL.", ".bb.bb."];
+const PACK = ["..hhh..", ".hhffh.", "..fFf..", "pCCCcc.", "pCCCccc", "PCCCccc", "PCCCccF", ".lllLL.", ".ll.LL.", ".ll.LL.", ".bb.bb."];
+const PLAIN_LOW = [".......", ".......", ".......", "...hhh.", "..hhffh", "...fFf.", ".CCCcc.", "CCCCccF", "fCCccc.", ".llLLL.", ".bb.bb."];
+const HOOD_LOW = [".......", ".......", ".......", "...CCC.", "..CCffc", "..CfFfc", ".CCCcc.", "CCCCccF", "fCCccc.", ".llLLL.", ".bb.bb."];
+const PACK_LOW = [".......", ".......", ".......", "...hhh.", "..hhffh", "p..fFf.", "pCCCcc.", "PCCCccF", "PCCccc.", ".llLLL.", ".bb.bb."];
+const SHAPES: Record<string, { up: string[]; low: string[] }> = { plain: { up: PLAIN, low: PLAIN_LOW }, hood: { up: HOOD, low: HOOD_LOW }, pack: { up: PACK, low: PACK_LOW } };
+/** mid-stride: the last two rows, standing and creeping */
+const STRIDE = ["ll...LL", "bb...bb"], STRIDE_LOW = ["ll..LLL", "bb...bb"];
+
+// ---- the dead. z Z x skin light to dark, e eye, m mouth, C c d rags, l L legs, b feet. Second pictures: mid-step
+const LURCH = ["......zzz...", ".....zzzzx..", ".....zezex..", "...CCxzmzx..", "..CCCdxx....", ".CCCdczzzzzZ", ".CdCCcc...z.", ".zCCdcc.....", ".z.CCdc.....", ".x.zl.lz....", "...l...zL...", "..bb....bb.."];
+const DRAG = ["............", "..zzz.......", ".zzzzx......", ".ezezx......", ".zmzxCCc....", "..xxCCdcc...", "..zCCdCccc..", "..zCdCCc.z..", ".zZ.CCdc.z..", "....zl.l.zZ.", "....l...lL..", "...bb....LLb"];
+const SHAMBLE = ["............", "...zzz......", "..zzzzx.....", "..zezex.....", "..xzmzxCc...", "..CxxCCcc...", ".zCCdCCccz..", ".zCdCCdccz..", ".zZCCCdc.z..", ".x..lz.l.zZ.", "....l..L..x.", "...bb..bb..."];
+const HUNT = [".......zzz..", "......zzzzx.", "......zezex.", "....CCxzmmx.", "...CCCdxzzzZ", "..CCCdcc....", "..CdCCczzzzZ", "...CCdccc...", "..llzlLLL...", ".lllz..zLLL.", "lll......LLL", "bb........bb"];
+const step = (rows: string[], legs: string[]) => [...rows.slice(0, rows.length - legs.length), ...legs];
+/** in the order of WALKS in src/street/opening.ts, then the one that's after you; which way each picture faces */
+const DEAD: { rows: [string[], string[]]; left: boolean }[] = [
+  { rows: [SHAMBLE, step(SHAMBLE, [".x..lzl..zZ.", ".....lL...x.", "....bb.bb..."])], left: true },
+  { rows: [DRAG, step(DRAG, ["....zl.l.zZ.", "....l..lL...", "...bb...LLb."])], left: true },
+  { rows: [LURCH, step(LURCH, [".x..zllz....", "....l.zL....", "...bb..bb..."])], left: false },
+  { rows: [HUNT, step(HUNT, ["..zzlLLL....", "...lz.LLL...", "...ll..LL...", "...bb...bb.."])], left: false },
+];
+export const HUNTING = 3;
+const RAGS = [["dust:1", "dust:0"], ["dust:0", "ink:3"], ["sand:0", "dust:0"], ["ink:3", "ink:2"], ["dust:1", "ink:3"]];
+/** what's left of their hair: none on some */
+const HAIR = [null, "ink:2", null, "dust:1", "wood:0"];
+
+const N4 = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+/** Rows of letters to pixels, with a dark outline round them, and a second one in another colour outside that. */
+function figure(rows: string[], keys: Record<string, number>, rim = 0): Pixels {
+  const w = Math.max(...rows.map((r) => r.length)), h = rows.length, p = blank(w + 4, h + 4);
+  const at = (i: number, j: number) => (j >= 0 && j < h && i >= 0 && i < rows[j].length && rows[j][i] !== "." ? keys[rows[j][i]] : 0);
+  const edge = (i: number, j: number) => !at(i, j) && N4.some(([a, b]) => at(i + a, j + b));
+  for (let j = -2; j < h + 2; j++)
+    for (let i = -2; i < w + 2; i++) {
+      const c = at(i, j);
+      p.px[(j + 2) * p.w + i + 2] = c || (edge(i, j) ? col("ink:1") : rim && N4.some(([a, b]) => edge(i + a, j + b)) ? rim : 0);
+    }
+  return p;
+}
+
+interface Looks { shape: string; wears: [string, number]; hair: [string, number]; skin: string }
+
+/** One of your people. `low` = creeping; `stride` = mid-step. */
+export function personFigure(who: string, low: boolean, stride: boolean, left: boolean): Figure {
+  const me = (crew as unknown as Record<string, Looks>)[who], cloth = me.wears.join(":");
+  let rows = SHAPES[me.shape][low ? "low" : "up"];
+  if (stride) rows = step(rows, low ? STRIDE_LOW : STRIDE);
+  // yours: a gold scarf over the head, seen best from above
+  const top = rows.findIndex((r) => /[^.]/.test(r));
+  rows = rows.map((r, j) => (j === top ? r.replace(/[hC]/g, "g") : j === top + 1 ? r.replace(/[hC]/, "G") : r));
+  const p = figure(rows, {
+    h: col(me.hair.join(":")), f: col(`${me.skin}:2`), F: col(`${me.skin}:1`), C: col(cloth), c: shift(cloth, -1), d: shift(cloth, -2),
+    l: col("dust:1"), L: col("dust:0"), b: col("ink:1"), p: col("wood:2"), P: col("wood:1"), g: col("gold:3"), G: col("gold:2"),
+  });
+  return { ...(left ? mirror(p) : p), fx: 5, fy: p.h - 2 };
+}
+
+/** One of the dead. `walks` = which way it walks (HUNTING when it's after you, with the red edge). */
+export function deadFigure(walks: number, stride: boolean, rags: number, hair: number, left: boolean): Figure {
+  const pose = DEAD[walks], r = RAGS[rags % RAGS.length], h = HAIR[hair % HAIR.length];
+  let rows = pose.rows[stride ? 1 : 0];
+  if (h) {
+    // the crown, and a strand down the back of the head
+    const k = rows.findIndex((q) => q.includes("zz")), back = pose.left ? rows[k + 1].lastIndexOf("z") : rows[k + 1].indexOf("z");
+    const put = (q: string, i: number) => (q[i] !== "." ? q.slice(0, i) + "h" + q.slice(i + 1) : q);
+    rows = rows.map((q, j) => (j === k ? q.replace(/z/g, "h") : j === k + 1 || j === k + 2 ? put(q, back) : q));
+  }
+  const p = figure(rows, {
+    z: col("ash:3"), Z: col("ash:2"), x: col("ash:1"), d: col("ash:2"), e: col("ink:0"), m: col("red:0"), C: col(r[0]), c: col(r[1]),
+    l: col("dust:0"), L: col("ink:3"), b: col("ash:1"), h: h ? col(h) : 0,
+  }, walks === HUNTING ? col("red:3") : 0);
+  return { ...(left !== pose.left ? mirror(p) : p), fx: 7, fy: p.h - 3 };
+}

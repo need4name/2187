@@ -1,0 +1,39 @@
+{
+  "about": "The three out on the High Street in step 3a. Made up for the pictures of the interface; how they wear their colours on the map and what they look like in their portrait (the agreed parts, tools/art/portrait_kit.py) are kept together so they always match.",
+  "mara": {
+    "name": "Mara",
+    "job": "leads",
+    "shape": "plain",
+    "wears": ["brick", 3],
+    "hair": ["ink", 1],
+    "skin": "skinA",
+    "portrait": {
+      "sex": "F", "age": "adult", "seed": 7, "style": "bun", "beard": "none", "top": "coat", "shirt": ["brick", 1], "trim": ["sand", 1], "mark": ["line"],
+      "pheno": { "skin": "skinA", "hairColour": "black", "hairTexture": "straight", "face": "narrow", "nose": "hooked", "brows": "heavy", "eyeShape": "almond", "eyeColour": "brown", "lips": "average", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": 0 }
+    }
+  },
+  "tomas": {
+    "name": "Tomas",
+    "job": "carries",
+    "shape": "pack",
+    "wears": ["wood", 3],
+    "hair": ["ink", 1],
+    "skin": "skinB",
+    "portrait": {
+      "sex": "M", "age": "adult", "seed": 7, "style": "cropped", "beard": "beard", "top": "overalls", "shirt": ["wood", 1], "trim": ["dust", 2], "mark": [],
+      "pheno": { "skin": "skinB", "hairColour": "black", "hairTexture": "coily", "face": "broad", "nose": "broad", "brows": "heavy", "eyeShape": "almond", "eyeColour": "brown", "lips": "full", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": 0.6 }
+    }
+  },
+  "wen": {
+    "name": "Wen",
+    "job": "listens",
+    "shape": "hood",
+    "wears": ["sand", 4],
+    "hair": ["ink", 1],
+    "skin": "skinCA",
+    "portrait": {
+      "sex": "F", "age": "young", "seed": 7, "style": "long", "beard": "none", "top": "hood", "shirt": ["sand", 0], "trim": ["sand", 1], "mark": ["dots"],
+      "pheno": { "skin": "skinCA", "hairColour": "black", "hairTexture": "straight", "face": "round", "nose": "small", "brows": "light", "eyeShape": "monolid", "eyeColour": "brown", "lips": "thin", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": -0.5 }
+    }
+  }
+}

@@ -25,9 +25,17 @@ under "Come back and do the art properly", just below, and every new stand-in ge
    Checked with 20,000 random trips: every one found its way, none through a building, 99 in 100
    within 5% of the best route.
 3. **Out on a raid** (points 12 and 21–23), in three smaller steps:
-   - **3a. The zombies on the streets (building now):** Mara, Tomas and Wen on the High Street, the
-     wanderers, the sleepers behind the dark doorway, and creep, walk and run. Picture:
-     `art/ui/on_foot.png`.
+   - **3a. The zombies on the streets (built, waiting for you to try it):** Mara, Tomas and Wen on the
+     High Street, the wanderers, the sleepers behind the dark doorway, and creep, walk and run.
+     Picture: `art/ui/on_foot.png`. Built: time only passes while they walk or you wait. Tap
+     somewhere and they go, keeping wide of any zombie they can see; when somebody would hear them
+     walk, or one turns up in the way, everything stops and you choose how to go on, each tag saying
+     what will come of it. Press and hold to choose even on a clear street. Being heard means being
+     chased; creeping or running can shake them off. Noise by a doorway stirs the ones asleep inside,
+     and more of it wakes them. All the numbers are in `src/content/street/rules.json`. Checked with
+     two made-up players walking hundreds of routes (`tools/street/check_street.ts`): nobody ever got
+     stuck; the careful one was hardly ever heard, and the reckless one got away about nine times in
+     ten. After you've tried it: settle the numbers and lock it in the bible.
    - **3b. Inside the chemist:** the roof lifts away, the rooms, the ones asleep in there, and how the
      zombies look close up.
    - **3c. Searching and getting home:** finding things, carrying them, the walk back, how it went.
@@ -44,10 +52,13 @@ each shown before it goes in, the same way as the map. Every stand-in we build o
 list, so nothing sketched is mistaken for finished.
 
 - [ ] **Your people on the map:** standing, creeping, walking, running, carrying, hurt; seen from every
-      side, moving properly (points 9 and 10).
+      side, moving properly (points 9 and 10). In the game now: two pictures each, standing and
+      mid-step, and the same again crouched for creeping.
 - [ ] **The zombies on the map:** asleep, wandering, after you, clawing at a wall, lying dead; moving
-      properly; then each kind (points 12 and 51).
-- [ ] **Both of them close up,** at the building zoom (step 3b).
+      properly; then each kind (points 12 and 51). In the game now: three ways of standing and one for
+      coming after you, two pictures each.
+- [ ] **Both of them close up,** at the building zoom (step 3b). In the game now: the street figures,
+      signs and scuffed dirt simply blown up.
 - [ ] **Nests from outside:** the dark doorway, the scuffed dirt, the grey-green roof.
 - [ ] **The streets themselves:** sand drifts, dusted-over cars, dead trees, awnings, street furniture.
       Agreed in pictures (in the bible, 12.7 and 14.1), not in the game yet.
@@ -58,6 +69,9 @@ list, so nothing sketched is mistaken for finished.
 - [ ] **Home:** the walls, the yard, the fire, the shade cloth, the water tanks (points 13–16).
 - [ ] **The edge of sight:** how colour fades to grey memory in the game itself.
 - [ ] **The gold pointer** at the screen's edge when they're off screen.
+- [ ] **Being caught:** in the game now it's one line and "Start again". What really happens is still to
+      be designed (with point 23), and then drawn.
+- [ ] **The loading screen:** in the game now it's a plain dark label.
 
 ## Test version: design points (first playable: survive and rob in Marlbrook and Bromsgrove)
 

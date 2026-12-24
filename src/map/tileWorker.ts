@@ -1,12 +1,14 @@
 // Draws map tiles away from the screen's own thread, so dragging stays smooth while new tiles are made.
 // The screen sends the tiles it wants, nearest first; the worker draws them one at a time, checking for a newer
-// list between tiles, and sends each back as raw pixels.
+// list between tiles, and sends each back as raw pixels: in full colour, and as it's remembered.
+import { markNests, remembered } from "../street/marks";
 import { readMap, type GameMap, type RawMap } from "./mapData";
-import { LEVELS, renderTile } from "./render";
+import { LEVELS, renderTile, TILE } from "./render";
 import type { FromWorker, ToWorker } from "./tiles";
 
 let map: GameMap | null = null;
 let queue: string[] = [];
+let known: string[] = [];
 let busy = false;
 
 const post = (m: FromWorker, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
@@ -18,9 +20,12 @@ function work() {
   }
   busy = true;
   const key = queue.shift()!;
-  const [lv, tx, ty] = key.split("/").map(Number);
-  const px = renderTile(map, LEVELS[lv as 1 | 2], tx, ty);
-  post({ type: "tile", key, pixels: px.buffer as ArrayBuffer }, [px.buffer as ArrayBuffer]);
+  const [n, tx, ty] = key.split("/").map(Number), lv = LEVELS[n as 1 | 2];
+  const px = renderTile(map, lv, tx, ty);
+  const nests = markNests(px, map, lv, tx, ty, TILE, known);
+  const memory = px.map(remembered);
+  const pixels = px.buffer as ArrayBuffer;
+  post({ type: "tile", key, nests, known: nests.filter((n) => known.includes(n)).join(), pixels, memory: memory.buffer as ArrayBuffer }, [pixels, memory.buffer as ArrayBuffer]);
   setTimeout(work, 0); // let a newer list of wanted tiles arrive between tiles
 }
 
@@ -38,6 +43,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
     }
   } else if (m.type === "want") {
     queue = m.tiles;
+    known = m.known;
     if (!busy) work();
   }
 };
