@@ -115,12 +115,31 @@ const camps = Object.entries(grounds).filter(([, c]) => c.gate).map(([id, c]) =>
   if (!way) wrong.push(`${id}: no way there from home`);
   return { id, stand: [r1(s.x), r1(s.y)], far: way ? Math.round(routeLength(way.pts)) : 9999 };
 });
+// every other building the wall could ever reach: nobody's named these, so they're known by their street
+const named = JSON.parse(readFileSync(at(`src/content/world/${name}.streets.json`), "utf8")) as Record<string, number[][]>;
+const onStreet = (x: number, y: number) => {
+  let best = "", d = 220;
+  for (const [n, l] of Object.entries(named)) for (const c of l) for (let i = 0; i + 3 < c.length; i += 2) {
+    const [ax, ay, bx, by] = c.slice(i, i + 4), ll = (bx - ax) ** 2 + (by - ay) ** 2, u = ll ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ll)) : 0, dd = Math.hypot(ax + (bx - ax) * u - x, ay + (by - ay) * u - y);
+    if (dd < d) [d, best] = [dd, n];
+  }
+  return best;
+};
+const spoken = new Set([...places, ...near].flatMap((p) => p.pieces)), REACH = 620;
+const lots = map.pieces.flatMap((p, i) => {
+  if (spoken.has(i)) return [];
+  const c = corners(p), m = middleOf(c), big = Math.abs(areaOf(c)) / 4;
+  if (big < 22 || Math.hypot(m[0] - HOME.middle[0], m[1] - HOME.middle[1]) > REACH) return [];
+  const s = shape(measure(`b${i}`, String(i)));
+  return [[i, ...s.middle, ...s.door, ...s.stand, ...s.out, s.area, s.floors, s.long, s.wide, s.turn, onStreet(s.door[0] + s.out[0] * 10, s.door[1] + s.out[1] * 10)]];
+});
+wrong.splice(0, wrong.length, ...wrong.filter((x) => !/^b\d/.test(x))); // a shed with no way in is only a shed
 const one = (o: object) => "    " + JSON.stringify(o);
 writeFileSync(
   at(`src/content/world/${name}.places.json`),
-  `{\n  "about": "Made by tools/map/build_places.ts from the hand-written lists in tools/map/places. Don't edit by hand.",\n  "places": [\n${places.map(one).join(",\n")}\n  ],\n  "near": [\n${near.map(one).join(",\n")}\n  ],\n  "camps": [\n${camps.map(one).join(",\n")}\n  ]\n}\n`,
+  `{\n  "about": "Made by tools/map/build_places.ts from the hand-written lists in tools/map/places. Don't edit by hand.",\n  "places": [\n${places.map(one).join(",\n")}\n  ],\n  "near": [\n${near.map(one).join(",\n")}\n  ],\n  "camps": [\n${camps.map(one).join(",\n")}\n  ],\n  "lots": [\n${lots.map(one).join(",\n")}\n  ]\n}\n`,
 );
 for (const p of [...places].sort((a, b) => a.far - b.far)) console.log(`${p.id.padEnd(15)} ${p.kind.padEnd(9)} ${String(Math.round(p.far / 2)).padStart(5)} m  ${String(p.area).padStart(5)} m2 x${p.floors}  ${p.long}x${p.wide} turn ${p.turn}  door ${p.door} out ${p.out}`);
 for (const c of camps) console.log(c.id, Math.round(c.far / 2), "m", c.stand);
-console.log(places.length, "places,", near.length, "buildings near home");
+console.log(places.length, "places,", near.length, "buildings near home,", lots.length, "more within reach");
 if (wrong.length) console.log("TROUBLE:\n" + wrong.join("\n"));

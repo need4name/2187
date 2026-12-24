@@ -6,6 +6,7 @@
   "rot": 0.012, "rotStore": 0.005, "leak": 0.008,
   "tankCatches": 13, "bedGives": 0.85, "panelGives": 1.1, "wellGives": 13,
   "grows": { "spring": 0.7, "summer": 1.2, "autumn": 1.1, "winter": 0.34 },
+  "glassGrows": { "spring": 1.05, "summer": 1.2, "autumn": 1.2, "winter": 0.85 },
   "bedsAtFirst": 14, "bedsRoom": 8,
   "warmWood": 0.05, "warmCharge": 0.09, "lampCharge": 0.25, "implantCharge": 0.06, "radioCharge": 0.1,
   "carry": 6, "carryStrength": 0.8,

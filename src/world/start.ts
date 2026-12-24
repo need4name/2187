@@ -27,7 +27,7 @@ export function newWorld(b: Begin): World {
     home: {
       ring: HOME.ring, gate: HOME.gate, middle: HOME.middle, fire: HOME.fire,
       wall: { gate: { health: 66, tier: 0, gaveWay: null }, north: { health: 80, tier: 0, gaveWay: null }, east: { health: 74, tier: 0, gaveWay: null }, south: { health: 71, tier: 0, gaveWay: null }, west: { health: 52, tier: 0, gaveWay: null } },
-      plan: null, taken: [], yard: { well: 0, tanks: 1, beds: 1, panels: 0, lamps: 2, towers: 0, traps: 0, stove: 0 }, works: [], stores: { ...noStores(), food: 32, water: 16, timber: 10, charge: 6, rounds: 12, parts: 4, filters: 4 }, keys: [], implants: [], settlers: 0,
+      plan: null, taken: [], yard: { well: 0, tanks: 1, beds: 1, glass: 0, panels: 0, lamps: 2, towers: 0, traps: 0, stove: 0 }, works: [], stores: { ...noStores(), food: 32, water: 16, timber: 10, charge: 6, rounds: 12, parts: 4, filters: 4 }, keys: [], implants: [], settlers: 0,
       spirits: 52, moods: [], rations: "full", lit: true, warm: "wood", tally: { killed: 0, came: 0, left: 0, born: 0, buried: 0 },
     },
     places: {}, camps: {}, parties: [], calls: [], news: [], below: { phase: 0, seen: 0, keys: 0, power: 0, hands: 0, began: 0, turned: null, slowed: 0, helped: 0, friend: 0 }, dead: { near: 0, town: 0, first: 0, follow: 0 },

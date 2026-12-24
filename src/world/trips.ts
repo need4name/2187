@@ -2,11 +2,11 @@
 // what they bring back. When a group is being walked for real on the map, only its steps are left to the street; what
 // happens to it is decided here either way.
 import { coldDead, dayOf, isDark, weatherOf } from "./calendar";
-import { put } from "./calls";
+import { draw, put } from "./calls";
 import { GROUNDS, KINDS, N, OUTSIDE, PLACE, PLACES, kindOf } from "./content";
 import { clamp, dice, newId, sum } from "./dice";
 import { scuffle, type Fight } from "./fights";
-import { addStores, capacity, noStores, weigh } from "./home";
+import { addStores, capacity, noStores, taking, weigh } from "./home";
 import { apart, onRing } from "./land";
 import { die, tell } from "./lives";
 import { able, against, canGo, hasMark, learn, makeImplant, skill, stat, strainOn } from "./people";
@@ -111,7 +111,6 @@ export function partiesGo(w: World, h: number) {
     }
   }
 }
-import { draw } from "./calls";
 const put_street = (w: World, g: Party) => draw(w, "street", { party: g.id });
 
 export function turnBack(w: World, g: Party) {
@@ -154,7 +153,6 @@ export function after(w: World, g: Party, f: Fight, where = "outside") {
     const share = left.length / (left.length + f.lost.length);
     for (const k of GOODS) g.got[k] = Math.floor(g.got[k] * share);
   }
-  if (f.hurt.length || f.bitten.length || f.lost.length) g.papers.push(...[]);
   return left;
 }
 export function stand(w: World, g: Party, n: number) {
@@ -184,7 +182,7 @@ function nobodyBack(w: World, g: Party) {
   w.parties.splice(w.parties.indexOf(g), 1);
   tell(w, "death", `Nobody's come back from ${nameTo(w, g.to)}. We'll leave a lamp in the gate anyway.`);
 }
-export const nameTo = (w: World, to: Party["to"]) => (to.kind === "place" ? PLACE[to.id].called : to.kind === "camp" ? (w.camps[to.id]?.name ?? GROUNDS[to.id].name) : "out there");
+export const nameTo = (w: World, to: Party["to"]) => (to.kind === "place" ? PLACE[to.id].called : to.kind === "camp" ? (w.camps[to.id]?.name ?? GROUNDS[to.id].name) : to.id || "out there");
 
 // ------------------------------------------------------------------------------------------ getting there
 /** What they can hear from the doorstep, and how sure they are. */
@@ -266,11 +264,9 @@ export function cameOut(w: World, g: Party, s: Search) {
 export function keep(w: World, id: string) {
   w.places[id].mine = true;
   w.places[id].asleep = 0;
-  w.home.taken.push(takeOver.taking(w, id));
+  w.home.taken.push(taking(w, id));
   tell(w, "home", `We're keeping ${PLACE[id].called}. It'll want people in it.`);
 }
-import { taking } from "./home";
-const takeOver = { taking };
 /** Going somewhere, you see what's on the way. */
 export function see(w: World, g: Party) {
   const [x, y] = standAt(g.to), [hx, hy] = w.home.gate;
@@ -295,7 +291,26 @@ function lookRound(w: World, g: Party) {
   for (const p of near) w.places[p.id].known = Math.max(1, w.places[p.id].known) as 1;
   const lead = w.people[g.people[0]];
   learn(lead, "scouting", 0.25);
+  if (g.why !== "look") return houses(w, g);
   tell(w, "found", unknown.length ? `${lead.name}'s had a look round. There's ${listed(unknown.slice(0, 3).map((p) => p.called))}${unknown.length > 3 ? ", and more" : ""}.` : `${lead.name}'s had a look round. Houses. Just houses.`, lead.id);
+}
+/** Through the houses on a street, one kitchen after another. There's never much, and there's less every time. */
+function houses(w: World, g: Party) {
+  const r = dice(w), people = partyPeople(w, g), street = g.to.id || "that way", k = `houses:${street}`, been = w.flags[k] ?? 0, lead = people[0];
+  w.flags[k] = been + 1;
+  const n = r.next() * (3.2 + been * 0.4) * (g.how === "quietly" ? 0.6 : 1), f = r.chance(0.34) ? scuffle(w, people, Math.max(1, Math.round(n)), { held: 0.3 }) : null;
+  if (f) after(w, g, f);
+  const left = partyPeople(w, g);
+  if (!left.length) return;
+  const handy = 0.7 + Math.max(...left.map((p) => skill(w, p, "scavenging"))) * 0.07, much = Math.min(canCarry(w, left) * 0.8, 15 * handy * 0.74 ** been * (0.6 + r.next() * 0.8)) * (f && f.left > 0 ? 0.4 : 1);
+  const want = (GOODS as readonly string[]).includes(g.why) ? (g.why as Good) : null, share: Partial<Record<Good, number>> = { food: 0.42, water: 0.08, timber: 0.2, parts: 0.14, medicine: 0.05, charge: 0.05, rounds: 0.03 };
+  if (want && want !== "rounds") share[want] = (share[want] ?? 0) + 0.3;
+  const all = sum(Object.values(share) as number[]);
+  for (const [x, u] of Object.entries(share)) g.got[x as Good] += Math.floor((much * u!) / all / N.heavy[x as Good] * (0.6 + r.next() * 0.8));
+  for (const p of left) learn(p, "scavenging", 0.08);
+  g.stay = 0.8 + much / N.goodsHour / Math.max(1, left.length * 0.45);
+  if (f && f.left > 1) runFor(w, g, f.left);
+  else if (been > 2) tell(w, "found", `${lead.name} says ${street} is about done. Drawers out, cupboards open. Mostly by us.`, lead.id);
 }
 /** Filled in by camps.ts, which knows what to do at somebody else's gate. */
 export const atCamp: { go: (w: World, g: Party) => void } = { go: (w, g) => turnBack(w, g) };

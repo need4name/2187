@@ -47,11 +47,12 @@ export function needs(w: World): { food: number; water: number; charge: number; 
 /** What a day brings in by itself. */
 export function makes(w: World, day = dayOf(w.t)): { food: number; water: number; charge: number } {
   const y = w.home.yard, sky = weatherOf(w, day), s = seasonOf(day), sun = (light(day).dusk - light(day).dawn) / 12;
-  const grows = N.grows[s], minded = Math.min(1, (0.35 + growers(w) * 6) / Math.max(1, y.beds));
+  const under = Math.min(y.beds, y.glass * 4), grows = (under * N.glassGrows[s] + (y.beds - under) * N.grows[s]) / Math.max(1, y.beds), minded = Math.min(1, (0.35 + growers(w) * 6) / Math.max(1, y.beds));
   const out = { food: y.beds * N.bedGives * grows * minded, water: (0.35 + y.tanks) * N.tankCatches * sky.rain * 0.55 + y.well * N.wellGives, charge: y.panels * N.panelGives * 0.62 * sun * (sky.sky === "clear" || sky.sky === "scorch" ? 1.15 : 0.6) };
   for (const t of w.home.taken) if (t.post && t.crew > 0) {
     const g = POST_GIVES[PLACE[t.id]?.kind ?? ""] ?? {};
-    out.food += g.food ?? 0;
+    // a farm's still a farm in January, but only just
+    out.food += (g.food ?? 0) * (0.45 + N.grows[s] * 0.5) * Math.min(1, 0.4 + t.crew * 0.2);
     out.water += g.water ?? 0;
     out.charge += g.charge ?? 0;
   }
@@ -207,8 +208,8 @@ export function costOf(w: World, what: string): { name: string; says: string; ti
   const [verb, rest = ""] = what.split(/:(.*)/), [a, at = ""] = what.split("@");
   if ((YARD as readonly string[]).includes(what)) {
     const k = WORKS[what], have = what === "radio" ? (w.radio ? 1 : 0) : (h.yard as unknown as Record<string, number>)[YARD_AS[what]] + h.works.filter((x) => x.what === what).length;
-    const most = k.most ?? Math.floor(k.roof ? roofOf(w) / k.roof : yardOf(h) / k.yard!);
-    return enough({ name: k.name, says: k.says, timber: k.timber, parts: k.parts, days: k.days }, have >= most ? (k.roof ? "no roof left for one" : k.yard ? "no ground left for one" : "that's all it needs") : null);
+    const most = what === "glass" ? Math.floor(h.yard.beds / 4) : k.most ?? Math.floor(k.roof ? roofOf(w) / k.roof : yardOf(h) / k.yard!);
+    return enough({ name: k.name, says: k.says, timber: k.timber, parts: k.parts, days: k.days }, have >= most ? (what === "glass" ? (most ? "every bed's under glass" : "needs four beds first") : k.roof ? "no roof left for one" : k.yard ? "no ground left for one" : "that's all it needs") : null);
   }
   if (verb === "wall") {
     const post = rest as Post, long = stretches(h)[post], tier = h.wall[post].tier + 1, k = TIERS[tier];
@@ -233,7 +234,7 @@ export function costOf(w: World, what: string): { name: string; says: string; ti
   const b = buildingOf(at); // down@
   return enough({ name: `${b.called}, pulled down`, says: `${Math.round(b.area * DOWN.timber)} timber and ${Math.round(b.area * DOWN.parts)} parts out of it, and nothing left to stand in.`, timber: 0, parts: 0, days: Math.max(2, b.area * DOWN.days) });
 }
-export const YARD_AS: Record<string, keyof Home["yard"]> = { tank: "tanks", bed: "beds", panel: "panels", lamp: "lamps", tower: "towers", traps: "traps", stove: "stove", well: "well" };
+export const YARD_AS: Record<string, keyof Home["yard"]> = { tank: "tanks", bed: "beds", glass: "glass", panel: "panels", lamp: "lamps", tower: "towers", traps: "traps", stove: "stove", well: "well" };
 
 export function start(w: World, what: string): boolean {
   const c = costOf(w, what);

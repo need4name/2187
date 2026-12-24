@@ -2,6 +2,7 @@
   "about": "What can be built. `days` is one person's work. `most` says what sets the limit: roof (square metres of roof for each), yard (square metres of open ground inside the wall for each), or a plain number.",
   "tank":   { "name": "a rain tank", "says": "A wet week fills it. A dry one doesn't.", "timber": 7, "parts": 1, "days": 1.6, "roof": 120, "icon": "water" },
   "bed":    { "name": "a growing bed", "says": "Food from it, if somebody minds it and it isn't winter.", "timber": 4, "parts": 0, "days": 1.4, "yard": 260, "icon": "plant" },
+  "glass":  { "name": "glass over four beds", "says": "Windows out of the empty houses. January won't know what's hit it.", "timber": 3, "parts": 2, "days": 1.8, "icon": "plant" },
   "panel":  { "name": "a panel on the roof", "says": "Charge while the sun's up.", "timber": 1, "parts": 9, "days": 2, "roof": 95, "icon": "charge" },
   "lamp":   { "name": "a lamp on the wall", "says": "You see them sooner. They see you too.", "timber": 1, "parts": 3, "days": 0.6, "most": 12, "icon": "lamp" },
   "tower":  { "name": "a watchtower", "says": "One pair of eyes does the work of three.", "timber": 14, "parts": 0, "days": 4, "most": 4, "icon": "tower" },

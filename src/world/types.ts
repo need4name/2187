@@ -125,6 +125,7 @@ export interface Yard {
   well: number;
   tanks: number;
   beds: number; // growing beds
+  glass: number; // lots of four beds with old windows over them, for the winter
   panels: number;
   lamps: number;
   towers: number;

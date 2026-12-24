@@ -80,6 +80,7 @@ export function morning(w: World, style: Style, rand: () => number) {
   if (w.home.works.length < 2) {
     const y = w.home.yard, by: string[] = [];
     if (y.tanks < 3) by.push("tank");
+    if (["autumn", "winter"].includes(seasonOf(day)) && y.glass * 4 < y.beds) by.push("glass");
     if (y.beds * 1.1 < n * 0.75 && seasonOf(day) !== "winter") by.push("bed");
     if (!y.well && day > 12) by.push("well");
     if (!w.radio && day > 6) by.push("radio");
@@ -93,6 +94,15 @@ export function morning(w: World, style: Style, rand: () => number) {
         break;
       }
     }
+  }
+  // --- an outpost or two, once there's people to put in one
+  for (const t of w.home.taken) if (t.post && !t.crew && w.home.settlers > 8) {
+    t.crew = 3;
+    w.home.settlers -= 3;
+  }
+  if (day > 20 && w.home.settlers > 6 && w.parties.length < 1 && w.home.taken.filter((t) => t.post).length < (style === "monkey" ? 1 : 3)) {
+    const can = fit(), id = ["farm", "plots", "water"].flatMap((k) => PLACES.filter((p) => p.kind === k && w.places[p.id].known > 0 && !w.places[p.id].mine).sort((a, b) => a.far - b.far)).slice(0, 1)[0]?.id;
+    if (id && can.length >= 3) send(w, { people: can.slice(0, 4).map((p) => p.id), to: { kind: "place", id, at: PLACE[id].stand }, why: "take", how: "as usual", trouble: "call" });
   }
   for (const p of athome(w)) if (ageOf(w, p) > 90) p.set = false;
 }

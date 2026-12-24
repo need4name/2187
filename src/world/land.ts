@@ -1,7 +1,7 @@
 // Shapes on the ground: how big what's inside a wall is, how long the wall is, which side of it somewhere lies, and
 // the line a longer wall would take. The new line is worked out on a grid of metres: everything it has to go round
 // is filled in, gaps too narrow to be worth following are closed, and the edge is walked and straightened.
-import { NEAR, PLACES } from "./content";
+import { LOTS, NEAR, PLACES } from "./content";
 import type { P, Post, World } from "./types";
 
 export const area = (r: readonly P[]) => Math.abs(r.reduce((a, [x, y], i) => a + x * r[(i + 1) % r.length][1] - y * r[(i + 1) % r.length][0], 0) / 2) / 4; // square metres
@@ -135,7 +135,7 @@ export function straighten(line: readonly P[], slack: number): P[] {
 
 /** Every building or place whose middle is behind a wall that runs like this. */
 export const within = (ring: readonly P[]) => ({
-  near: NEAR.filter((b) => inside(ring, b.middle[0], b.middle[1])).map((b) => b.id),
+  near: [...NEAR, ...LOTS].filter((b) => inside(ring, b.middle[0], b.middle[1])).map((b) => b.id),
   places: PLACES.filter((p) => inside(ring, p.middle[0], p.middle[1])).map((p) => p.id),
 });
 export const isIn = (w: World, x: number, y: number) => inside(w.home.ring, x, y);
