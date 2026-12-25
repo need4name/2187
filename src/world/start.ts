@@ -9,7 +9,7 @@ import { firstPerson, mark } from "./people";
 import { town } from "./places";
 import { hideThem } from "./story";
 import { bondKey } from "./ties";
-import type { P, World } from "./types";
+import { GOODS, type P, type Stores, type World } from "./types";
 
 export const VERSION = 1;
 const HOME = home.home as unknown as { ring: P[]; gate: P; middle: P; fire: P };
@@ -20,6 +20,9 @@ export interface Begin {
   chipped: boolean; // was whoever leads on the network, before?
   first?: "saved" | "practical"; // what they did the day it stopped
   leader?: string;
+  sol?: boolean; // somebody got out from under a shutter
+  meds?: boolean; // Nell's tablets came home with them
+  bags?: Partial<Stores>; // and whatever else did
 }
 export function newWorld(b: Begin): World {
   const w: World = {
@@ -38,6 +41,13 @@ export function newWorld(b: Begin): World {
   const lead = w.people[w.leader];
   lead.chip = b.chipped;
   if (b.first) mark(w, lead, b.first);
+  if (b.sol) {
+    firstPerson(w, "sol");
+    w.bonds[bondKey("sol", lead.id)] = { like: 46, spark: 0, tie: "friends", since: -24 * 100 };
+  }
+  if (b.meds) w.people.nell.sick -= 20;
+  // what's left of it by the spring
+  for (const g of GOODS) if (b.bags?.[g]) w.home.stores[g] += Math.round(b.bags[g]! * 0.6);
   w.home.taken.push({ ...taking(w, "church"), rooms: [{ kind: "chapel" }], shut: 1 });
   w.camps = neighbours(w);
   w.places = town(w);

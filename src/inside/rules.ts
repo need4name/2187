@@ -71,7 +71,7 @@ export function look(i: Inside, quiet = false) {
   for (let t = 0; t < now.length; t++) if (now[t]) i.seen[t] = 1;
   for (const o of standing(i)) if (now[o.at] && !o.seen) {
     o.seen = true;
-    if (!quiet) i.beats.push({ is: "seen", at: o.at, id: o.id });
+    if (!quiet && o.kind !== "folk") i.beats.push({ is: "seen", at: o.at, id: o.id });
   }
 }
 
@@ -94,6 +94,7 @@ export function noise(i: Inside, at: number, r: number, theirs = false) {
   }
 }
 function hear(i: Inside, o: Other, far: number, r: number, at: number) {
+  if (o.kind === "folk") return;
   const guard = o.kind === "guard", d = far * (o.kind === "hears" ? 0.6 : guard ? I.guards.hears : 1);
   if (!(d <= r + 0.001)) return;
   if (o.is === 3) {
@@ -116,7 +117,7 @@ const taken = (i: Inside, t: number) => standing(i).some((o) => o.at === t) || a
 /** The way for one of yours: round anything asleep if there's a way round, and through doors that aren't locked. */
 export function wayTo(i: Inside, from: number, to: number, o: { beside?: boolean; blind?: boolean } = {}): number[] | null {
   const g = gridOf(i), known = standing(i).filter((q) => q.seen || o.blind), stood = new Set(known.map((q) => q.at)), near = new Map<number, number>();
-  for (const q of known) if (q.is < 3) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) {
+  for (const q of known) if (q.is < 3 && q.kind !== "folk") for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) {
     const X = (q.at % i.w) + x, Y = ((q.at / i.w) | 0) + y, d = Math.max(Math.abs(x), Math.abs(y));
     if (X >= 0 && Y >= 0 && X < i.w && Y < i.h) near.set(Y * i.w + X, Math.max(near.get(Y * i.w + X) ?? 0, d <= 1 ? 9 : 2));
   }
@@ -395,6 +396,24 @@ function work(w: World, i: Inside, m: Mate) {
       m.job = { ...j, do: "round" };
       m.way = [];
       return;
+    case "brace": {
+      // a shoulder to a door that something's trying to come through, for as long as they're left there
+      const d = i.doors[j.on];
+      if (!d || doorIs(d) || (m.at !== d.a && m.at !== d.b)) return void done();
+      d.hold = Math.max(d.hold, Math.min(I.braceMost, d.hold + I.brace + stat(w, p, "strength") * I.braceEach));
+      return;
+    }
+    case "use": {
+      const u = i.uses?.[j.on], at = u && (u.who === undefined ? u.tiles : [...u.tiles, i.others.find((o) => o.id === u.who)?.at ?? -1]);
+      if (!u?.on || !at!.some((t) => inReach(g, m.at, t))) return void done();
+      const near = at!.slice().sort((a, b) => steps(i.w, a, m.at) - steps(i.w, b, m.at))[0];
+      m.left = near % i.w < m.at % i.w || (near % i.w === m.at % i.w && m.left);
+      noise(i, m.at, u.r);
+      if (--u.turns > 0) return;
+      u.on = false;
+      say(i, { is: "used", who: m.who, at: near, of: u.id });
+      return void done();
+    }
     case "drop":
       dropAll(i, m);
       noise(i, m.at, 2);
@@ -495,6 +514,14 @@ function hurtBy(w: World, i: Inside, o: Other, m: Mate) {
   const r = dice(w), p = personOf(w, m), gets = (I.gets - stat(w, p, "speed") * 0.012 - stat(w, p, "toughness") * 0.007 - skill(w, p, "fighting") * 0.009 + (laden(w, m) ? 0.05 : 0)) * [0.8, 1, 1.25][w.hard] * (o.kind === "big" ? I.bigGets : 1);
   say(i, { is: "blow", at: o.at, to: m.at, id: o.id });
   if (!r.chance(clamp(gets, 0.04, 0.6))) return;
+  if (i.gentle) {
+    // the first day: knocked about, and no worse than that
+    p.hurt = Math.min(58, p.hurt + 6 + r.next() * 8);
+    i.hurt.push({ who: m.who, what: "cut" });
+    if (m.job && m.job.do !== "strike") m.job = null;
+    say(i, { is: "hurt", who: m.who, at: m.at, of: "cut" });
+    return;
+  }
   if (o.kind !== "guard" && r.chance(I.bites)) {
     const metal = p.implants.some((x) => x.kind === "arm" || x.kind === "legs") && r.chance(0.4);
     if (metal || (p.bite && !p.bite.gone)) return;
@@ -520,8 +547,17 @@ function hurtBy(w: World, i: Inside, o: Other, m: Mate) {
   if (m.job && m.job.do !== "strike") m.job = null;
   say(i, { is: "hurt", who: m.who, at: m.at, of: what });
 }
+/** Somebody going about their morning: to one end of where they're going, a look in a window, and back. */
+function folkGoes(i: Inside, o: Other) {
+  if (o.stopped || !o.round.length || --o.calm > 0) return;
+  const to = o.round[o.leg % o.round.length];
+  if (o.at !== to && shuffle(i, o, to, 1, true) !== "stuck") return;
+  o.leg++;
+  o.calm = 2 + ((o.id * 7 + o.leg * 3) % 6);
+}
 function theyGo(w: World, i: Inside, o: Other) {
   const g = gridOf(i), r = dice(w);
+  if (o.kind === "folk") return folkGoes(i, o);
   if (o.kind === "guard") return guardGoes(w, i, o);
   if (o.is < 2) {
     // asleep, but they feel anybody warm who stays close
@@ -541,7 +577,7 @@ function theyGo(w: World, i: Inside, o: Other) {
     } else if (o.is === 1 && --o.calm <= 0) o.is = 0;
     return;
   }
-  const near = noticed(i, g, o), prey = near && canGet(i, o, near.at) ? near : null;
+  const near = i.turn < (i.blind ?? 0) ? null : noticed(i, g, o), prey = near && canGet(i, o, near.at) ? near : null;
   if (near && !prey) {
     // behind bars: up against them, with its arms through
     o.is = 2;
@@ -687,7 +723,7 @@ function guardGoes(w: World, i: Inside, o: Other) {
 /** Whichever of them is close enough to hit back at, the ones doing the hitting first. */
 export const threat = (i: Inside, g: Grid, m: Mate) => standing(i).filter((o) => o.is === 3 && beside(g, m.at, o.at)).sort((a, b) => Number(b.prey === m.who) - Number(a.prey === m.who) || a.hp - b.hp)[0];
 /** Everybody has something to do, or nobody's been told anything. */
-export const busy = (i: Inside) => here(i).some((m) => m.way.length > 0 || m.job || m.away > 0);
+export const busy = (i: Inside) => here(i).some((m) => m.way.length > 0 || (m.job && m.job.do !== "brace") || m.away > 0);
 export function turn(w: World): Beat[] {
   const i = w.inside!;
   if (i.over) return [];
@@ -714,7 +750,7 @@ export function turn(w: World): Beat[] {
         m.out = true;
         say(i, { is: "out", who: m.who, at: m.at });
       }
-    } else if (near && (!m.job || m.job.do === "strike" || m.job.do === "fill" || m.job.do === "grab")) strike(w, i, m, near);
+    } else if (near && (!m.job || ["strike", "fill", "grab", "brace"].includes(m.job.do))) strike(w, i, m, near);
     else if (m.job) work(w, i, m);
   }
   for (const m of here(i)) if (m.away > 0 && --m.away === 0) {
@@ -925,7 +961,7 @@ export interface Told {
 /** Go through it in your head: who that you know of would hear, if these people did this. Nobody's dice are thrown. */
 export function foretell(w: World, who: readonly { m: Mate; way: number[]; job: Job | null }[], pace: Pace): Told {
   const i = w.inside!, known = new Set(standing(i).filter((o) => o.seen).map((o) => o.id));
-  const copy: Inside = { ...i, doors: i.doors.map((d) => ({ ...d })), mates: i.mates.map((m) => ({ ...m, trail: [], way: m.way.slice(), job: m.job && { ...m.job }, bag: { ...m.bag, goods: { ...m.bag.goods } } })), others: i.others.map((o) => ({ ...o, trail: [] })), piles: i.piles.map((p) => ({ ...p })), beats: [], room: i.room.slice(), more: 0, throws: 9 };
+  const copy: Inside = { ...i, doors: i.doors.map((d) => ({ ...d })), uses: i.uses?.map((u) => ({ ...u })), mates: i.mates.map((m) => ({ ...m, trail: [], way: m.way.slice(), job: m.job && { ...m.job }, bag: { ...m.bag, goods: { ...m.bag.goods } } })), others: i.others.map((o) => ({ ...o, trail: [] })), piles: i.piles.map((p) => ({ ...p })), beats: [], room: i.room.slice(), more: 0, throws: 9 };
   const w2: World = { ...w, inside: copy, home: { ...w.home, stores: { ...w.home.stores } } }, movers = who.map((q) => ({ ...q, c: copy.mates.find((m) => m.who === q.m.who)! }));
   for (const q of movers) {
     q.c.way = q.way.slice();
@@ -935,9 +971,9 @@ export function foretell(w: World, who: readonly { m: Mate; way: number[]; job: 
   let turns = 0, looked = false;
   const close = new Set<number>(), heard = new Set<number>(), eyes = standing(i).filter((o) => o.kind === "guard" && o.is > 0 && o.is < 3 && o.seen).map((o) => [{ at: o.at, face: o.face }, ...roundAhead(i, o, 40)]);
   marking = heard;
-  for (; turns < 40 && movers.some((q) => q.c.way.length || q.c.job); turns++) {
+  for (; turns < 40 && movers.some((q) => q.c.way.length || (q.c.job && q.c.job.do !== "brace")); turns++) {
     for (const q of movers.slice().sort((a, b) => a.c.way.length - b.c.way.length)) {
-      if (turns) for (const o of copy.others) if (!o.down && o.is < 2 && straight(copy.w, o.at, q.c.at) < 1.6) close.add(o.id);
+      if (turns) for (const o of copy.others) if (!o.down && o.is < 2 && o.kind !== "folk" && straight(copy.w, o.at, q.c.at) < 1.6) close.add(o.id);
       if (q.c.way.length) walk(w2, copy, q.c);
       else if (q.c.job) {
         const j = q.c.job;

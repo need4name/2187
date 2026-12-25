@@ -5,6 +5,7 @@ import type { Choice, Face, Note, Sheet, Words } from "./blocks";
 import { along, facts, sentence, toPick, whereabouts, whySays } from "./going";
 import { line, lineParts, today } from "./home";
 import { insideView } from "./inside";
+import { openingView } from "./opening";
 import { page, type Kept } from "./pages";
 import { siegeFaces, siegeLine, siegeNote, siegeTags } from "./night";
 import { state } from "./people";
@@ -52,6 +53,8 @@ export interface View {
   dark: boolean;
   clock: number;
   dawn: number;
+  /** when the dead are about, if it isn't just at night */
+  dead?: "none" | number;
   dusk: number;
   today: string;
   due: Due[];
@@ -95,6 +98,7 @@ function make(g: Game, kept: Kept | undefined, foot: Foot | null): View {
   }
   if (w.over) return { ...base, mode: "over", sheet: page(g, ["saves", "slot"].includes(top?.split(":")[0] ?? "") ? top : "over", kept), shut: ui.pages.length ? "back" : null, big: { ...base.big, off: true }, small: null };
 
+  if (w.opening) return openingView(g, base);
   if (w.inside) return insideView(g, base);
   if (w.siege?.played) {
     const s = w.siege;

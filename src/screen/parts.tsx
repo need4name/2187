@@ -12,7 +12,7 @@ import type { Choice, Face, Note as NoteSays } from "../tell/blocks";
 import type { Big as BigIs, Due, Tile, View } from "../tell/view";
 import { PixelArt } from "../ui/PixelArt";
 import { sun } from "../ui/look";
-import { dayLine, FROM, spotsFor } from "./day";
+import { dayLine, FROM, spotsFor, type Dead } from "./day";
 import { icon, ICONS, SAME } from "./icons";
 import { GROUND, KNOT, STRING, THEMES, type Theme } from "./theme";
 import { Words } from "./words";
@@ -107,13 +107,13 @@ export function Press({ look, act, label, className = "", style, off, children }
 
 // ---------------------------------------------------------------------------------------------- the day
 const DAY = { h: 20, strata: 3 };
-export function Day({ clock, dawn, dusk, due, days }: { clock: number; dawn: number; dusk: number; due: Due[]; days: number | null }) {
+export function Day({ clock, dawn, dusk, due, days, dead }: { clock: number; dawn: number; dusk: number; due: Due[]; days: number | null; dead?: Dead }) {
   const { theme, looks, w } = useStage(), minute = Math.round(((clock < FROM ? clock + 24 : clock) - FROM) * (w / 24)); // the sun moves a pixel at a time
-  const tied = due.map((d) => ({ ...d, look: looks[d.who] })), key = JSON.stringify([tied.map((t) => [t.who, t.hour, t.late, t.tomorrow]), dawn.toFixed(1), dusk.toFixed(1)]);
+  const tied = due.map((d) => ({ ...d, look: looks[d.who] })), key = JSON.stringify([tied.map((t) => [t.who, t.hour, t.late, t.tomorrow]), dawn.toFixed(1), dusk.toFixed(1), dead]);
   const art = useMemo(() => {
     const a = new Art(w, 1 + DAY.h + DAY.strata);
     a.rect(0, 0, w, 1, theme.card.edge);
-    dayLine(a, 1, w, DAY.h, FROM + minute / (w / 24), { dawn, dusk }, tied.filter((t) => t.look).map((t) => ({ head: headOf(t.look, col(t.late ? "red:3" : "gold:2")), hour: t.hour, tomorrow: t.tomorrow })), days);
+    dayLine(a, 1, w, DAY.h, FROM + minute / (w / 24), { dawn, dusk }, tied.filter((t) => t.look).map((t) => ({ head: headOf(t.look, col(t.late ? "red:3" : "gold:2")), hour: t.hour, tomorrow: t.tomorrow })), days, dead);
     theme.strata.forEach((c, k) => a.rect(0, 1 + DAY.h + k, w, 1, c));
     return a;
   }, [w, theme, minute, key, days]);

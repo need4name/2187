@@ -22,7 +22,7 @@ import { partyPeople } from "../world/places";
 import { home as cameHome } from "../world/trips";
 import { POSTS, type P, type Party, type World } from "../world/types";
 import { act, pass, slip } from "./acts";
-import { floorOf, indoorsBeat } from "./indoors";
+import { floorOf, indoorsAct, indoorsBeat } from "./indoors";
 import { Crowd, Outside, type Lying } from "./crowd";
 import { Folk } from "./folk";
 import { Foot, STEP_HOURS } from "./foot";
@@ -120,6 +120,7 @@ export class Running {
   // ------------------------------------------------------------------------------ what you do
   act(a: string): void {
     const { g } = this, [verb, x = ""] = a.split(":"), was = g.w.home.tally.killed, asked = !!asking(g.w), indoors = !!g.w.inside;
+    if (g.w.opening) return void (verb === "in" && indoorsAct(g, a));
     if (indoors && verb !== "in") return;
     if (verb === "foot") this.onFoot(x);
     else {
@@ -289,6 +290,7 @@ export class Running {
   beat(seconds: number): { moved: boolean; changed: boolean } {
     const { g, w } = this, f = this.foot, was = asking(w)?.id ?? null, run = g.ui.run;
     let changed = false, moved = false;
+    if (w.opening) return { moved: false, changed: !!w.inside && indoorsBeat(g, seconds) };
     if (w.inside) {
       changed = indoorsBeat(g, seconds);
       if (!w.inside) {

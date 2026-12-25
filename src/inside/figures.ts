@@ -45,7 +45,7 @@ const turned = (p: Pixels, left: boolean, fx: number, w = p.w): Figure => (left 
 
 export type Pose = "stand" | "step" | "step2" | "low" | "lowstep" | "reach" | "raise" | "swing" | "aim" | "laid";
 /** One of yours, or one of somebody else's. `yours`: with the gold scarf. `lamp`: carrying a light. `rim`: seen you. */
-export function personAt(me: Dress, pose: Pose, left: boolean, o: { yours?: boolean; lamp?: boolean; rim?: boolean; pack?: boolean } = {}): Figure {
+export function personAt(me: Dress, pose: Pose, left: boolean, o: { yours?: boolean; lamp?: boolean; rim?: boolean | "gold"; pack?: boolean; chip?: boolean } = {}): Figure {
   const hood = me.shape === "hood", low = pose === "low" || pose === "lowstep" || pose === "reach";
   let rows: string[];
   if (pose === "laid") rows = LAID;
@@ -63,15 +63,17 @@ export function personAt(me: Dress, pose: Pose, left: boolean, o: { yours?: bool
   const p = cut(rows, {
     h: col(me.hair), H: shift(me.hair, -1), f: col(`${me.skin}:2`), F: col(`${me.skin}:1`), e: col("ink:1"), g: col("gold:3"), G: col("gold:2"), C: col(me.cloth), c: shift(me.cloth, -1), d: shift(me.cloth, -2),
     l: col("dust:1"), L: col("dust:0"), b: col("ink:2"), p: col("wood:3"), P: col("wood:1"), w: col("dust:4"), W: col("wood:3"), k: col("ink:3"), y: col("gold:2"), Y: col("gold:4"),
-  }, o.rim ? col("red:3") : 0);
+  }, o.rim ? col(o.rim === "gold" ? "gold:3" : "red:3") : 0);
+  // whatever's in their head, lit up behind the eye
+  if (o.chip && !low && pose !== "laid") for (const [x, y, c] of [[5, 3, "cyan:3"], [5, 4, "cyan:3"], [4, 3, "cyan:2"], [5, 2, "cyan:2"], [4, 4, "cyan:1"], [6, 3, "cyan:1"]] as const) p.px[(y + 2) * p.w + x + 2] = col(c);
   return turned(p, left, pose === "laid" ? 9 : 8);
 }
 export const machineAt = (left: boolean, rim: boolean): Figure =>
   turned(cut(MACHINE[0], { D: col("dust:4"), d: col("dust:2"), k: col("ink:1"), C: col("cyan:3"), s: col("dust:1") }, rim ? col("red:3") : 0), left, 8);
 
-/** One of the dead: how it stands says how far awake it is. */
-export function deadAt(is: 0 | 1 | 2 | 3 | "down", kind: string, stride: boolean, rags: number, hair: number, left: boolean): Figure {
-  const [C, c] = kind === "quick" ? ["ash:2", "ash:1"] : RAGS[rags % RAGS.length], h = kind === "quick" || kind === "hears" ? null : HAIR[hair % HAIR.length];
+/** One of the dead: how it stands says how far awake it is. `was`: what they had on this morning. */
+export function deadAt(is: 0 | 1 | 2 | 3 | "down", kind: string, stride: boolean, rags: number, hair: number, left: boolean, was?: Dress): Figure {
+  const [C, c] = kind === "quick" ? ["ash:2", "ash:1"] : RAGS[rags % RAGS.length], h = was ? was.hair : kind === "quick" || kind === "hears" ? null : HAIR[hair % HAIR.length];
   let rows = is === "down" ? (rags % 2 ? CURLED : DOWN) : is === 0 ? ASLEEP : is === 1 ? STIRRED : is === 2 ? [...(kind === "hears" ? LISTENS : UP), ...(stride ? UP_B : UP_A)] : [...AFTER, ...(stride ? AFTER_B : AFTER_A)];
   if (h && is !== 0 && is !== "down") {
     // what's left of it, over the crown and down the back
@@ -87,6 +89,6 @@ export function deadAt(is: 0 | 1 | 2 | 3 | "down", kind: string, stride: boolean
     });
     rows = [...wide.slice(0, chest + 1), wide[chest], wide[chest], ...wide.slice(chest + 1)];
   }
-  const p = cut(rows, { z: col("ash:3"), Z: col("ash:2"), x: col("ash:1"), e: col("ink:0"), m: col("red:0"), C: col(C), c: col(c), d: is === "down" ? col("ash:1") : col("ash:2"), l: col("dust:0"), L: col("ink:3"), b: col("ash:1"), h: h ? col(h) : 0 }, is === 3 ? col("red:3") : 0);
+  const p = cut(rows, { z: col("ash:3"), Z: col("ash:2"), x: col("ash:1"), e: col("ink:0"), m: col("red:0"), C: was ? col(was.cloth) : col(C), c: was ? shift(was.cloth, -1) : col(c), d: was ? shift(was.cloth, -2) : is === "down" ? col("ash:1") : col("ash:2"), l: col("dust:0"), L: col("ink:3"), b: col("ash:1"), h: h ? col(h) : 0 }, is === 3 ? col("red:3") : 0);
   return turned(p, left, kind === "big" ? 9 : is === "down" ? 10 : 7);
 }

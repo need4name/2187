@@ -105,7 +105,7 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
 
   const body = () => {
     if (!v || !stage || !size) return null;
-    const out = v.mode === "walk" || v.mode === "inside" || (v.mode === "asked" && !v.tiles && !!v.note?.party), at = out ? "out" : "home", calling = v.mode === "asked", sheet = v.sheet, long = v.mode === "plan" || v.mode === "stake";
+    const out = v.mode === "walk" || v.mode === "inside" || (v.mode === "asked" && !v.tiles && !!v.note?.party), at = out ? "out" : "home", calling = v.mode === "asked", sheet = v.sheet, long = v.mode === "plan" || v.mode === "stake", last = v.mode === "over";
     const small = sheet && v.shut ? { icon: "back", word: v.shut === "back" ? "Back" : "Close", act: v.shut } : v.small, wide = stage.w - (stage.side ? 60 : 0);
     const people = v.tiles ? v.tiles.map((t) => <GroupTile key={t.id} tile={t} />) : <Faces faces={v.faces} at={at} group={v.mode === "walk" || v.mode === "inside" || (v.mode === "asked" && out)} />;
     const showSmall = small && (sheet || !v.tiles) ? <Small small={small} /> : null;
@@ -141,7 +141,7 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
           <div className="map-credit">{credit}</div>
         </div>
       );
-    const day = <Day clock={v.clock} dawn={v.dawn} dusk={v.dusk} due={v.due} days={v.days} />;
+    const day = <Day clock={v.clock} dawn={v.dawn} dusk={v.dusk} due={v.due} days={v.days} dead={v.dead} />;
     if (stage.side)
       return (
         <>
@@ -153,7 +153,7 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
             <div className="above" ref={above}>
               {talk}
               {sentence && <div className="block card sentence-card">{sentence}</div>}
-              <div className="buttons">{showSmall}<Big big={v.big} off={!!sheet && !long} /></div>
+              <div className="buttons">{showSmall}<Big big={v.big} off={!!sheet && !long && !last} /></div>
             </div>
             <div className="tray strip" ref={tray}>{day}<div className="foot-line">{!long && line}<div className="map-credit">{credit}</div></div></div>
           </div>
@@ -168,7 +168,7 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
           <div className="row">
             <People>{people}</People>
             {showSmall}
-            <Big big={v.big} off={!!sheet && v.mode !== "siege" && !long} />
+            <Big big={v.big} off={!!sheet && v.mode !== "siege" && !long && !last} />
           </div>
           <div className="map-credit">{credit}</div>
         </div>

@@ -6,6 +6,7 @@ import type { Kept } from "../tell/pages";
 import { AHEAD, newSetup, setupAct, startPage, type Setup } from "../tell/start";
 import { GROUNDS } from "../world/content";
 import { partOf } from "../world/calendar";
+import { afterwards, openingWorld } from "../opening/rules";
 import { newWorld, type Begin } from "../world/start";
 import type { World } from "../world/types";
 import { makeRng } from "../lineage/rng";
@@ -56,7 +57,8 @@ function begin(w: World, yards: Yards = {}) {
   sent.looks.clear();
   keptAt = w.t;
 }
-const fresh = (b: Partial<Begin> = {}) => newWorld({ seed: (Date.now() ^ (Math.random() * 2 ** 31)) >>> 0, hard: setup?.hard ?? 1, chipped: setup?.chipped ?? true, leader: setup?.leader, ...b });
+const asked = (): Begin => ({ seed: (Date.now() ^ (Math.random() * 2 ** 31)) >>> 0, hard: setup?.hard ?? 1, chipped: setup?.chipped ?? true, leader: setup?.leader });
+const fresh = (b: Partial<Begin> = {}) => newWorld({ ...asked(), ...b });
 
 /** Put it away by itself, at every part of the day and whenever the page goes out of sight. */
 function keep(now = false) {
@@ -143,7 +145,7 @@ function act(a: string): void {
   const [verb, x = "", y = ""] = a.split(":");
   if (verb === "begin" && setup) {
     if (x === "first" || x === "later") {
-      const w = fresh();
+      const w = x === "first" ? openingWorld(asked()) : fresh();
       setup = null;
       begin(w);
     } else if (x === "ahead") {
@@ -166,6 +168,8 @@ function act(a: string): void {
   if (verb === "load") return load(keeper.get(x === "auto" ? "auto" : `slot${x}`));
   if (verb === "export") return post({ type: "file", name: "2187.json", text: JSON.stringify(saved(game.w, game.yards, Date.now())) });
   if (!setup) game.act(a);
+  // the day it happened is over: months go by, and this is where it starts
+  if (game.w.opening?.over) begin(newWorld(afterwards(game.w.opening)));
 }
 
 self.onmessage = async (e: MessageEvent<ToGame>) => {

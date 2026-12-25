@@ -50,10 +50,10 @@ export interface Bag {
   implants: Implant[];
   papers: string[];
 }
-export type Doing = "fill" | "grab" | "open" | "shut" | "pick" | "kick" | "drill" | "strike" | "shoot" | "throw" | "round" | "ring" | "drop";
+export type Doing = "fill" | "grab" | "open" | "shut" | "pick" | "kick" | "drill" | "strike" | "shoot" | "throw" | "round" | "ring" | "drop" | "brace" | "use";
 export interface Job {
   do: Doing;
-  on: number; // a pile, a door, one of them, a thing or a tile, depending
+  on: number; // a pile, a door, one of them, a thing, a use or a tile, depending
   turns: number;
 }
 /** One of yours. */
@@ -71,14 +71,15 @@ export interface Mate {
   away: number; // turns until they've got round the outside
   loud: boolean; // they made some noise this turn
 }
-/** One of them: 0 asleep, 1 stirring, 2 awake, 3 after somebody. Or one of somebody else's people, on guard. */
+/** One of them: 0 asleep, 1 stirring, 2 awake, 3 after somebody. Or one of somebody else's people, on guard. Or, once,
+ *  just somebody: "folk", going about their morning. */
 export interface Other {
   id: number;
   at: number;
   was: number;
   trail: number[];
   is: 0 | 1 | 2 | 3;
-  kind: "" | "quick" | "big" | "hears" | "guard";
+  kind: "" | "quick" | "big" | "hears" | "guard" | "folk";
   hp: number;
   calm: number; // quiet turns until they settle down a step
   goal: number | null; // where the noise was
@@ -91,10 +92,22 @@ export interface Other {
   hair: number;
   seen: boolean; // one of yours has seen this one
   down: boolean;
+  name?: string; // who they are, or who they were, if it's anybody you know
+  stopped?: boolean; // stopped dead, where they stood
+}
+/** Something laid out by hand to be used, or somebody to talk to: the opening has them, other buildings don't. */
+export interface Use {
+  id: string;
+  tiles: number[]; // touch any of these
+  turns: number;
+  r: number; // how far it's heard
+  hands: number; // how many can help
+  on: boolean; // it's there to be used now
+  who?: number; // it's one of the others: wherever they've got to
 }
 /** Something that happened this turn, for the screen to show and for whoever's speaking to mention. */
 export interface Beat {
-  is: "noise" | "blow" | "hurt" | "bitten" | "lost" | "down" | "shot" | "missed" | "woke" | "stirs" | "after" | "seen" | "goods" | "full" | "got" | "opened" | "broke" | "stuck" | "there" | "out" | "bang" | "arrive" | "spotted" | "calls" | "thrown" | "round" | "locked" | "wary";
+  is: "noise" | "blow" | "hurt" | "bitten" | "lost" | "down" | "shot" | "missed" | "woke" | "stirs" | "after" | "seen" | "goods" | "full" | "got" | "opened" | "broke" | "stuck" | "there" | "out" | "bang" | "arrive" | "spotted" | "calls" | "thrown" | "round" | "locked" | "wary" | "used" | "turned";
   at?: number;
   to?: number;
   r?: number; // how far a noise carries
@@ -142,5 +155,11 @@ export interface Inside {
   ringing: { at: number; left: number } | null; // somebody's set the bell off
   beats: Beat[];
   over: boolean;
+  /** the day it happened: things to use, nobody hurt past mending, and for so many turns none of them has noticed you */
+  uses?: Use[];
+  calm?: boolean; // an ordinary morning, with nobody about who'd mind being heard
+  marks?: number[]; // and what else to pick out in gold: the way on, mostly
+  gentle?: boolean;
+  blind?: number;
 }
 export const NOBODY = -1;

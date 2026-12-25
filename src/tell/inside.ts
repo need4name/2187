@@ -27,13 +27,15 @@ const BY: Record<string, string> = {
   fridge: "by the fridges", machine: "by the machines", tank: "by the tank", vehicle: "by the van", stack: "by the bottles", timber: "by the timber", bales: "by the bales", sink: "by the sink", rows: "in the rows", font: "by the font", bell: "by the bell", stairs: "at the stairs", bench: "by the bench",
   case: "by the cases", battery: "by the batteries", mains: "by the pipes", pot: "by the plant pot",
 };
+/** And when there's only the one of them. */
+const JUST_ONE: Record<string, string> = { shelf: "by the shelf", rack: "by the rack", bed: "by the bed", table: "by the table", crate: "by the crate", locker: "by the locker", fridge: "by the fridge", machine: "by the machine", case: "by the case", battery: "by the battery" };
 const AT = /desk|stairs/;
 export const roomSays = (name: string) => (/^(behind|round)/.test(name) ? name : `${AT.test(name) ? "at" : "in"} ${name}`);
 /** "by the till", "in the back room", "right there": the way you'd say it with your mouth nearly shut. */
 export function whereAt(i: Inside, t: number, from: number | null): string {
   if (from !== null && i.room[from] !== i.room[t]) return roomSays(i.rooms[i.room[t]].name);
   const x = t % i.w, y = (t / i.w) | 0, near = i.things.filter((q) => BY[q.what] && x >= q.x - 1 && x <= q.x + q.w && y >= q.y - 1 && y <= q.y + q.h).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
-  if (near) return BY[near.what];
+  if (near) return (JUST_ONE[near.what] && i.things.filter((q) => q.what === near.what && i.room[q.y * i.w + q.x] === i.room[near.y * i.w + near.x]).length < 2 && JUST_ONE[near.what]) || BY[near.what];
   if (i.doors.some((d) => (d.a === t || d.b === t) && d.kind !== "gap")) return "by the door";
   const far = from === null ? 9 : straight(i.w, from, t);
   return far < 2.6 ? "right there" : far > 6 ? "at the far end" : "over there";
@@ -72,7 +74,7 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
   if (heard.length) return say(heard.length > 1 ? "woke_some" : "woke", heard[0], { n: inWords(heard.length) }, true);
   if (bang) return say("bang", bang, {}, true);
   // the ones that have only just come into sight
-  const seen = of("seen").map((b) => ({ b, o: i.others.find((q) => q.id === b.id)! })).filter((q) => q.o && !q.o.down);
+  const seen = of("seen").map((b) => ({ b, o: i.others.find((q) => q.id === b.id)! })).filter((q) => q.o && !q.o.down && q.o.kind !== "folk");
   if (seen.length) {
     const odd = seen.find((q) => q.o.kind === "guard") ?? seen.find((q) => q.o.is >= 2) ?? seen.find((q) => q.o.kind);
     if (odd) return say(odd.o.kind === "guard" ? "seen_guard" : odd.o.is >= 2 ? "seen_awake" : `seen_${odd.o.kind}`, odd.b);
@@ -107,8 +109,8 @@ export const settled = (w: World): Whisper => {
 };
 
 // ------------------------------------------------------------------------------------------ how it stands
-const WORKING: Record<Doing, string> = { fill: "filling up", grab: "sweeping up", open: "at the door", shut: "at the door", pick: "at the lock", kick: "at the door", drill: "drilling", strike: "going for it", shoot: "aiming", throw: "throwing", round: "going round", ring: "at the bell", drop: "putting it down" };
-function doing(w: World, i: Inside, m: Mate): { says: string; bad: boolean } {
+const WORKING: Record<Doing, string> = { fill: "filling up", grab: "sweeping up", open: "at the door", shut: "at the door", pick: "at the lock", kick: "at the door", drill: "drilling", strike: "going for it", shoot: "aiming", throw: "throwing", round: "going round", ring: "at the bell", drop: "putting it down", brace: "holding it", use: "busy" };
+export function doing(w: World, i: Inside, m: Mate): { says: string; bad: boolean } {
   const p = personOf(w, m), poorly = p.hurt > 42;
   if (m.out) return { says: "outside", bad: false };
   if (m.away) return { says: "going round", bad: false };
@@ -146,14 +148,14 @@ export function insideLine(w: World): Words {
 }
 
 // ------------------------------------------------------------------------------------------ the whole view
-const ICON: Record<string, string> = { creep: "creep", walk: "walk", run: "run", throw: "throw", round: "walk", open: "door", shut: "door", pick: "keys", kick: "kick", drill: "tools", fill: "bag", grab: "sweep", take: "bag", strike: "blade", guard: "blade", shoot: "gun", ring: "bell", "out:creep": "creep", "out:walk": "walk", "out:run": "run" };
-const choice = (o: Offer, k: number): Choice => ({ icon: ICON[o.id] ?? "step", word: o.says, says: o.note, act: `in:do:${k}`, ...(o.bad ? { bad: true } : k === 0 ? { best: true } : {}) });
+const ICON: Record<string, string> = { creep: "creep", walk: "walk", run: "run", throw: "throw", round: "walk", open: "door", shut: "door", brace: "lean", pick: "keys", kick: "kick", drill: "tools", fill: "bag", grab: "sweep", take: "bag", strike: "blade", guard: "blade", shoot: "gun", ring: "bell", "out:creep": "creep", "out:walk": "walk", "out:run": "run" };
+export const offerTag = (o: Offer, k: number): Choice => ({ icon: ICON[o.id] ?? "step", word: o.says, says: o.note, act: `in:do:${k}`, ...(o.bad ? { bad: true } : k === 0 ? { best: true } : {}) });
 export function insideView(g: Game, v: View): View {
   const { w } = g, i = w.inside!, ui = (g.ui.indoors ??= newIndoors(w)), faces: Face[] = i.mates.filter((m) => up(i, m) || m.out).map((m) => {
     const d = doing(w, i, m);
     return { who: m.who, name: personOf(w, m).name, says: d.says, bad: d.bad, act: m.out || m.away ? "" : `in:who:${m.who}`, on: ui.who === m.who };
   });
-  const tags = ui.run ? [] : ui.offers.map(choice), going = busy(i);
+  const tags = ui.run ? [] : ui.offers.map(offerTag), going = busy(i);
   if (!ui.run && ui.out) tags.push({ icon: "wait", word: "Leave them to it", says: "they'll do it their own way", act: "in:leave" });
   return {
     ...v, mode: "inside", clock: hourOf(w.t + 0.2 + i.turn * data.numbers.hour), line: ui.note ?? insideLine(w), rest: ui.note ?? insideLine(w), faces, tiles: null, facts: [], due: [], sheet: null, shut: null, dim: false, days: null,

@@ -3,6 +3,7 @@
 // work on a copy of their own. Time is counted in hours from midnight on the first day. Distances are map units, 2 to
 // the metre. Nothing here knows how it's drawn.
 import type { Inside } from "../inside/types";
+import type { Opening } from "../opening/types";
 import type { Genome } from "../lineage/genes";
 
 export type P = [number, number];
@@ -348,6 +349,7 @@ export interface World {
   siege: Siege | null; // a bad night, while it's happening
   table: Table | null; // you're trading: nothing moves until it's settled
   inside: Inside | null; // you've gone in with them, a step at a time
+  opening?: Opening | null; // the day it happened, while that's what's being played
   name: { quiet: number; hard: number; kind: number; word: number }; // what people say about you
   coalition: { since: number; name: string; rules: string[]; seat: string } | null;
   radio: boolean;

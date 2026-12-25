@@ -39,10 +39,12 @@ const FLOORS: Record<string, Under> = {
   concrete: (x, y) => (x % 40 === 39 || y % 40 === 39 ? c("dust:1") : c("dust:2")),
   steel: (x, y) => (x % 20 === 19 || y % 20 === 19 ? c("ink:3") : (x % 10 === 4 && y % 10 === 4 ? c("dust:2") : c("dust:1"))),
   dirt: (x, y) => ((x * 7 + y * 13) % 97 === 3 || (x * 5 + y * 11) % 83 === 7 ? c("sand:0") : c("sand:1")),
+  // tar, a crack across it every so often, and what's left of the line down the middle
+  road: (x, y) => (x >= 116 && x < 118 && y % 28 < 14 ? c("dust:4") : (x + Math.floor(y / 53) * 31) % 97 === Math.floor((y % 53) / 9) ? c("ink:3") : (y + 20) % 61 === 0 && (x >> 4) % 3 ? c("ink:3") : c("dust:1")),
   paving: (x, y) => (y % 10 === 9 || (x + (Math.floor(y / 10) % 2) * 10) % 20 === 19 ? c("dust:1") : c("dust:2")),
 };
 /** A room's walls, face on: what they're made of, the skirting, and the top edge that catches the light. */
-const WALLS: Record<string, [string, string, string]> = { boards: ["sand:3", "wood:2", "sand:4"], tiles: ["dust:4", "dust:2", "dust:5"], stone: ["sand:2", "sand:1", "sand:3"], carpet: ["sand:3", "brick:0", "sand:4"], concrete: ["dust:3", "dust:1", "dust:4"], steel: ["dust:2", "ink:3", "dust:3"], dirt: ["wood:2", "wood:1", "wood:3"], paving: ["brick:3", "brick:1", "brick:4"] };
+const WALLS: Record<string, [string, string, string]> = { boards: ["sand:3", "wood:2", "sand:4"], tiles: ["dust:4", "dust:2", "dust:5"], stone: ["sand:2", "sand:1", "sand:3"], carpet: ["sand:3", "brick:0", "sand:4"], concrete: ["dust:3", "dust:1", "dust:4"], steel: ["dust:2", "ink:3", "dust:3"], dirt: ["wood:2", "wood:1", "wood:3"], paving: ["brick:3", "brick:1", "brick:4"], road: ["brick:3", "brick:1", "brick:4"] };
 
 // ------------------------------------------------------------------------------------------ the slab itself
 const yard = (p: Plan, room: number) => p.rooms[room]?.floor === "dirt" && !p.rooms[room].out && p.kind !== "shed";
@@ -298,10 +300,29 @@ const MAKE: Record<string, Make> = {
   mains: { tall: 16, top(a, x, y, w, d) { plain("dust:3", "dust:4")(a, x, y, w, d); for (const i of [7, 17, 27]) { a.disc(x + i, y + 5, 3, c("rust:2")); a.disc(x + i, y + 3, 2, c("rust:3")); a.rect(x + i, y - 4, 1, 6, c("dust:5")); } }, front(a, x, y, w, h) { a.rect(x, y, w, h, c("dust:2")); for (let i = 2; i < w - 2; i += 4) a.rect(x + i, y + 2, 2, h - 4, c("dust:1")); a.rect(x, y + h - 1, w, 1, c("dust:0")); } },
   vehicle: { tall: 12, top(a, x, y, w, d, t) { const [m, l] = t.look % 2 ? ["dust:4", "dust:5"] : ["rust:2", "rust:3"]; a.shape(x, y, w, d, c(m), [2, 1]); a.rect(x + 2, y, w - 4, 1, c(l)); a.rect(x + 3, y + 5, w - 6, d - 22, c(l)); a.shape(x + 3, y + d - 15, w - 6, 9, c("ink:2"), [1]); a.rect(x + 5, y + d - 13, 8, 2, c("denim:1")); a.rect(x + 1, y + d - 4, w - 2, 1, darker(c(m))); }, front(a, x, y, w, h, t) { a.rect(x, y, w, h, darker(c(t.look % 2 ? "dust:4" : "rust:2"))); a.rect(x + 3, y + 3, 5, 3, c("sand:4")); a.rect(x + w - 8, y + 3, 5, 3, c("sand:4")); a.rect(x + 10, y + 3, w - 20, 4, c("ink:2")); a.rect(x + 2, y + h - 3, 7, 3, c("ink:0")); a.rect(x + w - 9, y + h - 3, 7, 3, c("ink:0")); } },
 };
+/** Things that hang on a wall, or stand about in nobody's way: drawn whole, face on. */
+const FLATS: Record<string, { rows(t: Thing): string[]; dx: number; dy: number; foot: number; bare?: boolean }> = {
+  // the light board: who's got power, and until when
+  notice: { rows: () => ["kkkkkkkkkkkkkk", "kiiiiiiiiiiiik", "kiCCCCiiCCCiik", "kiiiiiiiiiiiik", "kiccccciiccciik".slice(0, 13) + "k", "kiiiiiiiiiiiik", "kiccciiiicciik", "kiiiiiiiiiiiik", "kkkkkkkkkkkkkk"], dx: 3, dy: 1, foot: 11 },
+  telly: { rows: (t) => (t.look ? ["kkkkkkkkkkkkkkkk", "kccCccccccCccccck".slice(0, 15) + "k", "kcCCCcccccCCcccck".slice(0, 15) + "k", "kccccccCCcccccck", "kCCCCCCCCCCCCCCk", "kcccccccccccccck", "kccCCccccCCCccck", "kcccccccccccccck", "kkkkkkkkkkkkkkkk"] : ["kkkkkkkkkkkkkkkk", "kiiiiiiiiiiiiiik", "kiddiiiiiiiiiiik", "kidiiiiiiiiiiiik", "kiiiiiiiiiiiiiik", "kiiiiiiiiiiiiiik", "kiiiiiiiiiiiiiik", "kiiiiiiiiiiiiiik", "kkkkkkkkkkkkkkkk"]), dx: 2, dy: 1, foot: 11 },
+  // nineteen minutes to eleven
+  clock: { rows: () => ["...kkkkk...", "..kpppppk..", ".kppppppPk.", "kppkpppppPk", "kpppkppppPk", "kppppkpppPk", "kpkkkpppPPk", "kppppppppPk".slice(0, 11), ".kpppppPPk.", "..kPPPPPk..", "...kkkkk..."], dx: 5, dy: 0, foot: 11 },
+  steps: { rows: () => ["....tttttt....", "....TTTTTT....", "...w......w...", "...w......w...", "...tttttttt...", "...w......w...", "..w........w..", "..w........w..", "..tttttttttt..", "..w........w..", "..w........w..", ".w..........w.", ".tttttttttttt.", ".w..........w.", ".w..........w.", "w............w", "W............W"], dx: 3, dy: -1, foot: 14 },
+  candles: { rows: (t) => (t.look ? ["..Y.....Y..", "..y..Y..y..", "..p..y..p..", "..p..p..p.."] : ["...........", "..k.....k..", "..p..k..p..", "..p..p..p.."]).concat(["ddddddddddd", ".....d.....", ".....d.....", ".....d.....", ".....d.....", ".....d.....", ".....d.....", ".....d.....", "...DDDDD...", "..DDDDDDD.."]), dx: 4, dy: 2, foot: 17 },
+  signpost: { rows: () => ["pppppppppppppppp", "pkkpkpkkkppkkppp", "pkpkpkpkppkpkkpp", "pppppppppppppppp", "PPPPPPPPPPPPPPPP", "...d........d...", "...d........d...", "...d........d...", "...d........d...", "...d........d...", "...d........d...", "...D........D..."], dx: 2, dy: 3, foot: 15 },
+  // what's left of a door, and whatever was against it
+  litter: { rows: () => ["....tt......w...", ".tttttt...www...", "...TTTT..ww.....", "ww....tttttt....", ".www..TTTTTT..tt", "....ww......ttt.", "tttt....www..T..", "TTT....ww......."], dx: 2, dy: 8, foot: 0 },
+};
 const CHAIR = ["..wwwwww..", "..wWWWWw..", "..w....w..", ".wwwwwwww.", ".WWWWWWWW.", ".d......d.", ".d......d."];
 
 /** Something standing in a room. */
 export function paintThing(t: Thing): Sprite {
+  const flat = FLATS[t.what];
+  if (flat) {
+    const rows = flat.rows(t), a = new Art(Math.max(...rows.map((r) => r.length)) + 2, rows.length + 2);
+    a.rows(rows, 1, 1, { k: c("ink:1"), i: c("ink:2"), c: c(t.what === "telly" ? "cyan:1" : "cyan:2"), C: c("cyan:3"), d: c("dust:2"), D: c("dust:1"), p: c("dust:5"), P: c("dust:4"), t: c("wood:3"), T: c("wood:1"), w: c("wood:2"), W: c("wood:0"), y: c("gold:3"), Y: c("gold:4") });
+    return { art: edged(a), x: EDGE + t.x * T + flat.dx - 1, y: TOP + t.y * T + flat.dy - 1, foot: flat.foot ? TOP + t.y * T + flat.foot : 0 };
+  }
   if (t.what === "chair") {
     const a = new Art(12, 9), rows = CHAIR;
     a.rows(rows, 1, 1, { w: c("wood:3"), W: c("wood:2"), d: c("wood:0") });
@@ -320,6 +341,12 @@ export function paintThing(t: Thing): Sprite {
   m.top(a, 2, y, w, d, t);
   // its foot is the bottom of its last tile, a little in from the edge
   return { art: edged(a), x: EDGE + t.x * T, y: TOP + t.y * T + t.h * T - 3 - m.tall - d - spare, foot: TOP + (t.y + t.h) * T - 3 };
+}
+/** The same thing with a gold line round it: it's there to be used. */
+export function gilded(s: Sprite): Sprite {
+  const { w, h, px } = s.art, out = blank(w + 2, h + 2), at = (x: number, y: number) => (x >= 0 && y >= 0 && x < w && y < h ? px[y * w + x] : 0);
+  for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) out.px[(y + 1) * out.w + x + 1] = at(x, y) || (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1) ? c("gold:3") : 0);
+  return { ...s, art: out, x: s.x - 1, y: s.y - 1 };
 }
 /** A dark line round whatever's been drawn. */
 function edged(a: Art): Pixels {

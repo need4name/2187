@@ -55,5 +55,19 @@
       "sex": "F", "age": "adult", "seed": 7, "style": "shaved", "beard": "none", "top": "vest", "shirt": ["brick", 1], "trim": ["dust", 2], "mark": ["bar"],
       "pheno": {"skin": "skinAB", "hairColour": "black", "hairTexture": "coily", "face": "broad", "nose": "broad", "brows": "heavy", "eyeShape": "narrow", "eyeColour": "brown", "lips": "average", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": 0.6}
     }
+  },
+  "sol": {
+    "name": "Sol", "later": true, "shape": "plain", "wears": ["dust", 3], "hair": ["sand", 3], "skin": "skinC",
+    "portrait": {
+      "sex": "M", "age": "young", "seed": 7, "style": "short", "beard": "none", "top": "shirt", "shirt": ["dust", 1], "trim": ["sand", 1], "mark": [],
+      "pheno": {"skin": "skinC", "hairColour": "blonde", "hairTexture": "straight", "face": "average", "nose": "small", "brows": "light", "eyeShape": "almond", "eyeColour": "blue", "lips": "average", "ears": "out", "freckles": "none", "balding": "keeps", "height": 0, "build": -0.3}
+    }
+  },
+  "ada": {
+    "name": "Ada", "later": true, "shape": "plain", "wears": ["denim", 1], "hair": ["dust", 3], "skin": "skinAB",
+    "portrait": {
+      "sex": "F", "age": "elder", "seed": 3, "style": "bun", "beard": "none", "top": "coat", "shirt": ["denim", 0], "trim": ["sand", 1], "mark": ["line", "dots"],
+      "pheno": {"skin": "skinAB", "hairColour": "black", "hairTexture": "wavy", "face": "average", "nose": "straight", "brows": "arched", "eyeShape": "hooded", "eyeColour": "brown", "lips": "full", "ears": "flat", "freckles": "none", "balding": "keeps", "height": 0, "build": 0}
+    }
   }
 }

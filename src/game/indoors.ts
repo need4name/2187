@@ -6,6 +6,7 @@ import { Own, STOPS } from "../inside/bot";
 import { getOut, give, halt, offersAt, type Offer } from "../inside/offers";
 import { about, busy, comeOut, goInside, laden, outdoors, sight, roundAhead, standing, turn, up, watched, type Grade } from "../inside/rules";
 import { hashSeed } from "../lineage/rng";
+import { nextLine, reply, scene } from "../opening/rules";
 import { atDoor, bagged, settled, whisper, type Whisper } from "../tell/inside";
 import { overTheWall, raided } from "../inside/raid";
 import { clamp } from "../world/dice";
@@ -19,6 +20,8 @@ import type { Game } from "./types";
 
 /** Seconds on screen to a turn: with you, and when they've been left to it. */
 export const TURN = 0.3, OWN = 0.17;
+/** And when it's all going on without you. */
+const SLOW = 0.62;
 /** However long you leave them waiting, somebody looks round after this many turns. */
 const WAIT = 5, MOST = 40;
 
@@ -43,7 +46,7 @@ export interface Indoors {
   note: string | null;
   pointed: Set<string>;
 }
-export const newIndoors = (w: World): Indoors => ({ who: null, at: null, door: null, offers: [], out: false, run: false, ran: 0, waits: false, clock: 0, own: null, said: w.inside && !w.inside.turn ? atDoor(w) : null, note: null, pointed: new Set() });
+export const newIndoors = (w: World): Indoors => ({ who: null, at: null, door: null, offers: [], out: false, run: false, ran: 0, waits: false, clock: 0, own: null, said: w.inside && !w.inside.turn && !w.opening ? atDoor(w) : null, note: null, pointed: new Set() });
 
 /** In they go, with you. */
 export function enter(g: Game, party: string) {
@@ -64,15 +67,42 @@ const clear = (u: Indoors) => {
   u.note = null;
 };
 
+/** The day it happened has things to say, and they're heard before anything else is done. */
+function firstDay(g: Game, a: string): boolean {
+  const { w, ui } = g, o = w.opening!, u = (ui.indoors ??= newIndoors(w)), [, what, x = ""] = a.split(":"), was = o.scene;
+  if (what === "skip") {
+    if (o.auto) return true;
+    if (u.run) stopHere(u);
+    const on = !u.out;
+    clear(u);
+    u.out = on;
+    return true;
+  }
+  if (what === "later") {
+    o.over = true;
+    return true;
+  }
+  if (what === "say") reply(w, Number(x));
+  else if (o.auto || what === "out" || what === "leave") return true;
+  else if (o.lines.length) nextLine(w);
+  else return !w.inside;
+  clear(u);
+  u.said = null;
+  if (o.scene !== was) ui.indoors = newIndoors(w);
+  return true;
+}
+
 export function indoorsAct(g: Game, a: string) {
-  const { w, ui } = g, i = w.inside;
+  const { w, ui } = g;
+  if (w.opening && firstDay(g, a)) return;
+  const i = w.inside;
   if (!i) return;
   const u = (ui.indoors ??= newIndoors(w)), [, what, x = "", y = ""] = a.split(":");
   if (i.over) return finish(g);
   switch (what) {
     case "tap": {
       const at = Number(x), door = y === "" ? null : Number(y);
-      if (u.run) return void stopHere(w, u);
+      if (u.run) stopHere(u); // hold on, everybody: this
       if (!(at >= 0 && at < i.room.length) || (door !== null && !i.doors[door])) return;
       // one of your own: just them, then
       const m = about(i).find((q) => q.at === at);
@@ -96,7 +126,7 @@ export function indoorsAct(g: Game, a: string) {
       clear(u);
       return go(u, !busy(i));
     case "stop":
-      return stopHere(w, u);
+      return stopHere(u);
     case "out": {
       if (u.out) return clear(u);
       clear(u);
@@ -114,15 +144,15 @@ export function indoorsAct(g: Game, a: string) {
   }
 }
 function pick(w: World, u: Indoors, who: string) {
-  if (u.run) stopHere(w, u);
+  if (u.run) stopHere(u);
   const was = u.who;
   clear(u);
   u.who = was === who || !about(w.inside!).some((m) => m.who === who) || about(w.inside!).length < 2 ? null : who;
 }
-function stopHere(w: World, u: Indoors) {
+/** Hold on. They all remember what they were doing, and go on with it unless they're told something else. */
+function stopHere(u: Indoors) {
   u.run = false;
   u.own = null;
-  halt(w);
   clear(u);
 }
 function choose(g: Game, k: number) {
@@ -143,7 +173,11 @@ function go(u: Indoors, waits = false) {
 
 /** So many seconds on screen. True when a turn's gone by. */
 export function indoorsBeat(g: Game, seconds: number): boolean {
-  const { w, ui } = g, i = w.inside!, u = (ui.indoors ??= newIndoors(w));
+  const { w, ui } = g, i = w.inside!, u = (ui.indoors ??= newIndoors(w)), o = w.opening;
+  if (o?.auto && !u.run) {
+    go(u);
+    u.clock = SLOW * 2;
+  }
   if (!u.run) return false;
   u.clock -= seconds;
   if (u.clock > 0) return false;
@@ -153,7 +187,27 @@ export function indoorsBeat(g: Game, seconds: number): boolean {
     finish(g);
     return true;
   }
-  const beats = turn(w), says = whisper(w, beats, u.pointed), stop = beats.some((b) => STOPS.has(b.is));
+  const beats = turn(w);
+  if (o) {
+    const at = o.scene, had = o.lines.length;
+    scene(w, beats);
+    if (o.auto) {
+      u.clock = SLOW;
+      return true;
+    }
+    if (o.scene !== at) {
+      ui.indoors = newIndoors(w);
+      return true;
+    }
+    if (o.lines.length > had || (o.lines.length && u.run)) {
+      // somebody's talking: stop and hear it, and leave whatever they were doing half done
+      u.run = false;
+      u.said = null;
+      clear(u);
+      return true;
+    }
+  }
+  const says = whisper(w, beats, u.pointed), stop = beats.some((b) => STOPS.has(b.is));
   u.ran++;
   if (says) u.said = says;
   else if (u.ran > 3) u.said = null;
@@ -204,16 +258,17 @@ function finish(g: Game) {
 export function floorOf(g: Game): Floor | null {
   const { w, ui } = g, i = w.inside;
   if (!i) return null;
-  const u = (ui.indoors ??= newIndoors(w)), now = sight(i), seen = i.seen.map((s, t) => (now[t] ? 2 : s ? 1 : 0)), lead = about(i).find((m) => m.who === u.who) ?? about(i)[0], marks = u.run ? [] : u.offers;
+  // on an ordinary morning there's nothing to be careful of, and you can see right in through the glass
+  const u = (ui.indoors ??= newIndoors(w)), now = i.calm ? new Uint8Array(i.room.length).fill(1) : sight(i), seen = i.seen.map((s, t) => (now[t] ? 2 : s ? 1 : 0)), lead = about(i).find((m) => m.who === u.who) ?? about(i)[0], marks = u.run ? [] : u.offers;
   const middle = [u.at, lead?.at].filter((t): t is number => t != null);
   return {
-    id: `${i.place}:${i.party}`, turn: i.turn, secs: u.own ? OWN : TURN, running: u.run,
+    id: `${i.place}:${i.party}`, turn: i.turn, secs: u.own ? OWN : TURN, running: u.run, uses: [...(i.uses ?? []).filter((q) => q.on).flatMap((q) => q.tiles), ...(i.marks ?? [])],
     w: i.w, h: i.h, room: i.room, rooms: i.rooms, doors: i.doors, things: i.things, glass: i.glass, dark: i.dark, kind: i.kind,
     piles: i.piles.filter((p) => p.much > 0 && i.seen[p.at]),
     mates: i.mates.filter((m) => up(i, m) && !m.away).map((m) => ({ who: m.who, trail: [m.was, ...m.trail], left: m.left, low: m.pace === "creep", does: m.job && !m.way.length ? m.job.do : null, pack: laden(w, m), on: u.who === m.who })),
     lost: i.mates.filter((m) => i.lost.includes(m.who)).map((m) => ({ who: m.who, at: m.at, left: m.left })),
-    others: i.others.filter((o) => (o.down ? o.seen : now[o.at] || now[o.was] || (o.seen && o.is < 2))).map((o) => ({ id: o.id, trail: [o.was, ...o.trail], is: o.down ? ("down" as const) : o.is, kind: o.kind, cold: !!i.camp && w.camps[i.camp]?.temper === "machines", left: o.left, rags: o.rags, hair: o.hair, clear: !!now[o.at] || !!now[o.was], next: o.kind === "guard" && now[o.at] ? [o.at, ...roundAhead(i, o, 5).map((q) => q.at)].filter((t, k, l) => t !== l[k - 1]) : [] })),
-    seen, beats: i.beats.filter((b) => ["noise", "blow", "down", "hurt", "bitten", "lost", "shot", "missed", "thrown", "bang", "broke"].includes(b.is)),
+    others: i.others.filter((o) => (o.down ? o.seen : now[o.at] || now[o.was] || (o.seen && o.is < 2))).map((o) => ({ id: o.id, trail: [o.was, ...o.trail], is: o.down ? ("down" as const) : o.is, kind: o.kind, ...(w.opening ? { name: o.name ?? (o.id < 100 ? `any:${o.id * 5 + 2}` : undefined), stopped: !!o.stopped, talks: !!i.uses?.some((q) => q.on && q.who === o.id) } : {}), cold: !!i.camp && w.camps[i.camp]?.temper === "machines", left: o.left, rags: o.rags, hair: o.hair, clear: !!now[o.at] || !!now[o.was], next: o.kind === "guard" && now[o.at] ? [o.at, ...roundAhead(i, o, 5).map((q) => q.at)].filter((t, k, l) => t !== l[k - 1]) : [] })),
+    seen, beats: i.beats.filter((b) => ["noise", "blow", "down", "hurt", "bitten", "lost", "shot", "missed", "thrown", "bang", "broke", "turned"].includes(b.is)),
     mark: { at: u.at, door: u.door, ways: marks.length ? marks[0].orders.filter((o) => o.way.length).map((o) => [o.m.at, ...o.way]) : [], heard: marks.map((o) => ({ tiles: o.told.heard, bad: o.bad })).filter((q) => q.tiles.length) },
     watched: i.camp ? watched(i) : [],
     middle,

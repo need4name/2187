@@ -75,7 +75,8 @@ export const kindOf = (id: string): Kind => KINDS[PLACE[id].kind];
 
 export const FIRST = people as unknown as Record<string, { age: number; past: string; stats: number[]; skills: Bits<Skill>; nature: number[]; marks: string[]; job: string; sick?: number }> & { like: [string, string, number, number][] };
 export const CREW = crew as unknown as Record<string, { name: string; shape: string; portrait: { sex: "F" | "M"; age: string; seed: number; style: string; beard: string; top: string; shirt: [string, number]; trim: [string, number]; mark: string[]; hairCol?: string; pheno: Record<string, string | number> } }>;
-export const FIRST_EIGHT = Object.keys(crew).filter((k) => k !== "about");
+/** The ones who are there whatever you do. Anybody marked "later" turns up, or doesn't. */
+export const FIRST_EIGHT = Object.keys(crew).filter((k) => k !== "about" && !(crew as Record<string, { later?: boolean }>)[k].later);
 
 export interface WorkKind {
   name: string;

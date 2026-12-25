@@ -11,7 +11,7 @@ const all = new Set((Object.keys(palette.ramps) as (keyof typeof palette.ramps)[
 const used = (p: { px: Uint32Array }) => new Set([...p.px].filter((c) => c >>> 24));
 const some = (a: Set<number>, b: Set<number>) => [...a].some((c) => b.has(c));
 
-const everybody = Object.keys(crew).filter((k) => k !== "about");
+const everybody = Object.keys(crew).filter((k) => k !== "about" && !(crew as Record<string, { later?: boolean }>)[k].later);
 const people = everybody.flatMap((who) => [false, true].flatMap((low) => [false, true].flatMap((stride) => [false, true].map((left) => personFigure(who, low, stride, left)))));
 const dead = (walks: number) => [0, 1, 2, 3, 4].flatMap((rags) => [0, 1, 2, 3, 4].flatMap((hair) => [false, true].map((stride) => deadFigure(walks, stride, rags, hair, stride))));
 

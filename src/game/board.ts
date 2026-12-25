@@ -7,7 +7,7 @@ import type { Camera } from "../map/camera";
 import { col, darker } from "../map/palette";
 import { gridOf, sound, straight } from "../inside/floor";
 import { deadAt, machineAt, personAt, type Pose } from "../inside/figures";
-import { corner, EDGE, paintFloor, paintPile, paintThing, sizeOf, T, TOP, type Sprite } from "../inside/paint";
+import { corner, EDGE, gilded, paintFloor, paintPile, paintThing, sizeOf, T, TOP, type Sprite } from "../inside/paint";
 import type { Beat } from "../inside/types";
 import { dressOf, type Dress, type Figure } from "../people/figure";
 import type { Look } from "../people/portrait";
@@ -16,7 +16,7 @@ import { N } from "../world/content";
 import type { Floor } from "./messages";
 import { anyDress } from "./paint";
 
-const NEVER = col("ink:2"), GROUND = "rgb(28,23,20)", GOLD = col("gold:3"), GOLD_LIT = col("gold:4"), GOLD_DARK = col("gold:0"), PALE = col("dust:5"), RED = col("red:3"), INK = col("ink:0");
+const NEVER = col("ink:2"), GROUND = "rgb(28,23,20)", GOLD = col("gold:3"), GOLD_LIT = col("gold:4"), GOLD_DARK = col("gold:0"), PALE = col("dust:5"), RED = col("red:3"), INK = col("ink:0"), CYAN = col("cyan:3");
 const NEAR = 3.4; // tiles round somebody that their eyes, or their lamp, make plain
 const GUARDS = ["wood:2", "denim:2", "brick:2", "rust:1"]; // never green: that's for the dead
 const RIPPLE = 0.5, FLASH = 0.2; // seconds
@@ -80,7 +80,7 @@ export class Board {
       const g = gridOf(f as never), woke = f.others.some((o) => o.is === 2 || o.is === 3);
       this.rings = f.beats.filter((b) => b.is === "noise" && (b.r ?? 0) > 1.5).sort((a, b) => b.r! - a.r!).slice(0, 3).map((b) => ({ far: sound(g, b.at!, b.r! + 0.01), r: b.r!, at: 0, bad: woke }));
     } else if (f.mark.at !== was.mark.at || String(f.middle) !== String(was.middle)) this.held = true;
-    const sign = JSON.stringify([f.id, f.doors.map((d) => [d.open, d.gone, d.lock]), f.glass.length]);
+    const sign = JSON.stringify([f.id, f.doors.map((d) => [d.open, d.gone, d.lock]), f.glass.length, f.things.map((t) => [t.what, t.x, t.y, t.look])]);
     if (sign !== this.drawn) {
       this.ground = paintFloor(f);
       this.drawn = sign;
@@ -113,8 +113,8 @@ export class Board {
     };
     this.still = [];
     for (const t of f.things) {
-      const l = of(t.x, t.y, t.w, t.h);
-      if (l) this.still.push({ ...paintThing(t), level: l });
+      const l = of(t.x, t.y, t.w, t.h), s = paintThing(t), used = f.uses.some((q) => q % f.w >= t.x && q % f.w < t.x + t.w && ((q / f.w) | 0) >= t.y && ((q / f.w) | 0) < t.y + t.h);
+      if (l) this.still.push({ ...(used ? gilded(s) : s), level: used && l === 2 ? 3 : l });
     }
     for (const p of f.piles) {
       const on = p.on >= 0 ? f.things[p.on] : null, l = Math.max(level[p.at], 1) as Level;
@@ -133,8 +133,13 @@ export class Board {
   private place(cam: Camera, dt: number): boolean {
     const f = this.floor!, { w, h } = sizeOf(f), side = cam.covered.left > 0, k = (this.k = this.size(cam)), W = w * k, H = h * k, free = cam.free, up = side ? 0 : cam.standing.above * cam.dpr, m = 4 * cam.dpr, room = { x0: free.x - free.w / 2, x1: free.x + free.w / 2 - (side ? 360 * cam.dpr : 0), y0: free.y - free.h / 2, y1: free.y + free.h / 2 - up };
     const at = (f.middle.length ? f.middle : [0]).map((t) => corner(f.w, t)), mid = (l: number[], most: number) => (Math.max(...l) - Math.min(...l) + T * 3) * k > most ? l[0] + T / 2 : (Math.max(...l) + Math.min(...l) + T) / 2; // both of them if they'll fit, or else what you touched
-    const fit = (long: number, a: number, b: number, focus: number) => (long + m * 2 <= b - a ? (a + b - long) / 2 : Math.max(b - m - long, Math.min(a + m, (a + b) / 2 - focus * k)));
-    const x = fit(W, room.x0, room.x1, mid(at.map((p) => p[0]), room.x1 - room.x0)), y = fit(H, room.y0, room.y1, mid(at.map((p) => p[1]), room.y1 - room.y0));
+    // it only moves if it has to: a card coming and going below shouldn't have the floor sliding about
+    const fit = (long: number, a: number, b: number, focus: number, now: number) => {
+      if (long + m * 2 <= b - a) return this.placed ? Math.max(a + m, Math.min(b - m - long, now)) : (a + b - long) / 2;
+      const at = now + focus * k, slack = (b - a) * 0.22, to = this.placed ? now + Math.max(0, a + slack - at) - Math.max(0, at - b + slack) : (a + b) / 2 - focus * k;
+      return Math.max(b - m - long, Math.min(a + m, to));
+    };
+    const x = fit(W, room.x0, room.x1, mid(at.map((p) => p[0]), room.x1 - room.x0), this.x), y = fit(H, room.y0, room.y1, mid(at.map((p) => p[1]), room.y1 - room.y0), this.y);
     if (!this.placed) {
       this.x = x;
       this.y = y;
@@ -252,6 +257,12 @@ export class Board {
         if (dy < 0 || q !== b) dot(p, q + 1, INK);
       }
     };
+    // a door that's there to be gone through
+    for (const d of f.doors) if (!d.gone && !d.open && f.uses.includes(d.a) && f.uses.includes(d.b)) {
+      const [x, y] = corner(f.w, d.a), [X, Y, W2, H2] = d.b === d.a + f.w ? [x + 2, y + T - 4, T - 4, 15] : [x + T - 5, y + 1, 10, T - 2];
+      for (let k = 0; k < W2; k++) for (const q of [Y, Y + H2 - 1]) dot(X + k, q, GOLD);
+      for (let k = 0; k < H2; k++) for (const q of [X, X + W2 - 1]) dot(q, Y + k, GOLD);
+    }
     if (f.mark.door !== null) {
       const d = f.doors[f.mark.door], [x, y] = corner(f.w, d.a);
       if (d.b === d.a + f.w) corners(x + 1, y + T - 5, T - 2, 17);
@@ -272,6 +283,10 @@ export class Board {
       if (b.at === undefined || !["hurt", "bitten", "lost", "down", "bang", "broke"].includes(b.is)) continue;
       const [x, y] = corner(f.w, b.at), c = b.is === "hurt" || b.is === "bitten" || b.is === "lost" ? RED : PALE, r = hit < FLASH / 2 ? 3 : 6;
       for (const [a, z] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) for (let i = r; i < r + 3; i++) dot(Math.round(x + T / 2 + a * i), Math.round(y + 3 + z * i), c);
+    }
+    for (const b of f.beats) if (b.is === "turned" && this.at < FLASH * 1.5) {
+      const [x, y] = corner(f.w, b.at!);
+      for (const [a, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = 1; i < (this.at < FLASH * 0.7 ? 7 : 4); i++) dot(x + T / 2 + a * i, y - 4 + z * i, CYAN);
     }
     for (const b of f.beats) if (b.is === "thrown" && u < 1) {
       const [x0, y0] = corner(f.w, b.at!), [x1, y1] = corner(f.w, b.to!), x = Math.round(x0 + (x1 - x0) * u + T / 2), y = Math.round(y0 + (y1 - y0) * u + 6 - Math.sin(u * Math.PI) * 16);
@@ -315,7 +330,10 @@ export class Board {
           const dress: Dress = { ...anyDress(`any:${o.id * 7 + o.rags}`), shape: o.rags % 2 ? "hood" : "plain", cloth: GUARDS[(o.id + o.rags) % GUARDS.length] }, pose: Pose = is === "down" ? "laid" : is === 0 ? "laid" : blow ? (u < 0.45 ? "raise" : "swing") : going ? (Math.floor(d / 9) % 2 ? "step" : "step2") : "stand";
           put(this.one(`h${o.id}/${pose}/${left}/${is === 3}/${f.dark}`, () => personAt(dress, pose, left, { lamp: f.dark && is !== 0, rim: is === 3 })), x, y, level);
         }
-      } else put(this.one(`z${is}/${o.kind}/${going && Math.floor(d / 7) % 2 === 1}/${o.rags}/${o.hair}/${left}`, () => deadAt(is, o.kind, going && Math.floor(d / 7) % 2 === 1, o.rags, o.hair, left)), x, y, is === "down" && !o.clear ? 1 : level);
+      } else if (o.kind === "folk") {
+        const look = o.name ? this.looks[o.name] : undefined, dress = look ? dressOf(look) : anyDress(o.name ?? "any:1"), pose: Pose = is === "down" ? "laid" : going ? (Math.floor(d / 9) % 2 ? "step" : "step2") : "stand";
+        put(this.one(`f${o.name}/${JSON.stringify(look)}/${pose}/${left}/${o.stopped}/${o.talks}`, () => personAt(dress, pose, left, { chip: o.stopped, rim: o.talks ? "gold" : false })), x, y, level);
+      } else put(this.one(`z${is}/${o.kind}/${going && Math.floor(d / 7) % 2 === 1}/${o.rags}/${o.hair}/${left}/${o.name}`, () => deadAt(is, o.kind, going && Math.floor(d / 7) % 2 === 1, o.rags, o.hair, left, o.name ? anyDress(o.name) : undefined)), x, y, is === "down" && !o.clear ? 1 : level);
     }
     return out;
   }
