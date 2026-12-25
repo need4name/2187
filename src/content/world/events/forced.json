@@ -378,9 +378,9 @@
     "who": { "a": "most kind" }, "where": "{b}, by the window",
     "says": ["It'll be tonight. My hands have gone quiet. I'd like to be outside for it, if somebody'll walk with me. Not far. Where you can see the road.", "I've done my jobs. The jars want turning, somebody'll have to remember. It's tonight, isn't it. It's all right. Nobody has to say."],
     "tags": [
-      { "icon": "walk", "word": "Walk out with {b}", "says": "{a} will go", "do": "goodbye b walked; strain a 14; nature a kind 1; mood 2 'We walked {b} out'", "best": true },
-      { "icon": "home", "word": "Stay in, all of us", "says": "and somebody sits near the door", "do": "chance 0.75 { goodbye b sat; strain all -3; loyal all 2; mood 4 'We all sat up with {b}' } { turned b; mood -3 'We all sat up with {b}' }" },
-      { "icon": "door", "word": "Shut the door on it", "says": "", "do": "goodbye b shut; loyal all -3; fame hard 3; mood -9 'We shut the door on {b}'", "bad": true }
+      { "icon": "walk", "word": "Walk out with {b}", "says": "{a} will go", "do": "goodbye b walked; strain a 14; nature a kind 1; mood 2 'We walked {b} out'; say 'As far as the road. {b} wanted to see the road. Then I came back.' a", "best": true },
+      { "icon": "home", "word": "Stay in, all of us", "says": "and somebody sits near the door", "do": "chance 0.75 { goodbye b sat; strain all -3; loyal all 2; mood 4 'We all sat up with {b}'; say 'We sat up. Somebody read out loud. I couldn't tell you what.' a } { turned b; mood -3 'We all sat up with {b}' }" },
+      { "icon": "door", "word": "Shut the door on it", "says": "", "do": "goodbye b shut; loyal all -3; fame hard 3; mood -9 'We shut the door on {b}'; say 'It's gone quiet in there now.' a", "bad": true }
     ]
   },
   "bite_hidden": {

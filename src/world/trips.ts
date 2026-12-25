@@ -1,10 +1,11 @@
 // Groups that are out: how long it'll take them, what goes wrong on the road, what they do when they get there, and
 // what they bring back. When a group is being walked for real on the map, only its steps are left to the street; what
 // happens to it is decided here either way.
+import said from "../content/world/said.json";
 import { coldDead, dayOf, isDark, outIn, weatherOf } from "./calendar";
 import { draw, put } from "./calls";
 import { GROUNDS, KINDS, N, OUTSIDE, PLACE, PLACES, kindOf } from "./content";
-import { clamp, dice, newId, sum } from "./dice";
+import { clamp, dice, inTurn, newId, sum } from "./dice";
 import { scuffle, type Fight } from "./fights";
 import { addStores, capacity, noStores, taking, weigh } from "./home";
 import { apart, onRing } from "./land";
@@ -15,7 +16,7 @@ import { holds, teach } from "./script";
 import { discover } from "./story";
 import { together } from "./ties";
 import { GOODS, type Call, type For, type Good, type How, type Party, type Person, type Stores, type Trouble, type World } from "./types";
-import { amounts, called, cap, inWords, isAre, itThey, likely, listed, roughly } from "./words";
+import { amounts, called, cap, capitals, inWords, isAre, itThey, likely, listed, roughly } from "./words";
 
 export interface Going {
   people: string[];
@@ -163,12 +164,14 @@ export function after(w: World, g: Party, f: Fight, where = "outside") {
   }
   return left;
 }
-export function stand(w: World, g: Party, n: number) {
+/** They stand and fight. False when there were too many, and they had to run for it after all. */
+export function stand(w: World, g: Party, n: number): boolean {
   const people = partyPeople(w, g), f = scuffle(w, people, n, { held: 0.1 });
   for (const p of people) if (!p.dead) against(p, { brave: 1 }, 3);
   after(w, g, f);
   if (f.left > 0) runFor(w, g, f.left);
   else if (partyPeople(w, g).some((p) => p.hurt > 60)) turnBack(w, g);
+  return f.left <= 0;
 }
 export function runFor(w: World, g: Party, n: number) {
   const people = partyPeople(w, g);
@@ -364,6 +367,15 @@ export function home(w: World, g: Party) {
 
 // ------------------------------------------------------------------------------------------ what you tell them
 const of = (w: World, c: Call) => w.parties.find((g) => g.id === c.who.party);
+const asTheyWere = (w: World, g: Party) => partyPeople(w, g).map((p) => ({ p, hurt: p.hurt }));
+/** It was you who said what to do, so whoever's leading (or `who` did it) says how it went. */
+function went(w: World, how: "hid" | "stood" | "ran" | "ran_dropped" | "hurried" | "drew" | "gutter", was: ReturnType<typeof asTheyWere>, who?: Person) {
+  const left = was.filter((x) => !x.p.dead).map((x) => x.p), lost = was.find((x) => x.p.dead)?.p, lead = who && !who.dead ? who : left[0];
+  if (!lead) return; // there's nobody to say
+  const hurt = was.filter((x) => !x.p.dead && x.p.hurt > x.hurt + 8).map((x) => x.p), b = lost ?? hurt.find((p) => p !== lead) ?? hurt[0];
+  const l = lost ? "road_lost" : how === "gutter" || !b ? (`road_${how}` as const) : b === lead ? "road_hurt_me" : "road_hurt";
+  w.passing = { who: lead.id, camp: null, says: inTurn(w, l, said[l]).replaceAll("{b}", b?.name ?? ""), at: w.t };
+}
 teach({
   hide: (w, c) => {
     const g = of(w, c), n = Number(c.who.n ?? 1);
@@ -371,7 +383,7 @@ teach({
     const people = partyPeople(w, g);
     g.orders = "hide";
     g.since += 0.4;
-    if (dice(w).chance(hideOdds(w, people))) w.passing = { who: c.from, camp: null, says: "They've gone by.", at: w.t };
+    if (dice(w).chance(hideOdds(w, people))) went(w, "hid", asTheyWere(w, g));
     else put(w, "caught", { party: g.id, where: placeName(g), who: { a: people[0].id, n: String(n), ...roadOdds(w, g, n) } });
   },
   hurry: (w, c) => {
@@ -380,30 +392,37 @@ teach({
     const people = partyPeople(w, g), n = Number(c.who.n ?? 1);
     for (const p of people) p.tired = clamp(p.tired + 6);
     g.orders = "on";
-    if (dice(w).chance(runOdds(w, people, n))) g.behind += Math.round(n * 0.3);
+    if (dice(w).chance(runOdds(w, people, n))) {
+      g.behind += Math.round(n * 0.3);
+      went(w, "hurried", asTheyWere(w, g));
+    }
     else put(w, "caught", { party: g.id, where: placeName(g), who: { a: people[0].id, n: String(n), ...roadOdds(w, g, n) } });
   },
   fight: (w, c) => {
     const g = of(w, c);
     if (!g) return;
     g.orders = "on";
-    stand(w, g, Number(c.who.n ?? 1));
+    const was = asTheyWere(w, g), had = weigh(g.got);
+    went(w, stand(w, g, Number(c.who.n ?? 1)) ? "stood" : weigh(g.got) < had ? "ran_dropped" : "ran", was);
   },
   run: (w, c) => {
     const g = of(w, c);
-    if (g) runFor(w, g, Number(c.who.n ?? 1));
+    if (!g) return;
+    const was = asTheyWere(w, g), had = weigh(g.got);
+    runFor(w, g, Number(c.who.n ?? 1));
+    went(w, weigh(g.got) < had ? "ran_dropped" : "ran", was);
   },
   /** One of them makes a noise and goes the other way, so the rest can walk. */
   drawoff: (w, c) => {
     const g = of(w, c), n = Number(c.who.n ?? 1);
     if (!g) return;
-    const people = partyPeople(w, g), p = best(people, (x) => stat(w, x, "speed") + x.nature.brave), r = dice(w);
+    const people = partyPeople(w, g), p = best(people, (x) => stat(w, x, "speed") + x.nature.brave), r = dice(w), was = asTheyWere(w, g);
     against(p, { brave: 2, kind: 1 }, 4);
     learn(p, "scouting", 0.3);
     if (r.chance(clamp(runOdds(w, [p], n) + 0.12, 0.1, 0.95))) {
-      w.passing = { who: p.id, camp: null, says: "Lost them round the back of the shops.", at: w.t };
       for (const q of people) if (q.id !== p.id) q.loyal = clamp(q.loyal + 3);
     } else after(w, g, scuffle(w, [p], Math.max(1, Math.round(n * 0.7)), { run: true }));
+    went(w, "drew", was, p);
     g.orders = "on";
   },
   gohome: (w, c) => {
@@ -430,7 +449,7 @@ teach({
     } else {
       p.hurt = clamp(p.hurt + 12);
       if (!p.wounds.some((x) => x.what === "ankle")) p.wounds.push({ what: "ankle", since: w.t });
-      w.passing = { who: p.id, camp: null, says: "That gutter wasn't holding anything up. Me included.", at: w.t };
+      went(w, "gutter", asTheyWere(w, g), p);
       turnBack(w, g);
     }
   },
@@ -454,7 +473,7 @@ teach({
     g.far = hoursTo(w, far, partyPeople(w, g), g.how);
     g.due = w.t + g.far + g.stay + hoursTo(w, l[0].far, partyPeople(w, g), g.how);
     g.orders = "on";
-    w.passing = { who: g.people[0], camp: null, says: `We'll try ${l[0].called}.`, at: w.t };
+    w.passing = { who: g.people[0], camp: null, says: capitals(inTurn(w, "road_next", said.road_next).replace("{place}", l[0].called)), at: w.t };
   },
   bags: (w, c, a) => {
     const g = of(w, c);

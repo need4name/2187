@@ -486,7 +486,8 @@ export class Painter {
         if (c.gone && c.id !== "home") continue;
         const [gx, gy] = c.gate;
         if (gx * apu < x0 - 60 * f || gy * apu < y0 - 60 * f || gx * apu > x0 + w + 60 * f || gy * apu > y0 + h + 60 * f) continue;
-        const open = b.bodies.some((p) => p.yours && p.moving && Math.hypot(p.x - gx, p.y - gy) < COMING) || b.out.some((g) => Math.hypot(g.x - gx, g.y - gy) < COMING), dark = night && shade(gx, gy) !== "", key = `${c.id}/${c.tint}/${A}/${open}/${dark}/${c.gate}/${c.posts.gate.tier}`;
+        // it opens for a group going out or coming in, never for whoever's only stood behind it
+        const open = b.out.some((g) => Math.hypot(g.x - gx, g.y - gy) < COMING), dark = night && shade(gx, gy) !== "", key = `${c.id}/${c.tint}/${A}/${open}/${dark}/${c.gate}/${c.posts.gate.tier}`;
         let gate = this.gates.get(key);
         if (!gate) {
           const g = gateOf(c, A, open), art = dark ? { ...g.art, px: g.art.px.map((v) => (v ? mixed(v, 0.4, [1, 1, 1.05]) : 0)) } : g.art;

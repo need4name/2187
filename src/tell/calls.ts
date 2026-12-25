@@ -7,8 +7,9 @@ import { dayOf, hourOf, isDark, light, lying, partOf, seasonOf, weatherOf } from
 import { GROUNDS, KINDS, PLACE, PLACES } from "../world/content";
 import { bedsOf, costOf, lasts, worst } from "../world/home";
 import { outsideNow } from "../world/night";
-import { abed, athome, heads, isChild, stat } from "../world/people";
+import { abed, ageOf, athome, heads, isChild, stat } from "../world/people";
 import { emptied, promises } from "../world/places";
+import { bondKey } from "../world/ties";
 import type { Call, Good, Person, World } from "../world/types";
 import { CALLED, cap, capitals, inWords, roughly } from "../world/words";
 import { tie, type Choice, type Note, type Words } from "./blocks";
@@ -80,15 +81,39 @@ export function idle(w: World): Note | null {
     const who = w.passing.who && w.people[w.passing.who] ? w.passing.who : w.passing.camp ? (w.camps[w.passing.camp]?.leader ?? null) : null;
     return { who, where: g ? `${w.people[g.people[0]]?.name}, ${whereabouts(w, g)}` : who ? w.people[who].name : "", words: w.passing.says, party: g?.id };
   }
-  // whatever's most pressing, and every other part of the day the next thing down, so the same words don't sit there till night
-  const dark = isDark(w.t), all = ideas(w), x = [11, 17].includes(partOf(w.t).at) && all[1]?.much > 2.4 ? all[1] : all[0], watch = dark ? athome(w).filter((p) => p.job === "watch") : [];
+  const dark = isDark(w.t), part = partOf(w.t).at, all = ideas(w), gone = afterwards(w);
+  // the day somebody's gone nobody talks about water tanks
+  if (gone && !(all[0]?.much > 8.5)) return gone;
+  // what's most pressing, first thing and again in the afternoon; and in between the next thing down, or only talk
+  const between = part === 11 || part === 17, x = between ? (all[1]?.much > 4.4 ? all[1] : null) : part === 14 && !(all[0]?.much > 4.4) ? null : all[0], watch = dark ? athome(w).filter((p) => p.job === "watch") : [];
   // after dark it's whoever's on the wall that has something to say, unless something's urgent
   if (watch.length && (!x || x.much < 6.5)) {
-    const n = outsideNow(w), at = partOf(w.t).at, k = hashSeed(w.seed, `night${dayOf(w.t)}/${at}`) >>> 0, p = watch[k % watch.length];
-    return { who: p.id, where: p.name, words: n < 1 ? "Nothing. Not one of them. I don't know that I like it." : capitals(atNight(w, at).replace("{n}", roughly(n))) };
+    const n = outsideNow(w), k = hashSeed(w.seed, `night${dayOf(w.t)}/${part}`) >>> 0, p = watch[k % watch.length];
+    return { who: p.id, where: p.name, words: n < 1 ? "Nothing. Not one of them. I don't know that I like it." : capitals(atNight(w, part).replace("{n}", roughly(n))) };
   }
-  return x ? { who: x.who, where: x.who ? w.people[x.who].name : "", words: x.says } : null;
+  const y = x ?? (dark ? null : byDay(w, part)) ?? all[0];
+  return y ? { who: y.who, where: y.who ? w.people[y.who].name : "", words: y.says } : null;
 }
+/** The rest of the day somebody's died, and the morning after: whoever was closest to them. */
+function afterwards(w: World): Note | null {
+  const p = Object.values(w.people).filter((q) => q.dead && q.camp === "home" && w.t - q.dead.at < 17).sort((a, b) => b.dead!.at - a.dead!.at)[0], home = athome(w).filter((q) => !isChild(w, q) && !abed(q));
+  if (!p || !home.length) return null;
+  const like = (q: Person) => w.bonds[bondKey(p.id, q.id)]?.like ?? 0, by = home.sort((a, b) => like(b) - like(a))[partOf(w.t).at % 2 ? Math.min(1, home.length - 1) : 0];
+  return { who: by.id, where: by.name, words: nextOf(said.gone, hashSeed(w.seed, p.id), Math.floor(w.t / 3)).replaceAll("{name}", p.name) };
+}
+/** Nothing's wrong and nothing's wanted: what people say anyway, about the weather and each other. */
+function byDay(w: World, part: number): { who: string; says: string } | null {
+  const day = dayOf(w.t), k = hashSeed(w.seed, `day${day}/${part}`) >>> 0, up = athome(w).filter((p) => !abed(p) && p.id !== w.leader && ageOf(w, p) > 11);
+  if (up.length < 2) return null;
+  const who = up[k % up.length], other = up.filter((p) => p !== who)[(k >>> 8) % (up.length - 1)], sky = weatherOf(w, day), turn = (l: readonly string[], n: number) => nextOf(l, hashSeed(w.seed, l[0]), n);
+  const weather = sky.sky === "rain" ? said.day_rain : sky.sky === "storm" ? said.day_storm : sky.sky === "dust" ? said.day_dust : lying(w, day) ? said.day_snow : sky.heat > 29 ? said.day_hot : sky.heat < 5 ? said.day_cold : null;
+  const theirs = [...(w.flags.dog ? [said.day_dog] : []), ...(w.flags.bees && sky.heat > 12 ? [said.day_bees] : [])];
+  // the weather at midday every other day, whoever lives with us once in a while, and otherwise nothing in particular
+  const l = weather && part === 11 && day % 2 === 0 ? weather : theirs.length && part === 17 && day % 5 === 0 ? theirs[(day / 5) % theirs.length] : !weather && sky.heat > 15 && part === 14 && day % 4 === 0 ? said.day_warm : said.day;
+  const line = turn(l, l === said.day ? day * 3 + Math.floor((part - 11) / 3) : l === said.day_warm ? day / 4 : day);
+  return { who: who.id, says: capitals(line.replaceAll("{who}", other.name).replace("{day}", WEEK[(((day + 3) % 7) + 7) % 7])) };
+}
+const WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 /** What there is to say for yourself on the wall: once a night it's the weather, when there's any to speak of. */
 function atNight(w: World, at: number): string {
   const h = hourOf(w.t), night = dayOf(w.t - 12), late = h > 1 && h < 6, sky = weatherOf(w, dayOf(w.t)), n = night * 2 + (at === 23 ? 1 : 0), turn = (l: readonly string[], x: number) => nextOf(l, hashSeed(w.seed, l[0]), x);

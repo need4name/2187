@@ -50,8 +50,8 @@ export function whys(w: World, to: Plan["to"]): For[] {
 }
 /** Whoever'd go if nobody said: rested, well, and not all of them. */
 export function wouldGo(w: World, n = 3): string[] {
-  const l = athome(w).filter((p) => canGo(w, p) && ageOf(w, p) >= 15 && p.hurt < 30 && p.sick < 15 && p.id !== w.leader && !(p.job === "doctor" && athome(w).some((q) => q.sick > 40)));
-  const score = (p: Person) => p.tired + (p.set ? 26 : 0) + (p.job === "watch" ? 9 : 0) - p.stats.speed * 1.5 - p.skills.scouting * 1.5 - (p.job === "rest" ? 8 : 0);
+  const l = athome(w).filter((p) => canGo(w, p) && ageOf(w, p) >= 15 && p.hurt < 30 && p.sick < 15 && p.id !== w.leader && !(p.job === "doctor" && athome(w).some((q) => q.sick > 40 || (q.bite && !q.bite.gone))));
+  const score = (p: Person) => p.tired + (p.set ? 26 : 0) + (p.job === "watch" ? 9 : 0) - p.stats.speed * 1.5 - p.skills.scouting * 1.5 - (p.job === "rest" ? 8 : 0) + Math.max(0, ageOf(w, p) - 55) * 1.2;
   return l.sort((a, b) => score(a) - score(b)).slice(0, Math.max(2, Math.min(n, l.length - 3))).map((p) => p.id);
 }
 export function whereTo(w: World, to: Plan["to"]): string {
