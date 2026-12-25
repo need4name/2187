@@ -4,6 +4,7 @@
 // string; from above you watch them on their string, and the gold sun carries the day on.
 import { useEffect, useMemo, useRef, useState } from "react";
 import scene from "../content/street/bromsgrove.json";
+import "./street.css";
 import { loadFaces } from "../ui/faces";
 import { layoutFor, type Kind } from "../ui/layout";
 import { Big, Frame, Group, Note, People, Quiet, Sentence, Stores, Tags, Tiles, type Choice, type Faces, type Member } from "../ui/panels";

@@ -315,7 +315,7 @@ function plan(g: Game, what: string, which: string) {
       ui.pages = [];
       look(g, "party", { id: out.id });
       const l = p.why === "raid" ? said.off_raid : p.to.kind === "camp" ? said.off_camp : dayOf(r.due) > dayOf(w.t) ? said.off_far : said.off;
-      say(g, out.people[0], pick(w, l).replace(/\{when\}/g, (_, at: number) => (at === 0 ? cap(clock(r.due)) : clock(r.due))), out.id);
+      say(g, out.people[0], pick(w, l).replace(/(^|[.?!] )?\{when\}/g, (_, stop?: string) => (stop === undefined ? clock(r.due) : stop + cap(clock(r.due)))), out.id);
       return;
     }
   }

@@ -6,6 +6,7 @@ import { hashSeed } from "../lineage/rng";
 import { scatter, type Placed } from "../street/scatter";
 import type { Dead } from "../street/street";
 import { straightWay, type Nav } from "../walk/nav";
+import { inside, onRing } from "../world/land";
 import { POSTS, type P, type Post, type Siege } from "../world/types";
 import type { Rim } from "./rim";
 
@@ -24,6 +25,17 @@ export class Quick {
   }
 }
 
+/** Where none of them are put by day: inside anybody's wall, or leaning on the outside of it. */
+export function offTheirGround(rings: readonly (readonly P[])[], gap = 24): (x: number, y: number) => boolean {
+  const boxes = rings.map((r) => [Math.min(...r.map((p) => p[0])) - gap, Math.min(...r.map((p) => p[1])) - gap, Math.max(...r.map((p) => p[0])) + gap, Math.max(...r.map((p) => p[1])) + gap]);
+  return (x, y) => rings.some((r, i) => {
+    const b = boxes[i];
+    if (x < b[0] || y < b[1] || x > b[2] || y > b[3]) return false;
+    if (inside(r, x, y)) return true;
+    const [px, py] = onRing(r, x, y);
+    return Math.hypot(px - x, py - y) < gap;
+  });
+}
 const standing = (id: number, seed: number, p: Placed): Dead => ({
   id, x: p.x, y: p.y, walks: p.walks, rags: p.rags, hair: p.hair, left: p.left, mood: p.asleep ? "asleep" : "wandering", nest: -1, inside: false, wait: 0, spot: [p.x, p.y], goal: null, heard: [p.x, p.y], quiet: 0, path: [], aim: null, dice: hashSeed(seed, `dead:${id}`), walked: 0,
 });

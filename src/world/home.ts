@@ -6,7 +6,7 @@ import { DOWN, N, NEARBY, PLACE, ROOMS, SHUT, TAKE, TIERS, WORKS, WOUNDS, YARD }
 import { clamp, dice, newId, sum, whole } from "./dice";
 import { hashSeed } from "../lineage/rng";
 import { area, inside, onRing, stretches } from "./land";
-import { able, ageOf, athome, isChild, learn, mouths, ours, skill, stat, strainOn } from "./people";
+import { able, ageOf, athome, heads, isChild, learn, mouths, ours, skill, stat, strainOn } from "./people";
 import { GOODS, POSTS, type Good, type Home, type Job, type Person, type Post, type Room, type RoomKind, type Stores, type Taken, type Work, type World } from "./types";
 
 export const noStores = (): Stores => Object.fromEntries(GOODS.map((g) => [g, 0])) as Stores;
@@ -31,9 +31,9 @@ export const roomsIn = (id: string) => clamp(Math.round((buildingOf(id).area * M
 export const capacity = (w: World) => ({ food: N.store.food + N.room * roomsOf(w, "store"), water: N.store.water + N.tank * w.home.yard.tanks + N.room * 0.4 * roomsOf(w, "store") });
 export const bedsOf = (w: World) => Math.round(N.bedsAtFirst + N.bedsRoom * roomsOf(w, "beds"));
 
-/** What a day costs, at this time of year. */
-export function needs(w: World): { food: number; water: number; charge: number; timber: number } {
-  const n = mouths(w), sky = weatherOf(w, dayOf(w.t)), h = w.home, cold = clamp((11 - sky.heat) / 11, 0, 1.4), dark = 24 - (light(dayOf(w.t)).dusk - light(dayOf(w.t)).dawn);
+/** What a day costs, at this time of year, for `n` people: the ones at home, unless you say. */
+export function needs(w: World, n = mouths(w)): { food: number; water: number; charge: number; timber: number } {
+  const sky = weatherOf(w, dayOf(w.t)), h = w.home, cold = clamp((11 - sky.heat) / 11, 0, 1.4), dark = 24 - (light(dayOf(w.t)).dusk - light(dayOf(w.t)).dawn);
   const saves = 1 - Math.min(0.24, 0.12 * roomsOf(w, "kitchen")), short = h.rations === "short" ? N.short : 1;
   const thirst = sky.heat >= 33 ? N.scorchDrinks : sky.heat > 27 ? N.hotDrinks : N.drinks;
   const lamps = h.lit ? h.yard.lamps * N.lampCharge * (dark / 12) : 0, metal = sum(athome(w).map((p) => p.implants.length)) * N.implantCharge;
@@ -65,9 +65,9 @@ export const POST_GIVES: Record<string, Partial<Stores>> = {
 };
 const growers = (w: World) => athome(w).filter((p) => p.job === "grow" && !isChild(w, p)).length + Math.min(w.home.settlers * 0.4, w.home.yard.beds / 5);
 
-/** How many days something will last, counting what comes in. */
+/** How many days something will last, counting what comes in, and the ones who are out: they'll want feeding tonight. */
 export function lasts(w: World, g: "food" | "water" | "charge"): number {
-  const use = needs(w)[g] - (g === "water" ? w.home.yard.tanks * N.tankCatches * 0.12 + w.home.yard.well * N.wellGives : makes(w)[g]);
+  const use = needs(w, Math.max(mouths(w), heads(w)))[g] - (g === "water" ? w.home.yard.tanks * N.tankCatches * 0.12 + w.home.yard.well * N.wellGives : makes(w)[g]);
   return use <= 0.02 ? 99 : w.home.stores[g] / use;
 }
 
@@ -101,7 +101,6 @@ export function spiritsOf(w: World): { to: number; why: { why: string; worth: nu
   else say("Nobody to follow", -12);
   return { to: clamp(N.spiritsHome + sum(why.map((x) => x.worth))), why: why.filter((x) => x.worth) };
 }
-const heads = (w: World) => ours(w).length + w.home.settlers;
 
 // ------------------------------------------------------------------------------------------ an hour at home
 /** Everyone eats, drinks, gets warmer or colder, mends, tires and sleeps, for part of a day. */

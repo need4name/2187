@@ -19,20 +19,31 @@ export function forDays(n: number): string {
 /** "for 1" when it follows something else that's said "days" already. */
 const briefly = (n: number) => (n >= 60 ? "plenty" : n < 0.35 ? "nearly gone" : n < 1.5 ? "for one" : `for ${inWords(Math.round(n))}`);
 
-/** The one line over the faces. The dead are counted first after dark. */
-export function line(w: World): Words {
-  const food = lasts(w, "food"), water = lasts(w, "water"), says: string[] = [], bad = (n: number, t: string) => (n < 1.5 ? `*${t}*` : t);
+/** The one line over the faces, in its parts: the dead are counted first after dark, then what's left to eat and drink,
+ *  then whatever else you ought to know. */
+export function lineParts(w: World): { outside: Words; stores: { name: string; act: string; much: string; bad: boolean }[]; food: Words; rest: Words } {
+  const food = lasts(w, "food"), water = lasts(w, "water"), bad = (n: number, t: string) => (n < 1.5 ? `*${t}*` : t);
+  const days = (n: number, after = false) => (n >= 60 ? "plenty" : n < 0.35 ? "nearly gone" : after ? `for ${Math.max(1, Math.round(n))}` : `for ${n < 1.5 ? "a day" : `${Math.round(n)} days`}`);
+  let outside = "";
   if (isDark(w.t) && w.siege) {
     const s = w.siege, out = s.coming + sum(POSTS.map((p) => s.on[p]));
-    says.push(s.inside > 0 ? `*${cap(roughly(s.inside))} in the yard.*` : out < 1 ? "Nothing outside." : `${cap(roughly(out))} outside.`);
+    outside = s.inside > 0 ? `*${cap(roughly(s.inside))} in the yard.*` : out < 1 ? "Nothing outside." : `${cap(roughly(out))} outside.`;
   }
-  says.push(food >= 60 && water >= 60 ? `Plenty of ${tie("food", "open:stores")} and ${tie("water", "open:stores")}.` : `${tie("Food", "open:stores")} ${bad(food, forDays(food))}, ${tie("water", "open:stores")} ${bad(water, briefly(water))}.`);
   const out = w.parties.length, job = w.home.works[0], poorly = athome(w).filter((p) => p.sick > 30 || p.hurt > 42 || (p.bite && !p.bite.gone && p.bite.known)), low = worst(w);
-  if (poorly.length) says.push(`${tie(poorly.length > 1 ? `${cap(inWords(poorly.length))} of us` : poorly[0].name, poorly.length > 1 ? "open:people" : `open:person:${poorly[0].id}`)} ${poorly.length > 1 ? "are" : "is"} in bed.`);
-  else if (low.health < 40) says.push(`${tie(low.post === "gate" ? "The gate" : `The ${low.post} wall`, `open:wall:${low.post}`)}'s going.`);
-  else if (job) says.push(`Building ${tie(costOf(w, job.what).name, "open:works")}.`);
-  else if (!out && !isDark(w.t)) says.push(`Nobody's out.`);
-  return says.join(" ");
+  let rest = "";
+  if (poorly.length) rest = `${tie(poorly.length > 1 ? `${cap(inWords(poorly.length))} of us` : poorly[0].name, poorly.length > 1 ? "open:people" : `open:person:${poorly[0].id}`)} ${poorly.length > 1 ? "are" : "is"} in bed.`;
+  else if (low.health < 40) rest = `${tie(low.post === "gate" ? "The gate" : `The ${low.post} wall`, `open:wall:${low.post}`)}'s going.`;
+  else if (job) rest = `Building ${tie(costOf(w, job.what).name, "open:works")}.`;
+  else if (!out && !isDark(w.t)) rest = "Nobody's out.";
+  return {
+    outside, rest,
+    stores: [{ name: "Food", act: "open:stores", much: days(food).replace("for ", ""), bad: food < 1.5 }, { name: "Water", act: "open:stores", much: days(water).replace("for ", ""), bad: water < 1.5 }],
+    food: food >= 60 && water >= 60 ? `Plenty of ${tie("food", "open:stores")} and ${tie("water", "open:stores")}.` : `${tie("Food", "open:stores")} ${bad(food, days(food))}, ${tie("water", "open:stores")} ${bad(water, days(water, food >= 0.35))}.`,
+  };
+}
+export function line(w: World): Words {
+  const l = lineParts(w);
+  return [l.outside, l.food, l.rest].filter(Boolean).join(" ");
 }
 
 const SKY: Record<string, string> = { clear: "Clear", cloud: "Grey", rain: "Rain", storm: "A storm", scorch: "Too hot to stand in", frost: "Frost", snow: "Snow" };
@@ -58,7 +69,7 @@ export function homePage(w: World): Sheet {
   ];
   return {
     id: "home", title: "Home", under: today(w),
-    blocks: [{ is: "choices", items }, { is: "string" }, words(`${spirits(h.spirits)}. ${tie("Why?", "open:spirits")}`), words(`${cap(inWords(w.record.days))} ${plural(w.record.days, "night")} behind this wall. ${tie("Save, or start again", "open:saves")}`, { soft: true })],
+    blocks: [{ is: "choices", items }, { is: "string" }, words(`${spirits(h.spirits)}. ${tie("Why?", "open:spirits")}`), words(`${w.record.days ? `${cap(inWords(w.record.days))} ${plural(w.record.days, "night")} behind this wall.` : "The first morning behind this wall."} ${tie("Save, or start again", "open:saves")}`, { soft: true })],
   };
 }
 export const far = (u: number) => (u < 0.12 ? "just started" : u < 0.4 ? "begun" : u < 0.6 ? "half done" : u < 0.88 ? "nearly there" : "all but done");

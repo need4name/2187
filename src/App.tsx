@@ -1,7 +1,14 @@
-import { StreetScreen } from "./street/StreetScreen";
+import { lazy, Suspense } from "react";
 
-// The first playable, step by step: Marlbrook and Bromsgrove, and three of your people out on the High Street.
+// Marlbrook and Bromsgrove. The new game is shown with ?new until it's whole; until then, the first small step.
+const New = lazy(() => import("./screen/GameScreen").then((m) => ({ default: m.GameScreen })));
+const Old = lazy(() => import("./street/StreetScreen").then((m) => ({ default: m.StreetScreen })));
+
 export function App() {
-  const maps = `${import.meta.env.BASE_URL}maps/`;
-  return <StreetScreen map={`${maps}marlbrook.json`} nav={`${maps}marlbrook.nav.gz`} />;
+  const maps = `${import.meta.env.BASE_URL}maps/`, Screen = new URLSearchParams(location.search).has("new") ? New : Old;
+  return (
+    <Suspense fallback={null}>
+      <Screen map={`${maps}marlbrook.json`} nav={`${maps}marlbrook.nav.gz`} />
+    </Suspense>
+  );
 }

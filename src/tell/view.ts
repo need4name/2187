@@ -3,7 +3,7 @@
 import { asking, answersTo, idle, noteOf } from "./calls";
 import type { Choice, Face, Note, Sheet, Words } from "./blocks";
 import { along, facts, sentence, toPick, whereabouts, whySays } from "./going";
-import { line, today } from "./home";
+import { line, lineParts, today } from "./home";
 import { page, type Kept } from "./pages";
 import { siegeFaces, siegeLine, siegeNote, siegeTags } from "./night";
 import { state } from "./people";
@@ -11,7 +11,7 @@ import { walkView } from "./walk";
 import type { Foot } from "../game/foot";
 import type { Game } from "../game/types";
 import { MOST_OUT, stakeStop } from "../game/acts";
-import { hourOf, isDark, light, dayOf, nextPart, partOf } from "../world/calendar";
+import { dateOf, hourOf, isDark, light, dayOf, nextPart, partOf } from "../world/calendar";
 import { stopped } from "../world/advance";
 import { TIERS } from "../world/content";
 import { costOf } from "../world/home";
@@ -55,6 +55,9 @@ export interface View {
   today: string;
   due: Due[];
   line: Words;
+  /** how long the food and water will last, for where there's room to say it by itself; and what else the line says */
+  stores: { name: string; act: string; much: string; bad: boolean }[];
+  rest: Words;
   /** what a sentence would mean, one short line each */
   facts: { says: string; bad: boolean }[];
   faces: Face[];
@@ -76,9 +79,13 @@ export interface View {
 }
 
 export function view(g: Game, kept?: Kept, foot: Foot | null = null): View {
+  const v = make(g, kept, foot);
+  return v.line === line(g.w) ? v : { ...v, rest: v.line };
+}
+function make(g: Game, kept: Kept | undefined, foot: Foot | null): View {
   const { w, ui } = g, t = w.t + g.ahead, day = dayOf(t), lit = light(day), days = ui.run?.kind === "days" ? Math.floor((w.t - ui.run.from) / 24) : null, dark = isDark(t) && days === null, c = asking(w), top = ui.pages[ui.pages.length - 1];
   const base: View = {
-    mode: "home", dark, clock: days === null ? hourOf(t) : 12, dawn: lit.dawn, dusk: lit.dusk, today: today(w), due: [], line: line(w), facts: [], faces: [], tiles: null,
+    mode: "home", dark, clock: days === null ? hourOf(t) : 12, dawn: lit.dawn, dusk: lit.dusk, today: today(w), due: [], line: days === null ? line(w) : `**${cap(inWords(days))} ${days === 1 ? "day" : "days"} gone.** It's ${dateOf(day).says}.`, stores: lineParts(w).stores, rest: days === null ? [lineParts(w).outside, lineParts(w).rest].filter(Boolean).join(" ") : "", facts: [], faces: [], tiles: null,
     big: { what: "sun", word: sunWord(w.t), act: "sun" }, small: { icon: "home", word: "Home", act: "open:home" }, note: null, tags: [], sheet: null, shut: null, dim: false, said: ui.answered, running: !!ui.run, days,
   };
   for (const p of w.parties) {
@@ -147,7 +154,7 @@ const homeFaces = (g: Game): Face[] => {
 function tiles(g: Game): Tile[] {
   const { w } = g, n = heads(w) - w.parties.reduce((a, p) => a + p.people.length, 0), t = w.t + g.ahead;
   return [
-    { id: "home", who: "home", with: [], name: "Home", says: `${inWords(n)} ${n === 1 ? "person" : "people"}`, late: false, bad: false, act: "look:home", on: g.ui.look.at === "home" },
+    { id: "home", who: "home", with: [], name: "Home", says: `${inWords(n)} ${n === 1 ? "person" : "people"}`, late: false, bad: false, act: g.ui.look.at === "home" ? "open:home" : "look:home", on: g.ui.look.at === "home" },
     ...w.parties.map((p) => {
       const l = p.people.map((id) => w.people[id]).filter((q) => q && !q.dead), lead = l[0] ?? w.people[p.people[0]], late = t > p.due + 0.5;
       return { id: p.id, who: lead.id, with: l.slice(1).map((q) => q.id), name: lead.name, says: late ? "late" : p.state === "back" ? "coming home" : p.why === "talk" || p.why === "trade" || p.why === "look" || p.why === "raid" || p.why === "clear" || p.why === "take" ? { talk: "talking", trade: "trading", look: "looking", raid: "raiding", clear: "clearing", take: "clearing" }[p.why] : p.why === "anything" ? "scavenging" : p.why, late, bad: l.some((q) => q.hurt > 42 || (q.bite && !q.bite.gone && q.bite.known)), act: g.ui.look.at === "party" && g.ui.look.id === p.id ? `open:party:${p.id}` : `look:party:${p.id}`, on: g.ui.look.at === "party" && g.ui.look.id === p.id };
