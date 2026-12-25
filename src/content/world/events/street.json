@@ -179,5 +179,42 @@
       { "icon": "eye", "word": "Watch what it does", "says": "", "do": "slower 0.4; slow 3; say 'It went along the road very slowly, like somebody with a torch, looking for something they'd dropped.'", "best": true },
       { "icon": "home", "word": "Come home", "says": "", "do": "gohome" }
     ]
+  },
+
+  "arrow": {
+    "when": "day>9 & phase<5", "who": { "a": "chipped" }, "where": "{a}, stopped in the middle of the road",
+    "says": ["There's an arrow here, on the road. You won't get it. They've all said the station since January. This one says that garage, and it wasn't here last week."],
+    "tags": [
+      { "icon": "walk", "word": "Follow it", "says": "", "do": "slower 0.3; chance 0.55 { friend 1; bags water 8 medicine 2 filters 1; say 'Eight bottles of water, in a row, with the labels facing out. No dust on them. I said thank you. I don't know who to.' a } { helps 2; scrap 4 }" },
+      { "icon": "eye", "word": "Go and stand on it", "says": "", "do": "slow 2; strain a 7; learns a machines 0.4; say 'I stood on it. It moved over a bit, so it was next to me.' a" },
+      { "icon": "sun", "word": "Go the way we were going", "says": "", "do": "strain a 3", "best": true }
+    ]
+  },
+  "woman": {
+    "when": "day>3", "who": { "a": "chipped", "b": "other?" }, "where": "{a}, looking up at the side of the bank",
+    "says": ["There's a woman up there. You can't see her. She's four storeys tall and she's having a cold drink. She's been having it since January, and every time she nearly gets it to her mouth it starts again."],
+    "tags": [
+      { "icon": "water", "word": "What is it she's having?", "says": "", "do": "strain a -5; bond a b 3; say 'It doesn't say. It says REFRESHED, with a question mark.' a" },
+      { "icon": "walk", "word": "Don't look up, then", "says": "", "do": "strain a 3; say 'I know. You'd think so, wouldn't you?' a" }
+    ]
+  },
+  "warm_pad": {
+    "when": "day>6 & phase<4", "who": { "a": "lead" }, "where": "{a}, by the library",
+    "says": ["You know those pads, for charging? There's one lit. Just the one, in a row of dead ones. There's three of them stood on it with their eyes shut, like people at a bus stop when the sun comes out."],
+    "tags": [
+      { "icon": "charge", "word": "Fill the batteries", "says": "past the three of them", "do": "chance 0.62 { bags charge 9; strain a 4; say 'They moved up. I'm not joking. One of them moved up.' a } { bags charge 4; scrap 3 }" },
+      { "icon": "blade", "word": "Now, while they're like that", "says": "", "do": "scrap 3; bags charge 6 parts 1" },
+      { "icon": "eye", "word": "Watch them for a bit", "says": "", "do": "slower 0.4; slow 2; finds pad" },
+      { "icon": "walk", "word": "Leave them to it", "says": "", "do": "strain a 2" }
+    ]
+  },
+  "parcels": {
+    "when": "day>5", "who": { "a": "lead", "b": "other" }, "where": "{a}, on Birmingham Road",
+    "says": ["There's a wall of those parcel lockers, still lit. One of them's got {b}'s name on it. It's been waiting since January. It says DON'T MISS OUT."],
+    "tags": [
+      { "icon": "heart", "word": "Open {b}'s", "says": "it wants a birthday", "do": "chance 0.5 { mood 5 '{b}'s parcel'; strain b -14; say 'Slippers. I ordered slippers. They fit.' b } { bags filters 2; strain b -7; say 'It's water filters. I ordered water filters. I don't remember being that sensible.' b }" },
+      { "icon": "tools", "word": "Open all of them", "says": "it'll be loud", "do": "chance 0.5 { bags parts 5 medicine 2 plm 2 charge 3; tired a 6 } { bags parts 3; scrap 5 }" },
+      { "icon": "walk", "word": "Leave them shut", "says": "", "do": "strain b 5; say 'It's fine. It was probably only slippers.' b" }
+    ]
   }
 }

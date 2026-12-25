@@ -1,5 +1,6 @@
 // What the screen and the game's own worker say to each other. The worker holds the world, the clock and everyone in it;
 // the screen draws what it's told and passes on what's touched. Places are in map units, two to the metre.
+import type { Ghost } from "./ghosts";
 import type { Scenery, Tint } from "../camp/look";
 import type { Look } from "../people/portrait";
 import type { Pace } from "../street/rules";
@@ -88,6 +89,9 @@ export interface Moment {
   eyes: { x: number; y: number; r: number }[];
   /** lights: their size in map units, whether they're a machine's, and whether it's the fire in your own yard */
   lights: { x: number; y: number; r: number; cold?: boolean; hearth?: boolean }[];
+  /** what somebody with a chip in can see: a name over the nearest of the dead, and arrows on the road (x, y, and which way) */
+  ghost: Ghost | null;
+  arrows: number[];
   /** a stretch of your wall with some of them at it, or badly worn, while it matters */
   trouble: { x: number; y: number; n: number }[];
 }

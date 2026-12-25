@@ -25,6 +25,7 @@ import { lampsNear } from "../world/streets";
 import { home as cameHome } from "../world/trips";
 import { POSTS, type P, type Party, type World } from "../world/types";
 import { act, newLines, pass, slip } from "./acts";
+import { arrowsNear, ghostOf, Names, seesGhosts } from "./ghosts";
 import { floorOf, indoorsAct, indoorsBeat } from "./indoors";
 import { Crowd, Outside, type Lying } from "./crowd";
 import { Ears } from "./ears";
@@ -307,7 +308,7 @@ export class Running {
   // ------------------------------------------------------------------------------ time
   /** So many seconds on screen. Says whether anything has moved, and whether the world has. */
   beat(seconds: number): { moved: boolean; changed: boolean } {
-    const { g, w } = this, f = this.foot, was = asking(w)?.id ?? null, run = g.ui.run;
+    const { g, w } = this, f = this.foot, was = asking(w)?.id ?? null, run = g.ui.run, words = f?.said ?? null;
     let changed = false, moved = false;
     if (w.opening) {
       changed = !!w.inside && indoorsBeat(g, seconds);
@@ -355,6 +356,14 @@ export class Running {
     }
     if (!g.ui.run) this.ranFor = 0;
     if (f && f.mode !== "there") this.heard.push(...this.ears_.walking(seconds, f.going && f.mode === "walking" ? (f.order?.going.pace ?? null) : null, f.lead, near(f.street)));
+    if (f?.lead && f.mode !== "there" && moved) {
+      const seer = f.street.people.find((p) => seesGhosts(w, p.who));
+      this.names.step(seconds, seer ? near(f.street).filter((d) => !d.inside && inSight(f.street, d)) : [], seer ?? null);
+      // the first time, whoever it is says so; and some other day, about the arrows
+      if (seer && this.names.on !== null && !w.flags.ghosts && f.remark("names", seer.who)) w.flags.ghosts = dayOf(w.t) + 1;
+      else if (seer && w.flags.ghosts > 0 && w.flags.ghosts <= dayOf(w.t) && arrowsNear(w, seer.x, seer.y, 40).length && f.remark("arrows", seer.who)) w.flags.ghosts = -1;
+    }
+    if (f && f.said !== words) changed = true; // something said in passing, or it's been said long enough
     if (changed && g.ui.run?.kind !== "days") this.heard.push(...this.ears_.wall(w));
     if (changed) this.settle();
     const now = asking(w)?.id ?? null;
@@ -469,8 +478,12 @@ export class Running {
     }
     if (w.siege && !w.siege.done) for (const post of POSTS) if (w.siege.on[post] > 0) trouble.push({ x: this.rim.along(post, 0, 1, 10)[0], y: this.rim.along(post, 0, 1, 10)[1], n: w.siege.on[post] });
     const foot: OnFoot | null = f && f.lead && f.mode !== "there" ? { id: f.party.id, pace: f.mode === "walking" ? (f.order?.going.pace ?? null) : null, string: f.string, way: f.way, line: f.line, heard: { creep: R.heard.creep * (f.street.loud ?? 1), walk: R.heard.walk * (f.street.loud ?? 1), run: R.heard.run * (f.street.loud ?? 1) } } : null;
-    return { n, made, running: this.running, hour: hourOf(w.t + g.ahead), bodies, dead, lying: [...this.outside.lying, ...this.fallen.map(({ till: _, ...l }) => l)], out, foot, eyes, lights, trouble };
+    // the one who's still got a chip in sees rather more than that
+    const seer = f?.lead && f.mode !== "there" && close ? f.street.people.find((p) => seesGhosts(w, p.who)) : undefined;
+    const ghost = seer && this.names.on !== null ? ghostOf(this.names.on, (w.t + g.ahead) / 24) : null, arrows = seer ? arrowsNear(w, seer.x, seer.y, sightOf(f!.street) - 6).flatMap((a) => [a.x, a.y, a.dx, a.dy]) : [];
+    return { n, made, ghost, arrows, running: this.running, hour: hourOf(w.t + g.ahead), bodies, dead, lying: [...this.outside.lying, ...this.fallen.map(({ till: _, ...l }) => l)], out, foot, eyes, lights, trouble };
   }
+  private names = new Names();
   private lamps: P[] = [];
   private litUp = new Map<string, P[]>();
   scenery(): Scenery {

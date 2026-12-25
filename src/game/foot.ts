@@ -8,7 +8,7 @@ import { extend, lengthOf, nearestOn, payOut, upTo } from "../street/lines";
 import { R, type Pace } from "../street/rules";
 import { ears, step, worth, type Going, type Happened, type Nest, type Person, type Street } from "../street/street";
 import { clatter, trickFor, type Trick } from "../street/tricks";
-import { inWords, roughly, say, type Said } from "../street/words";
+import { inWords, roughly, say, type Said, type Line } from "../street/words";
 import type { Tag } from "../street/plan";
 import { alongRoute, findRoute, locate } from "../walk/nav";
 import { makeWalk } from "../walk/walker";
@@ -539,6 +539,12 @@ export class Foot {
       }
     }
     return chased(street) ? null : this.hearThem();
+  }
+  /** Something said in passing by one of them, if nobody's saying anything that matters. */
+  remark(line: Line, who: string): boolean {
+    if (this.said || this.mode !== "walking" || chased(this.street)) return false;
+    this.pass({ ...say(this.street.people, line), who });
+    return true;
   }
   private pass(said: Said) {
     this.said = said;

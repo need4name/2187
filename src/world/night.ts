@@ -384,6 +384,11 @@ export function foretell(w: World) {
   const goes = w.flags.bigs ?? 0, ph = w.below.phase, n = Math.round((N.bigFirst + goes * N.bigGrows) * (0.8 + r.next() * 0.45) * [0.7, 1, 1.3][w.hard] * (ph === 5 && !w.flags.ended ? 1.25 : 1) * clamp(w.dead.town / w.dead.first + 0.15, 0.2, 1.25));
   w.flags.tonight = n;
   w.flags.from = r.int(0, 4);
+  if (w.flags.lowbit) {
+    // somebody told them which bit of the wall's the low bit
+    w.flags.from = POSTS.indexOf([...POSTS].sort((a, b) => w.home.wall[a].health * TIERS[w.home.wall[a].tier].strong - w.home.wall[b].health * TIERS[w.home.wall[b].tier].strong)[0]);
+    w.flags.lowbit = 0;
+  }
   w.flags.bigs = goes + 1;
   w.flags.nextBig = day + r.int(N.bigNight[1], N.bigNight[2]);
   const eyes = athome(w).filter((p) => !isChild(w, p)).sort((a, b) => stat(w, b, "senses") - stat(w, a, "senses"))[0];

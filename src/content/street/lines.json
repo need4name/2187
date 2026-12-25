@@ -21,5 +21,7 @@
   "still": { "by": "leads", "one": "It’s still after us.", "more": "They’re still after us." },
   "lost": { "by": "leads", "one": "It’s lost us.", "more": "They’ve lost us." },
   "quiet": { "by": "leads", "says": "Quiet now." },
-  "caught": { "by": "leads", "says": "One of them has hold of {who}." }
+  "caught": { "by": "leads", "says": "One of them has hold of {who}." },
+  "names": { "by": "leads", "says": "They’ve still got their names over them. You wouldn’t see it. It’s a chip thing." },
+  "arrows": { "by": "leads", "says": "There’s arrows on the road. Only I get them. They all still say the station." }
 }

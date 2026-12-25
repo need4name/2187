@@ -39,5 +39,19 @@ export function lampsNear(x: number, y: number, within = 430, every = 44): [numb
   }
   return out;
 }
+/** A point every so often along every street, and which way the street runs there. */
+export function alongStreets(every: number): { x: number; y: number; dx: number; dy: number }[] {
+  const out: { x: number; y: number; dx: number; dy: number }[] = [];
+  for (const s of LINES)
+    for (const c of s.lines) {
+      let on = every / 2;
+      for (let i = 0; i + 3 < c.length; i += 2) {
+        const dx = c[i + 2] - c[i], dy = c[i + 3] - c[i + 1], l = Math.hypot(dx, dy);
+        for (; on < l; on += every) out.push({ x: c[i] + (dx * on) / l, y: c[i + 1] + (dy * on) / l, dx: dx / l, dy: dy / l });
+        on -= l;
+      }
+    }
+  return out;
+}
 /** Every street with a name, and roughly the middle of it. */
 export const STREETS = LINES.map((s) => ({ name: s.name, at: [Math.round((s.x0 + s.x1) / 2), Math.round((s.y0 + s.y1) / 2)] as [number, number] }));

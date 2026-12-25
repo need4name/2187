@@ -25,7 +25,7 @@ export function situation(w0: World, id: string): { w: World; c: Call | null } {
     const knows = /knows:them-(\w+)/.exec(q);
     if (knows) k.uncovered.push(knows[1]);
   }
-  const toCamp = /creepin|stormin|knock|"spy /.test(JSON.stringify(e.tags ?? [])) || /^(talk|meet_|listen|scarf)/.test(id);
+  const toCamp = !!camp && (/creepin|stormin|"knock"|"spy /.test(JSON.stringify(e.tags ?? [])) || /^(talk|meet_|listen|scarf)/.test(id));
   // too many of us for it to come up: some of them never came
   const few = Number(/named<(\d+)/.exec(q)?.[1] ?? 0);
   while (few && ours(w).length >= few && people.length > 6) people.pop()!.camp = "";

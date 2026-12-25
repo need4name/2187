@@ -22,6 +22,7 @@ import { longAgo, remembered } from "../street/marks";
 import { R, type Pace } from "../street/rules";
 import { around, dashes, Dots, eachPixel, knot, pairs, soften, stitches, string, type P } from "../street/thread";
 import { lengthOf } from "../street/lines";
+import type { Ghost } from "./ghosts";
 import type { Body, Moment, Sign, Staked, Zed } from "./messages";
 import type { Between } from "./playback";
 import { poolsOver, sightOver, type Round } from "./sight";
@@ -35,7 +36,7 @@ const css = (px: number) => {
   if (!name) names.set(px, (name = `rgb(${px & 255},${(px >>> 8) & 255},${(px >>> 16) & 255})`));
   return name;
 };
-const GOLD = [0, 1, 2, 3, 4].map((i) => col(`gold:${i}`)), KNOT: [number, number, number] = [GOLD[0], GOLD[3], GOLD[4]], INK = col("ink:0"), RED = col("red:2");
+const GOLD = [0, 1, 2, 3, 4].map((i) => col(`gold:${i}`)), KNOT: [number, number, number] = [GOLD[0], GOLD[3], GOLD[4]], INK = col("ink:0"), RED = col("red:2"), CYAN = [1, 2, 3].map((i) => col(`cyan:${i}`));
 /** Beyond what they can see the ground loses its colour, but the string keeps its gold, dimmed, so it can be followed. */
 const dimmed = (c: number) => (c === GOLD[4] ? GOLD[3] : c === GOLD[3] ? GOLD[2] : remembered(c));
 const same = (c: number) => c;
@@ -281,6 +282,30 @@ export class Painter {
     return to;
   }
 
+  /** A name, and whatever they last told everybody, over somebody's head. */
+  private tag({ W, H, dpr }: Camera, x: number, feet: number, high: number, f: number, { name, says }: Ghost, yours: P[]) {
+    if (x < 0 || x > W || feet < 0 || feet > H) return;
+    const { out } = this, s = Math.ceil((5 / 3) * dpr), big = Math.round(6.6 * s), small = Math.round(6 * s), fonts = [`700 ${big}px Manrope, sans-serif`, `500 ${small}px Manrope, sans-serif`];
+    out.save();
+    out.textBaseline = "alphabetic";
+    out.textAlign = "left";
+    const wide = Math.ceil(Math.max(...[name, says].map((t, i) => ((out.font = fonts[i]), out.measureText(t).width))) / s) + 8, tall = 19, X = Math.round(Math.max(2 * s, Math.min(W - (wide + 2) * s, x - (wide / 2) * s))), over = Math.round(feet - high - tall * s), under = Math.round(feet + (3 + 3 * f) * s);
+    // never over your own people: under its feet instead, or not at all
+    const clear = (y: number) => y >= 2 * s && !yours.some(([px, py]) => px > X - 5 * f * s && px < X + (wide + 5 * f) * s && py > y - 2 * s && py < y + (tall + 15 * f) * s), Y = clear(over) ? over : clear(under) ? under : null;
+    if (Y === null) return out.restore();
+    out.fillStyle = css(CYAN[0]);
+    out.fillRect(Math.round(x), Y === over ? Y + tall * s : Y - 3 * s, s, 3 * s);
+    out.fillStyle = css(INK);
+    out.fillRect(X + s, Y, (wide - 2) * s, tall * s);
+    out.fillRect(X, Y + s, wide * s, (tall - 2) * s);
+    for (const [i, t] of [name, says].entries()) {
+      out.font = fonts[i];
+      out.fillStyle = css(CYAN[i ? 1 : 2]);
+      out.fillText(t, X + 4 * s, Y + (i ? 15.5 : 8) * s);
+    }
+    out.restore();
+  }
+
   private falling = new Falling();
   /** Something's moving in the sky, whether or not anybody is. */
   get weather() {
@@ -471,6 +496,19 @@ export class Painter {
       mark(base, same);
       signs(base, night ? dimmed : same);
     }
+    // arrows nobody else can see: never dimmed by the dark, since they aren't there
+    if (!far) for (let i = 0; i + 3 < b.arrows.length; i += 4) {
+      const [x, y, dx, dy] = b.arrows.slice(i, i + 4), h = Math.round(x * 7 + y * 13), beat = b.n + h * 5;
+      if (beat % 46 < 3 || (h % 4 === 0 && beat % 97 < 60)) continue; // some of them hardly work any more
+      const X = Math.round(x * apu), Y = Math.round(y * apu), r = 13 * f;
+      for (let j = -r; j <= r; j++) for (let q = -r; q <= r; q++) {
+        // how far along the arrow, and how far off to the side
+        const on = (q * dx + j * dy) / f, off = Math.abs(j * dx - q * dy) / f, k = on + off + 3;
+        if (off > 4.4 || k < -6 || k >= 9 || (((k % 6) + 6) % 6) > 2.4) continue;
+        base.fillStyle = css((beat >> 3) % 4 === Math.floor((k + 6) / 6) ? CYAN[2] : CYAN[1]);
+        base.fillRect(X + q - x0, Y + j - y0, 1, 1);
+      }
+    }
     blowUp();
 
     // the rest goes on at the screen's own pixels, so it glides along with the view instead of trembling against it
@@ -505,6 +543,10 @@ export class Painter {
       }
 
     this.falling.draw(out, sky, night, s, performance.now());
+    if (!far && b.ghost && b.n % 61 > 1) {
+      const d = b.dead.find((z) => z.id === b.ghost!.id), was = a.dead.find((z) => z.id === b.ghost!.id) ?? d;
+      if (d && was) this.tag(cam, (was.x + (d.x - was.x) * u) * apu * s - cx, (was.y + (d.y - was.y) * u) * apu * s - cy, (d.kind === "big" ? 27 : 17) * f * s, f, b.ghost, b.bodies.filter((p) => p.yours).map((p) => [p.x * apu * s - cx, p.y * apu * s - cy]));
+    }
 
     // which way to go back to them, or home, when you've looked away
     if (!back || cam.shows(back.x, back.y)) return { pointer: null };
