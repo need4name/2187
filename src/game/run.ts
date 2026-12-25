@@ -68,6 +68,8 @@ export class Running {
     g.ui.walking = null;
     this.tracks.follow(g.w, town);
     this.crowd.turn(isDark(g.w.t));
+    const c = asking(g.w);
+    if (c?.who.party) g.ui.look = { n: g.ui.look.n + 1, at: "party", id: c.who.party };
   }
   get w(): World {
     return this.g.w;
