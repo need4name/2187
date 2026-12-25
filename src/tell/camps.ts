@@ -20,7 +20,7 @@ export function campsPage(w: World): Sheet {
   const l = Object.values(w.camps).filter((c) => c.met).sort((a, b) => Number(!!a.gone) - Number(!!b.gone) || likeOf(w, b.id) - likeOf(w, a.id)), blocks: Block[] = [];
   if (!l.length) blocks.push(words("There's nobody. There's smoke, some mornings, and nobody."));
   else blocks.push({ is: "goods", rows: l.map((c) => ({ good: c.gone ? "wait" : c.temper === "machines" ? "charge" : "person", name: cap(c.name), much: c.gone ? "gone" : c.met === 2 ? standing(w, c.id) : "not met", says: c.gone ? "" : `${wayOf(w, GROUNDS[c.id].middle)}, ${farSays(OUTSIDE[c.id].far)}`, act: `open:camp:${c.id}`, bad: c.war != null })) });
-  if (w.coalition) blocks.push({ is: "string" }, words(`**${w.coalition.name}.** Since ${dateOf(dayOf(w.coalition.since)).says}. ${tie("Who's in it, and what's agreed", "open:together")}`));
+  if (w.coalition) blocks.push({ is: "string" }, words(`**${cap(w.coalition.name)}.** Since ${dateOf(dayOf(w.coalition.since)).says}. ${tie("Who's in it, and what's agreed", "open:together")}`));
   const feuds = l.flatMap((a) => Object.keys(a.feud).filter((b) => a.id < b && w.camps[b].met).map((b) => `${cap(a.name)} and ${w.camps[b].name} are shooting at each other.`));
   for (const f of feuds.slice(0, 3)) blocks.push(words(f, { soft: true }));
   const known = [w.name.word > 14 ? "We keep our word" : w.name.word < -8 ? "Our word's worth nothing" : "", w.name.hard > 22 ? "we can handle ourselves" : "", w.name.kind > 18 ? "nobody's turned away" : w.name.kind < -8 ? "we turn people away" : "", w.name.quiet > 18 ? "nobody hears us coming" : ""].filter(Boolean);
@@ -65,7 +65,7 @@ export function togetherPage(w: World): Sheet | null {
   if (!k) return null;
   const l = Object.values(w.camps).filter((c) => !c.gone && c.pacts.some((p) => p.kind === "together"));
   return {
-    id: "together", title: k.name, under: `Since ${dateOf(dayOf(k.since)).says}.`,
+    id: "together", title: cap(k.name), under: `Since ${dateOf(dayOf(k.since)).says}.`,
     blocks: [words(`Us${l.length ? `, ${listed(l.map((c) => tie(c.name, `open:camp:${c.id}`)))}` : ", and nobody else, now"}.`), ...k.rules.map((r) => words(r)), words(k.seat === "home" ? "We've the last word in it. Not everybody likes that." : `${cap(w.camps[k.seat]?.name ?? "Nobody")} has the last word.`, { soft: true })],
   };
 }

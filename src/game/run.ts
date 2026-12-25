@@ -17,6 +17,7 @@ import { coldDead, dayOf, hourOf, isDark, weatherOf } from "../world/calendar";
 import { GROUNDS, LOTS, NEAR, PLACE, PLACES } from "../world/content";
 import { buildingOf } from "../world/home";
 import { inside, onRing, postAt } from "../world/land";
+import { prowling } from "../world/night";
 import { partyPeople } from "../world/places";
 import { home as cameHome } from "../world/trips";
 import { POSTS, type P, type Party, type World } from "../world/types";
@@ -315,8 +316,11 @@ export class Running {
     if (this.running && !stopped(w)) {
       const fast = f ? 1 : 1.6;
       for (const e of this.eyes()) if (this.shows([e.x, e.y], e.r)) this.crowd.stir(this.crowd.near(e), seconds * fast, this.town.theirs);
-      this.outside.match(this.rim, w.siege, Math.max(0, Math.min(26, w.dead.near - 14)), this.dark);
-      this.outside.step(this.rim, seconds * (w.siege?.played ? 1.6 : 1));
+    }
+    // the ones outside your wall never stand still, whatever the clock's doing
+    if (!w.over) {
+      this.outside.match(this.rim, w.siege, prowling(w), g.ui.run?.kind === "days");
+      if (this.outside.step(this.rim, seconds * (w.siege?.played ? 1.6 : 1)) && this.shows(w.home.middle, 170)) moved = true;
     }
     return { moved, changed };
   }
@@ -328,7 +332,7 @@ export class Running {
   // ------------------------------------------------------------------------------ what the screen needs
   private eyes(): Moment["eyes"] {
     const { w, g } = this, f = this.foot, dim = this.dark ? NIGHT : 1, h = w.home, out: Moment["eyes"] = [];
-    if (!w.over) out.push({ x: h.middle[0], y: h.middle[1], r: R.lookout * (this.dark ? 0.8 : 1) });
+    if (!w.over) out.push({ x: h.middle[0], y: h.middle[1], r: R.lookout });
     for (const p of w.parties) {
       if (f?.party === p) {
         if (f.mode !== "there" && f.lead) out.push({ x: f.lead.x, y: f.lead.y - 3, r: sightOf(f.street) });
@@ -365,7 +369,7 @@ export class Running {
       dead.push(zed(d));
     }
     const siege = w.siege && !w.siege.done && w.siege.who === "dead";
-    for (const a of this.outside.list) if (eyes.some((e) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 < e.r ** 2)) dead.push({ ...zed(a), after: !!siege && a.is !== "about" });
+    for (const a of this.outside.list) if (eyes.some((e) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 < e.r ** 2)) dead.push({ ...zed(a), after: !!siege && a.is !== "about" && a.is !== "off" });
     if (!w.over && this.shows(h.middle, 180)) bodies.push(...this.folk.list);
     if (f?.lead && f.mode !== "there") for (const p of f.street.people) bodies.push({ who: p.who, x: p.x, y: p.y, walked: p.walked, left: p.left, moving: p.moving && f.mode === "walking", low: f.order?.going.pace === "creep", yours: true, ...(atHome(f.street.home, p.x, p.y) ? { tint: "blue" as const } : {}) });
     const out: Out[] = [], lights: Moment["lights"] = [];
@@ -392,8 +396,8 @@ export class Running {
     const trouble: Moment["trouble"] = [];
     if (this.dark) {
       if (!w.over) {
-        lights.push({ x: h.fire[0], y: h.fire[1], r: 40 });
-        if (h.lit) for (const [x, y] of this.lamps) lights.push({ x, y, r: 44 });
+        lights.push({ x: h.fire[0], y: h.fire[1], r: 27, hearth: true });
+        if (h.lit) for (const [x, y] of this.lamps) lights.push({ x, y, r: 34 });
         for (const b of this.folk.list) if (b.who.startsWith("any:") ? w.siege && !w.siege.done : /^(post|watch)/.test(this.folk.doingOf(b.who))) lights.push({ x: b.x, y: b.y, r: 15 });
       }
       for (const [id, s] of Object.entries(GROUNDS)) if (w.camps[id]?.met && !w.camps[id].gone) lights.push({ x: s.fire[0], y: s.fire[1], r: 46, ...(w.camps[id].temper === "machines" ? { cold: true } : {}) });
@@ -440,7 +444,6 @@ export class Running {
       const at: P = [l.x, l.y];
       return set(g.ui.plan ? with_(home, at) : [l.x - 40, l.y - 40, l.x + 40, l.y + 40], g.ui.plan ? 3 : 3);
     }
-    if (l.at === "wall") return set([home[0] - 24, home[1] - 24, home[2] + 24, home[3] + 24], 3);
     return set(home, 3);
   }
 }

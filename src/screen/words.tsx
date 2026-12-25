@@ -26,7 +26,7 @@ export function partsOf(words: string): Part[] {
 const draw = (parts: Part[], act?: (a: string) => void): ReactNode =>
   parts.map((p, i) =>
     p.is === "plain" ? <Fragment key={i}>{p.text}</Fragment>
-    : p.is === "tie" ? (act && p.act ? <span role="button" tabIndex={0} key={i} className="tied" data-act={p.act} onClick={(e) => (e.stopPropagation(), act(p.act))} onKeyDown={(e) => e.key === "Enter" && act(p.act)}><span>{p.text}</span></span> : <b key={i}>{p.text}</b>)
+    : p.is === "tie" ? (act && p.act ? <span role="button" tabIndex={0} key={i} className={parts[i - 1]?.is === "tie" || (parts[i - 2]?.is === "tie" && !(parts[i - 1] as { text: string }).text.trim()) ? "tied next" : "tied"} data-act={p.act} onClick={(e) => (e.stopPropagation(), act(p.act))} onKeyDown={(e) => e.key === "Enter" && act(p.act)}><span>{p.text}</span></span> : <b key={i}>{p.text}</b>)
     : p.is === "bad" ? <em key={i}>{draw(p.parts, act)}</em>
     : <b key={i}>{draw(p.parts, act)}</b>);
 export const Words = ({ words, act }: { words: string; act?: (a: string) => void }) => <>{draw(partsOf(curly(words)), act)}</>;

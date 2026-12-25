@@ -88,11 +88,12 @@ export function piecesFor(name: Theme["name"], dpr: number): Record<string, stri
     "--u": u(1), "--cut": `${CUT * s} ${CUT * s} ${(CUT + LIP) * s} ${CUT * s} fill`, "--round": `${u(CUT)} ${u(CUT)} ${u(CUT + LIP)} ${u(CUT)}`,
     "--card": url(frame(t.card), s), "--plain": url(frame(t.plain), s), "--quiet": url(frame(t.quiet), s), "--off": url(frame(t.off), s), "--gold": url(frame(t.gold), s),
     "--knot": url(madeOf(5, 5, (a) => knot((x, y, k) => a.dot(x, y, k), 2, 2, KNOT)), s),
+    "--bead": url(madeOf(3, 3, (a) => (a.rect(0, 0, 3, 3, c("gold:3")), a.rect(0, 2, 3, 1, c("gold:1")), a.rect(2, 0, 1, 3, c("gold:1")))), s),
     "--across": url(madeOf(1, 2, (a) => (a.dot(0, 0, STRING.gold), a.dot(0, 1, STRING.under))), s),
     "--down": url(madeOf(2, 1, (a) => (a.dot(0, 0, STRING.gold), a.dot(1, 0, STRING.under))), s),
     "--hole": url(madeOf(3, 3, (a) => [[1, 1], [0, 1], [2, 1], [1, 0], [1, 2]].forEach(([x, y]) => a.dot(x, y, t.card.edge))), s),
     "--ink": css(t.ink), "--soft": css(t.soft), "--faint": css(t.offInk), "--bad": css(t.bad), "--line": css(t.line), "--face": css(t.card.face), "--edge": css(t.card.edge), "--gold-ink": css(c("ink:2")), "--gold-soft": css(c("ink:3")), "--gold-bad": css(c("red:0")),
-    "--string": css(c("gold:2")), "--string-under": css(c("gold:0")), "--knot-lit": css(c("gold:3")), "--knot-dark": css(c("gold:1")),
+    "--string": css(c("gold:2")), "--string-under": css(c("gold:0")),
   };
   made.set(key, out);
   return out;

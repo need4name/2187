@@ -1,7 +1,8 @@
 // Nights. The dead come to the wall every night there is one, a few or a great many; half an hour at a time they press
 // on it and the watch thins them out. A quiet night settles itself. A bad one can be yours to run: who stands where,
 // lamps or none, guns or quiet, and what to do when a stretch gives way.
-import { dayOf, hourOf, light, weatherOf } from "./calendar";
+import { hashSeed } from "../lineage/rng";
+import { dayOf, hourOf, isDark, light, weatherOf } from "./calendar";
 import { put } from "./calls";
 import { N, PLACE, TIERS } from "./content";
 import { clamp, dice, sum, whole } from "./dice";
@@ -28,12 +29,22 @@ export function crowd(w: World): number {
   return Math.max(0, Math.round(base * town * (0.55 + r.next() * 0.9) * [0.75, 1, 1.25][w.hard] * (w.below.phase === 4 ? 0.05 : 1) + w.dead.follow));
 }
 
+/** The ones that are only about: a few by day, and after dark more of them than anybody likes. They're not at the wall yet. */
+export function prowling(w: World): number {
+  if (w.below.phase === 4) return 0; // gone, one night, and nobody knows where
+  const day = dayOf(w.t), late = isDark(w.t) || hourOf(w.t) > light(day).dusk - 0.8, some = 0.8 + ((hashSeed(w.seed, `about${day}`) % 1000) / 1000) * 0.4;
+  return Math.round((late ? 16 + Math.min(24, heads(w) * 0.6) + (w.home.lit ? Math.min(6, w.home.yard.lamps) : 0) : 6) * clamp(w.dead.town / w.dead.first, 0.1, 1.2) * some);
+}
+/** Everything outside, as somebody on the wall would count it. */
+export const outsideNow = (w: World) => prowling(w) + (w.siege && !w.siege.done && w.siege.who === "dead" ? w.siege.coming + sum(POSTS.map((p) => w.siege!.on[p])) : 0);
+
 /** Where everyone stands when nobody's said otherwise: the weak side and the side they're coming from get the most. */
 export function placeGuards(w: World, s: Siege) {
-  const watch = hands(w).filter((p) => p.job === "watch" || s.all).sort((a, b) => fights(w, b) - fights(w, a)), long = stretches(w.home);
+  const fit = hands(w).sort((a, b) => fights(w, b) - fights(w, a)), said = fit.filter((p) => p.job === "watch" || s.all), long = stretches(w.home);
   const need = Object.fromEntries(POSTS.map((p) => [p, 0.5 + s.on[p] + (p === s.from ? s.coming * 0.16 : s.coming * 0.03) + (100 - w.home.wall[p].health) * 0.05 + long[p] * 0.004])) as Record<Post, number>;
   s.guards = {};
-  for (const p of watch) {
+  // if nobody's been told to, the two who are best at it are up there anyway
+  for (const p of said.length ? said : fit.slice(0, 2)) {
     const at = POSTS.reduce((a, b) => (need[b] > need[a] ? b : a));
     s.guards[p.id] = at;
     need[at] = need[at] * 0.45 - 0.2;

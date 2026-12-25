@@ -17,5 +17,7 @@
   "short": ["That's two meals, then. Not three.", "They'll moan. They'll still be here to moan."],
   "full": ["Seconds. Somebody actually said seconds."],
   "dark": ["Lamps out. Mind the step."], "lit": ["There. You can see who's knocking."],
-  "built_on": ["We'll start on it this morning.", "I'll get the saw.", "That's a good week's swearing, that is."]
+  "built_on": ["We'll start on it this morning.", "I'll get the saw.", "That's a good week's swearing, that is."],
+  "night": ["{n} out there. They're not doing anything. I'd like it more if they did.", "One of them's got a bus driver's hat on. I keep thinking I know him.", "That one's been walking into the same tree since it got dark.", "They don't like the lamps. Or they do. Hard to say.", "Quiet. I'm not saying anything else.", "They all stopped, just now. All at once. Then they started again.", "You can hear them breathing. They don't need to. They do it anyway."],
+  "small_hours": ["Everybody's asleep but me and {n} of them.", "Counted them twice. Got a different number, so I've stopped.", "Fox went straight through the middle of them. Not one of them looked."]
 }

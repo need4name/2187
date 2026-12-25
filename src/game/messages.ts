@@ -81,8 +81,8 @@ export interface Moment {
   foot: OnFoot | null;
   /** where your people can see */
   eyes: { x: number; y: number; r: number }[];
-  /** lights: their size in map units, and whether they're a machine's */
-  lights: { x: number; y: number; r: number; cold?: boolean }[];
+  /** lights: their size in map units, whether they're a machine's, and whether it's the fire in your own yard */
+  lights: { x: number; y: number; r: number; cold?: boolean; hearth?: boolean }[];
   /** a stretch of your wall with some of them at it, or badly worn, while it matters */
   trouble: { x: number; y: number; n: number }[];
 }

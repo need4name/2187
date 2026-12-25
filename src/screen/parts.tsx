@@ -166,12 +166,12 @@ export function GroupTile({ tile }: { tile: Tile }) {
   const art = useMemo(() => {
     const edge = theme.card.edge;
     if (home) {
-      const a = new Art(28, TILE.h + 4), blue = GROUND.home;
-      a.shape(0, 0, 28, TILE.h + 4, tile.on ? col("gold:2") : edge, [4, 2, 1, 1]);
-      a.shape(1, 3, 26, TILE.h, darker(blue));
-      a.shape(1, 1, 26, TILE.h, blue);
-      icon(a, "church", 15, 19, col("denim:0"));
-      icon(a, "church", 14, 18, col("dust:5"));
+      const a = new Art(28, TILE.h + 6), blue = GROUND.home;
+      a.shape(0, 1, 28, TILE.h + 4, tile.on ? col("gold:2") : edge, [4, 2, 1, 1]);
+      a.shape(1, 4, 26, TILE.h, darker(blue));
+      a.shape(1, 2, 26, TILE.h, blue);
+      icon(a, "church", 15, 20, col("denim:0"));
+      icon(a, "church", 14, 19, col("dust:5"));
       return a;
     }
     const a = new Art(50, TILE.h + 6), X = 41, many = heads.length, end = 7 + many * 13;
@@ -237,23 +237,29 @@ export function Note({ note, calling, at }: { note: NoteSays; calling: boolean; 
   );
 }
 
-/** Choices, hung on the string: side by side when the words are short, one under another when they're not. */
+/** Choices, hung on the string: side by side when the words are short, in rows of three when there are a lot of them, and
+ *  one under another when they've more to say. */
 export function Tags({ items, room }: { items: Choice[]; room: number }) {
-  const { act, u } = useStage(), many = items.length, wide = Math.min(room > 260 ? 104 : 74, Math.floor((room - 12 - (many - 1) * 3) / many)), letters = (size: number) => Math.floor(((wide - 6) * u) / size);
-  const short = items.every((i) => i.word.split(" ").every((w) => w.length <= letters(7.7)) && i.word.length <= letters(7.7) * (i.word.includes(" ") ? 1.75 : 1) && (i.says?.length ?? 0) <= letters(5.9) * 2.3);
-  const iconic = items.some((i) => i.icon);
+  const { act, u } = useStage(), many = items.length, fits = (wide: number, lines: number) => {
+    const letters = (size: number) => Math.floor(((wide - 6) * u) / size);
+    return items.every((i) => i.word.split(" ").every((w) => w.length <= letters(7.7)) && i.word.length <= letters(7.7) * (i.word.includes(" ") ? 1.75 : 1) && (i.says?.length ?? 0) <= letters(5.9) * lines);
+  };
+  const widest = room > 260 ? 104 : 74, wide = Math.min(widest, Math.floor((room - 12 - (many - 1) * 3) / many)), third = Math.min(widest, Math.floor((room - 12 - 6) / 3));
+  const how = many <= 4 && fits(wide, 2.3) ? "beside" : many > 3 && fits(third, 1.9) ? "rows" : "below", iconic = how !== "rows" && items.some((i) => i.icon);
+  const tag = (t: Choice, i: number) => (
+    <button type="button" key={`${t.act}/${i}`} className={`press tag block ${t.off ? "off" : t.best ? "gold" : "card"}`} style={how === "below" ? undefined : { width: n(how === "rows" ? third : wide) }} disabled={t.off} data-act={t.act} onClick={() => act(t.act)}>
+      <i className="hole" />
+      {iconic && <span className="tag-icon">{t.icon && <Icon name={t.icon} ink={t.best ? col("ink:2") : undefined} />}</span>}
+      <span className="tag-words">
+        <b><Words words={t.word} /></b>
+        {t.says && <span className={t.bad ? "says bad" : "says"}><Words words={t.says} /></span>}
+      </span>
+    </button>
+  );
+  if (how !== "rows") return <div className={`tags ${how}`} role="group" aria-label="What to do">{items.map(tag)}</div>;
   return (
-    <div className={`tags ${short ? "beside" : "below"}`} role="group" aria-label="What to do">
-      {items.map((t, i) => (
-        <button type="button" key={`${t.act}/${i}`} className={`press tag block ${t.off ? "off" : t.best ? "gold" : "card"}`} style={short ? { width: n(wide) } : undefined} disabled={t.off} data-act={t.act} onClick={() => act(t.act)}>
-          <i className="hole" />
-          {iconic && <span className="tag-icon">{t.icon && <Icon name={t.icon} ink={t.best ? col("ink:2") : undefined} />}</span>}
-          <span className="tag-words">
-            <b><Words words={t.word} /></b>
-            {t.says && <span className={t.bad ? "says bad" : "says"}><Words words={t.says} /></span>}
-          </span>
-        </button>
-      ))}
+    <div className="rows" role="group" aria-label="What to do">
+      {[0, 3, 6, 9].filter((k) => k < many).map((k) => <div key={k} className="tags beside">{items.slice(k, k + 3).map((t, i) => tag(t, k + i))}</div>)}
     </div>
   );
 }

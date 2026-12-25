@@ -42,7 +42,7 @@ const FAT: Record<LevelN, number> = { 1: 4, 2: 1, 3: 1, 4: 1, 5: 1 };
 const STRIDE: Record<Pace | "dead" | "hunting", number> = { creep: 1, walk: 1.5, run: 2.2, dead: 0.9, hunting: 2 };
 const LIFT = 1.5, COMING = 26, TRAIL = 60, HEADS_APART = 5, CLEAR_OF_LEAD = 10;
 /** what the dark does to a colour: most of it gone, and nearly all of the light */
-const GREY = "rgb(128,128,128)", NIGHT = "rgb(98,98,106)", NIGHT_FAR = "rgb(150,150,160)", WARM = "rgb(255,232,186)", COLD = "rgb(176,236,240)";
+const GREY = "rgb(128,128,128)", NIGHT = "rgb(98,98,106)", NIGHT_FAR = "rgb(150,150,160)", WARM = "rgb(255,232,186)", YARD = "rgb(222,221,221)", HEARTH = "rgb(236,196,140)", COLD = "rgb(176,236,240)";
 const DUSK = ["rgb(250,228,206)", "rgb(238,198,166)"], DAWN = ["rgb(246,234,232)", "rgb(222,208,216)"];
 
 /** Everything the picture's made from, besides where everybody is. */
@@ -160,15 +160,16 @@ export class Painter {
 
   /** Everyone near enough to see as a figure, between one moment and the next, the furthest first. */
   private everyone({ a, b, u }: Between, apu: number, shade: (x: number, y: number) => Shade): Standing[] {
+    const fire = b.lights.find((l) => l.hearth), warm = (p: Place) => !!fire && (fire.x - p.x) ** 2 + (fire.y - p.y) ** 2 < (fire.r * 0.8) ** 2;
     const mid = (p: number, q: number) => p + (q - p) * u, out: Standing[] = [];
     const feet = (was: Place, now: Place) => (was.x === now.x && was.y === now.y ? { x: Math.round(now.x * apu), y: Math.round(now.y * apu) } : { x: mid(was.x, now.x) * apu, y: mid(was.y, now.y) * apu });
     const were = new Map(a.bodies.map((p) => [p.who, p])), pace = b.foot?.pace ?? "walk";
     for (const p of b.bodies) {
       const old = were.get(p.who), was: Body = old && Math.hypot(old.x - p.x, old.y - p.y) < 30 ? old : p, far = p.low ? STRIDE.creep : pace === "run" ? STRIDE.run : STRIDE.walk;
-      const stride = p.moving && Math.floor(mid(was.walked, p.walked) / far) % 2 === 1, { dress, key } = this.dress(p.who), how: Shade = shade(p.x, p.y) ? "dark" : "";
-      out.push({ ...feet(was, p), figure: this.figure(`${key}/${!!p.low}/${stride}/${p.left}/${p.yours}/${p.tint ?? ""}/${how}`, () => {
+      const stride = p.moving && Math.floor(mid(was.walked, p.walked) / far) % 2 === 1, { dress, key } = this.dress(p.who), how: Shade = shade(p.x, p.y) ? "dark" : "", tint = warm(p) ? undefined : p.tint;
+      out.push({ ...feet(was, p), figure: this.figure(`${key}/${!!p.low}/${stride}/${p.left}/${p.yours}/${tint ?? ""}/${how}`, () => {
         const f = figureOf(dress, !!p.low, stride, p.left, p.yours);
-        return inDark(p.tint ? { ...f, ...inTint(p.tint, f) } : f, how, true);
+        return inDark(tint ? { ...f, ...inTint(tint, f) } : f, how, true);
       }) });
     }
     const before = new Map(a.dead.map((d) => [d.id, d]));
@@ -402,21 +403,29 @@ export class Painter {
       cut(lit, this.mask("sight", w, h, [edge, end, trails.map((t) => `${t.length}@${t[0].map(Math.round)}`), ...rounds.flatMap((r) => [r.x, r.y, r.r])].join(), (px) => sightOver(px, w, h, rounds, edge, trails, wide)));
     }
     if (night) {
-      const warm = lights.filter((_, i) => !b.lights[i].cold), cold = lights.filter((_, i) => b.lights[i].cold), sign = (l: Round[]) => l.map((r) => `${r.x},${r.y},${r.r}`).join(";");
+      const warm = lights.filter((_, i) => !b.lights[i].cold && !b.lights[i].hearth), cold = lights.filter((_, i) => b.lights[i].cold), sign = (l: Round[]) => l.map((r) => `${r.x},${r.y},${r.r}`).join(";");
       for (const [name, l, tone] of [["warm", warm, WARM], ["cold", cold, COLD]] as const) {
         if (!l.length) continue;
         colours(glow);
         over(glow, "multiply", tone);
         cut(glow, this.mask(name, w, h, sign(l), (px) => poolsOver(px, w, h, l)));
       }
-      // your own yard stays as plain as day
+      // your own yard stays nearly as plain as day, and there's the fire
       if (ring) {
-        const flat = Float64Array.from(ring.flat());
+        const flat = Float64Array.from(ring.flat()), hearth = lights.filter((_, i) => b.lights[i].hearth);
         colours(glow);
+        over(glow, "multiply", YARD);
         cut(glow, this.mask("yard", w, h, `${x0}/${y0}/${apu}/${flat.length}/${flat[0]}/${flat[1]}`, (px) => {
           px.fill(0);
           fillRings([flat], apu, x0, y0, w, h, (row, p, q) => px.fill(0xff000000, row * w + p, row * w + q));
         }));
+        if (hearth.length) {
+          colours(glow);
+          over(glow, "saturation", GREY);
+          over(glow, "multiply", HEARTH);
+          over(glow, "lighter", "rgb(58,36,8)");
+          cut(glow, this.mask("hearth", w, h, sign(hearth), (px) => poolsOver(px, w, h, hearth)));
+        }
       }
     }
     const tone = this.tone(b.hour);

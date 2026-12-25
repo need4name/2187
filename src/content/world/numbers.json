@@ -8,7 +8,7 @@
   "grows": { "spring": 0.7, "summer": 1.2, "autumn": 1.1, "winter": 0.34 },
   "glassGrows": { "spring": 1.05, "summer": 1.2, "autumn": 1.2, "winter": 0.85 },
   "bedsAtFirst": 14, "bedsRoom": 8,
-  "warmWood": 0.05, "warmCharge": 0.09, "lampCharge": 0.25, "implantCharge": 0.06, "radioCharge": 0.1,
+  "warmWood": 0.05, "warmCharge": 0.09, "lampCharge": 0.125, "implantCharge": 0.06, "radioCharge": 0.1,
   "carry": 6, "carryStrength": 0.8,
   "heavy": { "food": 1, "water": 1, "medicine": 0.25, "timber": 1.6, "charge": 0.5, "rounds": 0.1, "parts": 0.7, "filters": 0.3, "plm": 0.1, "papers": 0.3 },
   "walkHour": 640, "nightSlower": 1.5, "goodsHour": 12,

@@ -138,7 +138,7 @@ export interface Agent {
   x: number;
   y: number;
   post: Post;
-  is: "coming" | "at" | "in" | "about" | "gone";
+  is: "coming" | "at" | "in" | "about" | "off" | "gone";
   slot: number;
   walks: number;
   rags: number;
@@ -153,7 +153,7 @@ export interface Lying {
   rags: number;
   left: boolean;
 }
-const MOST_AT = 46, MOST_COMING = 60, MOST_IN = 14, MOST_ABOUT = 26, MOST_LYING = 34;
+const MOST_AT = 46, MOST_COMING = 60, MOST_IN = 14, MOST_ABOUT = 44, MOST_LYING = 34;
 
 /** The ones at the wall by night: as many as the rules say are on each stretch, up to as many as there's room to draw. */
 export class Outside {
@@ -161,6 +161,8 @@ export class Outside {
   lying: Lying[] = [];
   private die = new Quick(4242);
   private next = 1e6;
+  /** nobody's looked yet, so whoever's there has been there a while */
+  private fresh = true;
 
   private make(post: Post, is: Agent["is"], x: number, y: number): Agent {
     const d = this.die;
@@ -178,40 +180,41 @@ export class Outside {
     this.lying.push({ x: a.x, y: a.y, how: this.die.next() < 0.5 ? "back" : "side", rags: a.rags, left: a.left });
     if (this.lying.length > MOST_LYING) this.lying.shift();
   }
-  /** Match what's on the map to what the rules say; `about` = how many are hanging round when nothing's going on. */
-  match(rim: Rim, s: Siege | null, about: number, dark: boolean) {
-    const dead = s?.who === "dead" && !s.done ? s : null, want = (is: Agent["is"], post: Post | null) => this.list.filter((a) => a.is === is && (post === null || a.post === post));
+  /** Match what's on the map to what the rules say; `about` = how many are only hanging round. `quick`: no time to walk. */
+  match(rim: Rim, s: Siege | null, about: number, quick = false) {
+    const dead = s?.who === "dead" && !s.done ? s : null, want = (is: Agent["is"], post: Post | null = null) => this.list.filter((a) => a.is === is && (post === null || a.post === post));
     if (dead) {
-      for (const a of want("about", null)) a.is = "coming";
       for (const p of POSTS) {
         const have = want("at", p), n = Math.min(MOST_AT, dead.on[p]);
         for (let k = have.length; k < n; k++) {
-          const near = want("coming", null).sort((a, b) => (a.post === p ? 0 : 1) - (b.post === p ? 0 : 1))[0] ?? this.make(p, "coming", ...this.farOut(rim, p));
+          const near = want("coming", p)[0] ?? want("coming")[0] ?? want("about", p)[0] ?? this.make(p, "coming", ...this.farOut(rim, p));
           near.is = "at";
           near.post = p;
         }
         for (const a of have.slice(n)) this.fall(a);
       }
-      const inside = want("in", null), n = Math.min(MOST_IN, dead.inside);
+      const inside = want("in"), n = Math.min(MOST_IN, dead.inside);
       for (let k = inside.length; k < n; k++) {
         const from = dead.broke[dead.broke.length - 1] ?? dead.from, near = want("at", from)[0] ?? this.make(from, "in", ...rim.spot(from, k, 4));
         near.is = "in";
       }
       for (const a of inside.slice(n)) this.fall(a);
-      const coming = want("coming", null), m = Math.min(MOST_COMING, dead.coming);
+      const coming = want("coming"), m = Math.min(MOST_COMING, dead.coming);
       for (let k = coming.length; k < m; k++) this.make(dead.from, "coming", ...this.farOut(rim, dead.from));
-      for (const a of coming.slice(m)) a.is = "gone";
-      this.list = this.list.filter((a) => a.is !== "gone");
-      return;
+      for (const a of coming.slice(m)) a.is = "off";
+    } else for (const a of this.list) if (a.is !== "about") a.is = "off"; // whoever was at the wall drifts off
+    const have = want("about"), n = Math.min(MOST_ABOUT, about);
+    for (const a of have.slice(n)) a.is = "off";
+    for (let k = have.length; k < n; k++) {
+      const back = want("off")[0], p = POSTS[Math.floor(this.die.next() * POSTS.length)];
+      if (back) back.is = "about";
+      else {
+        const a = this.make(p, "about", ...this.farOut(rim, p));
+        if (this.fresh || quick) [a.x, a.y] = rim.spot(p, a.slot, 16 + (a.slot % 12) * 7);
+      }
     }
-    // nothing doing: whoever was at the wall drifts off, and a few hang about
-    for (const a of this.list) if (a.is !== "about") a.is = "about";
-    const n = Math.min(MOST_ABOUT, dark ? about : Math.ceil(about * 0.35));
-    while (this.list.length > n) this.list.pop();
-    while (this.list.length < n) {
-      const p = POSTS[Math.floor(this.die.next() * POSTS.length)];
-      this.make(p, "about", ...this.farOut(rim, p));
-    }
+    this.fresh = false;
+    if (quick) this.list = this.list.filter((a) => a.is !== "off");
   }
   /** A night nobody watched: leave some of what it left behind lying about. */
   after(rim: Rim, killed: number) {
@@ -221,27 +224,47 @@ export class Outside {
       this.lying.push({ x, y, how: this.die.next() < 0.5 ? "back" : "side", rags: Math.floor(this.die.next() * 5), left: this.die.next() < 0.5 });
     }
   }
-  step(rim: Rim, seconds: number) {
+  step(rim: Rim, seconds: number): boolean {
     const { middle } = rim.walls;
+    let moved = false;
     for (const a of this.list) {
       let to: P, speed = 7;
       if (a.is === "at") to = rim.spot(a.post, a.slot, 6 + (a.slot % 5) * 3.4);
       else if (a.is === "in") to = [middle[0] + Math.cos(a.slot) * 34, middle[1] - 26 + Math.sin(a.slot) * 24];
       else if (a.is === "coming") to = rim.spot(a.post, a.slot, 40 + (a.slot % 9) * 9);
-      else {
-        to = rim.spot(a.post, a.slot, 26 + (a.slot % 11) * 7);
-        speed = 2.4;
+      else if (a.is === "off") {
+        to = rim.spot(a.post, a.slot, 210);
+        speed = 4.5;
+      } else {
+        to = rim.spot(a.post, a.slot, 16 + (a.slot % 12) * 7);
+        if (Math.abs(to[0] - a.x) + Math.abs(to[1] - a.y) < 26) speed = 2.4;
+        else speed = 9;
+      }
+      if (a.is !== "in" && Math.hypot(to[0] - a.x, to[1] - a.y) > 30) {
+        // round the outside of the wall, never through it
+        const ax = a.x - middle[0], ay = a.y - middle[1], from = Math.atan2(ay, ax);
+        let turn = Math.atan2(to[1] - middle[1], to[0] - middle[0]) - from;
+        turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
+        if (Math.abs(turn) > 0.5) {
+          const far = Math.max(Math.hypot(ax, ay), Math.hypot(to[0] - middle[0], to[1] - middle[1])), next = from + Math.sign(turn) * 0.3;
+          to = [middle[0] + Math.cos(next) * far, middle[1] + Math.sin(next) * far];
+          if (inside(rim.walls.ring, ...to)) to = [middle[0] + Math.cos(next) * far * 1.4, middle[1] + Math.sin(next) * far * 1.4];
+        }
       }
       const dx = to[0] - a.x, dy = to[1] - a.y, long = Math.hypot(dx, dy), go = Math.min(long, speed * seconds);
       if (long < 1.2) {
-        if (a.is === "about" && this.die.next() < seconds * 0.12) a.slot = Math.floor(this.die.next() * 997);
+        if (a.is === "off") a.is = "gone";
+        else if (a.is === "about" && this.die.next() < seconds * 0.12) a.slot = Math.floor(this.die.next() * 997);
         else if (a.is === "at") a.walked += seconds * (this.die.next() < 0.5 ? 1.4 : 0);
         continue;
       }
       a.x += (dx / long) * go;
       a.y += (dy / long) * go;
       a.walked += go;
+      moved = true;
       if (Math.abs(dx) > 0.5) a.left = dx < 0;
     }
+    this.list = this.list.filter((a) => a.is !== "gone");
+    return moved;
   }
 }

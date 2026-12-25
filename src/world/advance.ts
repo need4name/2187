@@ -55,7 +55,7 @@ export function step(w: World, h = STEP) {
     w.flags[k] = 0;
     if (!w.calls.length && !w.siege) something(w);
   }
-  if (!w.siege && passed(from, w.t, dusk + 0.5)) nightfall(w);
+  if (!w.siege && passed(from, w.t, dusk + 0.25)) nightfall(w);
   for (const c of w.calls.slice()) if (c.until != null && w.t >= c.until) answer(w, c.id, -1);
   if (!ours(w).length && !w.home.settlers && !w.over) w.over = { at: w.t, how: "Nobody's left." };
   if (w.news.length > 260) w.news.splice(0, w.news.length - 220);

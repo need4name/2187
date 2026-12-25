@@ -83,7 +83,7 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
     if (!size) return;
     const tell = () => {
       const t = tray.current?.offsetHeight ?? 0, p = panel.current?.offsetWidth ?? 0, a = above.current, step = (n: number) => Math.ceil(n / 28) * 28;
-      const high = busy && a && !sheeted ? step(a.offsetHeight) : 0;
+      const row = v?.mode === "siege" ? (a?.lastElementChild as HTMLElement | null) : a, high = busy && row && !sheeted ? step(row.offsetHeight) : 0; // on a bad night what's said comes and goes, and the view mustn't jump about with it
       engine.current?.cover({ left: side ? p : 0, right: 0, top: 0, bottom: titled ? 0 : t }, side ? { above: 0, corner: { w: high ? a!.offsetWidth : 0, h: high } } : { above: high, corner: { w: 0, h: 0 } });
     };
     tell();

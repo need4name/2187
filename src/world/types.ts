@@ -340,7 +340,7 @@ export interface World {
   calls: Call[];
   news: News[];
   below: Below;
-  dead: { near: number; town: number; first: number; follow: number }; // the dead: round home, in the whole town, how many there were, and how many are coming
+  dead: { town: number; first: number; follow: number }; // the dead: in the whole town, how many there were, and how many are following somebody home
   found: string[]; // what doesn't add up, in the order it was found
   tied: string[]; // which of those have been put together: "a|b"
   passing: { who: string | null; camp: string | null; says: string; at: number } | null; // the last thing somebody said in passing
