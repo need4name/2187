@@ -53,7 +53,6 @@ export function neighbours(w: World): Record<string, Camp> {
   }
   return out;
 }
-export const leaderOf = (w: World, id: string) => w.people[w.camps[id].leader];
 
 /** What they think of you, and every reason why. */
 export function opinion(w: World, id: string): { is: number; why: { why: string; worth: number }[] } {

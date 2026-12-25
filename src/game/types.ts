@@ -37,7 +37,7 @@ export interface Ui {
   /** what the note says, when nobody's asking anything */
   saying: { who: string | null; where: string; words: string; at: number; party?: string } | null;
   /** where the map should look, and a number that goes up each time it's asked to */
-  look: { n: number; at: "home" | "wall" | "party" | "spot"; id?: string; x?: number; y?: number; near?: boolean };
+  look: { n: number; at: "home" | "wall" | "round" | "party" | "spot"; id?: string; x?: number; y?: number; near?: boolean };
   /** the group you're walking with */
   walking: string | null;
   /** and what you're in the middle of, while they're indoors */

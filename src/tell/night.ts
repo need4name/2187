@@ -1,6 +1,5 @@
 // A bad night, while you're running it: who's where, what's at each stretch, and what can be done about it.
 import type { Game } from "../game/types";
-import { light, dayOf } from "../world/calendar";
 import { sum } from "../world/dice";
 import { farShot, hands, SIDE } from "../world/night";
 import { stat } from "../world/people";
@@ -49,5 +48,4 @@ export function siegeTags(g: Game): Choice[] {
   ];
   return l.filter((x): x is Choice => !!x);
 }
-export const tillDawn = (w: World) => `first light's about ${clock(light(dayOf(w.t) + (w.t % 24 > 12 ? 1 : 0)).dawn)}`;
 export { tie };

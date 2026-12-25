@@ -335,12 +335,31 @@
   },
   "bitten": {
     "who": { "a": "most medicine" }, "where": "{a}, with {b}",
-    "says": ["{b}'s bitten. You can see the teeth. {days} days, if it goes with {b} the way it goes with everyone. The sooner I start the better I like it."],
+    "says": ["{b}'s bitten. You can see the teeth. {days}, if it goes with {b} the way it goes with everyone. The sooner I start the better I like it."],
     "tags": [
       { "icon": "blade", "word": "Cut it out", "says": "{cut}", "do": "treat b", "best": true },
       { "icon": "saw", "word": "Take the limb", "says": "{limb}", "do": "treat b limb" },
       { "icon": "wait", "word": "Wait a day", "says": "some people are slow", "do": "strain b 8" },
       { "icon": "gun", "word": "Make it quick", "says": "", "do": "mercy b; strain a 14; mood -6 'What we did for {b}'", "bad": true }
+    ]
+  },
+  "bitten_again": {
+    "who": { "a": "most medicine" }, "where": "{a}, still at the sink",
+    "says": ["I had it, and then I didn't have it. It's gone in behind the bone. {days}, I'd say. It won't be any kinder a second time, and nor will I.", "It moved. It does that, if you miss. {b} heard me swear, so {b} knows. {days} left in it. I can go in again. I'd want a better light."],
+    "tags": [
+      { "icon": "blade", "word": "Go in again", "says": "{cut}", "do": "treat b", "best": true },
+      { "icon": "saw", "word": "Take the limb", "says": "{limb}", "do": "treat b limb" },
+      { "icon": "heart", "word": "That's enough now", "says": "let {b} have what's left", "do": "letbe b; mood -2 'We stopped, when {b} asked us to'" },
+      { "icon": "gun", "word": "Make it quick", "says": "", "do": "mercy b; strain a 14; mood -6 'What we did for {b}'", "bad": true }
+    ]
+  },
+  "bitten_last": {
+    "who": { "a": "most kind" }, "where": "{b}, by the window",
+    "says": ["It'll be tonight. My hands have gone quiet. I'd like to be outside for it, if somebody'll walk with me. Not far. Where you can see the road.", "I've done my jobs. The jars want turning, somebody'll have to remember. It's tonight, isn't it. It's all right. Nobody has to say."],
+    "tags": [
+      { "icon": "walk", "word": "Walk out with {b}", "says": "{a} will go", "do": "goodbye b walked; strain a 14; nature a kind 1; mood 2 'We walked {b} out'", "best": true },
+      { "icon": "home", "word": "Stay in, all of us", "says": "and somebody sits near the door", "do": "chance 0.75 { goodbye b sat; strain all -3; loyal all 2; mood 4 'We all sat up with {b}' } { turned b; mood -3 'We all sat up with {b}' }" },
+      { "icon": "door", "word": "Shut the door on it", "says": "", "do": "goodbye b shut; loyal all -3; fame hard 3; mood -9 'We shut the door on {b}'", "bad": true }
     ]
   },
   "bite_hidden": {
@@ -454,7 +473,7 @@
     "where": "{c}, eight today",
     "says": ["I want a job. I'm eight. Everybody else has got a job. I could do messages. I'm fast, you ask anybody, I'm faster than the dog."],
     "tags": [
-      { "icon": "run", "word": "Messages it is", "says": "", "do": "learns c scouting 0.8; loyal c 5; flag hard_c 1; mood 2 'The new messenger'", "best": true },
+      { "icon": "run", "word": "Messages it is", "says": "", "do": "learns c scouting 0.8; loyal c 5; mood 2 'The new messenger'", "best": true },
       { "icon": "sun", "word": "Your job's being eight", "says": "", "do": "strain c -20; nature c kind 1; mood 3 'Somebody playing in the yard'" }
     ]
   },

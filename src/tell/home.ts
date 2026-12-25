@@ -4,7 +4,7 @@ import { KINDS, NEAR, PLACE, ROOMS, ROOM_KINDS, SHUT, TIERS, WORKS, YARD } from 
 import { sum } from "../world/dice";
 import { POST_GIVES, bedsOf, buildingOf, capacity, costOf, lasts, makes, needs, roomsOf, settlersWatching, spiritsOf, watchersWanted, worst, yardOf } from "../world/home";
 import { around, inside } from "../world/land";
-import { outsideNow, SIDE } from "../world/night";
+import { outsideNow } from "../world/night";
 import { athome, heads, ours } from "../world/people";
 import { emptied, promises, whereIs } from "../world/places";
 import { GOODS, POSTS, type Good, type Post, type World } from "../world/types";

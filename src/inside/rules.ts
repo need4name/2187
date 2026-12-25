@@ -17,7 +17,6 @@ import { layOut, spots, type Layout } from "./plans";
 import type { Bag, Beat, Door, Inside, Job, Mate, Other, Pace, Pile, PileOf } from "./types";
 
 export const I = data.numbers;
-export const LIGHT_FEET: Pace[] = ["creep", "walk", "run"];
 export const newBag = (): Bag => ({ goods: {}, keys: [], implants: [], papers: [] });
 
 // ------------------------------------------------------------------------------------------ who's there, and what they're like
@@ -295,7 +294,6 @@ function shoot(w: World, i: Inside, m: Mate, o: Other) {
   noise(i, m.at, I.shotHeard);
   if (!o.down && o.is < 3 && o.is > 0) rouse(i, o, m);
 }
-const lost = (i: Inside, p: Pile) => i.piles.splice(i.piles.indexOf(p), 1);
 export function dropAll(i: Inside, m: Mate) {
   const g = gridOf(i), spare = [m.at, ...sides(g, m.at).filter((s) => between(g, m.at, s) === OPEN && !g.solid[s])];
   let k = 0;

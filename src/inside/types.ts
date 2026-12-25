@@ -162,4 +162,3 @@ export interface Inside {
   gentle?: boolean;
   blind?: number;
 }
-export const NOBODY = -1;

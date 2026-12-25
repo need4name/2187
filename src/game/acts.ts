@@ -5,11 +5,11 @@ import { STEP, step, stopped } from "../world/advance";
 import { dayOf, hourOf, isDark, light, nextPart } from "../world/calendar";
 import { answer } from "../world/calls";
 import { fillGap, spare as spareOf, strike, talkAt } from "../world/camps";
-import { GROUNDS, N, PLACE, PLACES } from "../world/content";
+import { GROUNDS, N, NEARBY, PLACE, PLACES } from "../world/content";
 import { dice, sum } from "../world/dice";
 import { dealFor, errands, inGame, isSmall, seeToIt, unseen } from "../world/errands";
 import { buildingOf, costOf, foreman, noStores, start, stopWork, weigh } from "../world/home";
-import { apart, around, inside, onRing, ringRound } from "../world/land";
+import { apart, around, inside, joined, onRing, outTo, plot, ringRound, share } from "../world/land";
 import { doctorFor, fit } from "../world/lives";
 import { hands, over, shootEar } from "../world/night";
 import { able, athome, canGo, stat } from "../world/people";
@@ -22,7 +22,7 @@ import { clock } from "../tell/home";
 import { HOWS, TROUBLES, whys, wouldGo } from "../tell/going";
 import { ourSide } from "../tell/camps";
 import { enter, indoorsAct } from "./indoors";
-import type { Game, Plan, Ui } from "./types";
+import type { Game, Plan, Stakes, Ui } from "./types";
 
 export const newUi = (): Ui => ({ pages: [], plan: null, stakes: null, tying: null, moving: null, run: null, told: 0, saying: null, answered: "", report: { from: 0, title: "The last few days" }, look: { n: 1, at: "home" }, walking: null, indoors: null });
 export const newGame = (w: World): Game => ({ w, ui: { ...newUi(), told: w.t }, ahead: 0 });
@@ -344,16 +344,49 @@ export function stakeStop(w: World, ring: readonly [number, number][]): string |
   for (const p of PLACES) if (!w.places[p.id].mine && w.places[p.id].asleep > 0 && inside(ring, p.middle[0], p.middle[1]) && !inside(w.home.ring, p.middle[0], p.middle[1])) return `${cap(p.called)} would be inside it, and what's asleep in there with it. Clear it first.`;
   return null;
 }
+const BUILDINGS = Object.values({ ...NEARBY, ...PLACE });
 const OUTLINE = (id: string): [number, number][] => {
   // the building's four corners, from how long and wide it is and which way it's turned
   const b = buildingOf(id), t = (b.turn * Math.PI) / 180, l = b.long, q = b.wide, c = Math.cos(t), s = Math.sin(t);
   return ([[-l, -q], [l, -q], [l, q], [-l, q]] as [number, number][]).map(([u, v]) => [b.middle[0] + u * c - v * s, b.middle[1] + u * s + v * c]);
 };
+/**
+ * Round everything that's been touched. No building's ever cut in half: one the line would have gone through is taken in
+ * whole or left outside whole, whichever's nearer, but for the next house along in a row. One with the dead asleep in it
+ * is always left outside.
+ */
+function goingRound(w: World, more: Stakes["more"]): [number, number][] {
+  const now = w.home.ring, settled = new Set<string | null>(more.map((m) => m.id)), take = more.map((m) => (m.id ? OUTLINE(m.id) : plot(m.at))), between = take.map((m) => outTo(now, m)), leave: [number, number][][] = [], houses = take.filter((_, i) => more[i].id);
+  const all = BUILDINGS.filter((b) => !w.flags[`down:${b.id}`]).map((b) => ({ id: b.id, line: OUTLINE(b.id), at: b.middle })), cut = (n: number) => n > 0.03 && n < 0.97;
+  let ring = ringRound(now, take, leave, between);
+  for (let k = 0; k < 8; k++) {
+    const through = all.filter((b) => !settled.has(b.id) && apart(b.at, onRing(ring, b.at[0], b.at[1])) < 70 && cut(share(ring, b.line)) && !cut(share(now, b.line)));
+    if (!through.length) break;
+    for (const b of through) {
+      settled.add(b.id);
+      // the house next door in a row stays next door: the wall goes up against it
+      const n = share(ring, b.line), row = houses.some((m) => joined(m, b.line)), full = w.places[b.id]?.asleep > 0 && !w.places[b.id].mine;
+      if (!full && n >= (row ? 0.75 : 0.5)) {
+        take.push(b.line);
+        houses.push(b.line);
+      }
+      else if (!row || full) leave.push(b.line);
+    }
+    let next = ringRound(now, take, leave, between);
+    // something left outside was the only way through to it: then that comes in too
+    if (more.some((m) => !inside(next, m.at[0], m.at[1]))) {
+      take.push(...leave.splice(0));
+      next = ringRound(now, take, leave, between);
+    }
+    ring = next;
+  }
+  return ring;
+}
 function stake(g: Game, what: string, x: string, y: string) {
   const { w, ui } = g;
   const redo = () => {
     const s = ui.stakes!;
-    s.ring = s.more.length ? ringRound(w.home.ring, s.more.map((m) => (m.id ? OUTLINE(m.id) : [m.at]))) : w.home.ring;
+    s.ring = s.more.length ? goingRound(w, s.more) : w.home.ring;
     s.long = newWall(w, s.ring);
   };
   if (what === "leave") {
@@ -366,7 +399,7 @@ function stake(g: Game, what: string, x: string, y: string) {
     ui.plan = null;
     ui.saying = null;
     ui.run = null;
-    look(g, "wall");
+    look(g, "round");
   }
   const s = ui.stakes;
   if (what === "begin") return;
@@ -388,18 +421,27 @@ function stake(g: Game, what: string, x: string, y: string) {
   if (s.more.length > 24) s.more.shift();
   redo();
 }
-/** How many metres of a longer wall there'd be to build: all of it that isn't where there's a wall now. */
-export function newWall(w: World, ring: readonly [number, number][]): number {
-  let long = 0;
+/** The stretches of a longer wall there'd be to build: all of it that isn't where there's a wall now. */
+export function newLines(w: World, ring: readonly [number, number][]): [number, number][][] {
+  const out: [number, number][][] = [];
+  let on: [number, number][] | null = null;
   ring.forEach(([ax, ay], i) => {
     const [bx, by] = ring[(i + 1) % ring.length], l = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(l / 4));
     for (let k = 0; k < n; k++) {
-      const px = ax + ((bx - ax) * (k + 0.5)) / n, py = ay + ((by - ay) * (k + 0.5)) / n, near = onRing(w.home.ring, px, py);
-      if (apart([px, py], near) > 9) long += l / n / 2;
+      const at = (q: number): [number, number] => [ax + ((bx - ax) * q) / n, ay + ((by - ay) * q) / n], [px, py] = at(k + 0.5);
+      if (apart([px, py], onRing(w.home.ring, px, py)) <= 9) {
+        on = null;
+        continue;
+      }
+      if (!on) out.push((on = [at(k)]));
+      on.push(at(k + 1));
     }
   });
-  return Math.round(long);
+  // only the corners matter
+  return out.map((l) => l.filter((p, i) => i === 0 || i === l.length - 1 || Math.abs((p[0] - l[i - 1][0]) * (l[i + 1][1] - p[1]) - (p[1] - l[i - 1][1]) * (l[i + 1][0] - p[0])) > 0.01));
 }
+/** And how many metres that comes to. */
+export const newWall = (w: World, ring: readonly [number, number][]) => Math.round(newLines(w, ring).reduce((n, l) => n + l.slice(1).reduce((m, p, i) => m + apart(p, l[i]), 0), 0) / 2);
 
 // ------------------------------------------------------------------------------------------ the table
 function table(g: Game, what: string, which: string) {

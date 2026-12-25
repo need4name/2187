@@ -99,10 +99,10 @@ function show(force = false) {
     sent.floor = fs;
     post({ type: "inside", floor });
   }
-  const { routes, plan } = game.routes(), rs = JSON.stringify([Object.keys(routes), game.tracks.changes, plan?.length, plan?.[plan.length - 1], plan?.[plan.length - 2]]);
+  const { routes, plan, stakes } = game.routes(), rs = JSON.stringify([Object.keys(routes), game.tracks.changes, plan?.length, plan?.[plan.length - 1], plan?.[plan.length - 2], stakes]);
   if (rs !== sent.routes) {
     sent.routes = rs;
-    post({ type: "routes", routes, plan });
+    post({ type: "routes", routes, plan, stakes });
   }
   if (force || !fast || now - sent.sceneryAt > 400) {
     sent.sceneryAt = now;

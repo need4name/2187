@@ -127,3 +127,33 @@ describe("a long time", () => {
       }
     });
 });
+
+describe("being bitten", () => {
+  it("is asked about when it's found, once more if the knife missed some, and on the last evening: never the same thing every day", () => {
+    const asked: string[][] = [], ends = new Set<string>();
+    for (let k = 0; k < 40; k++) {
+      const w = copy(mid), p = athome(w).filter((q) => q.id !== w.leader && !q.bite)[k % 6];
+      w.seed += k;
+      w.dice = (w.dice + k * 7919) >>> 0;
+      Object.assign(p, { bite: { at: w.t, where: "arm", days: 5, known: true, gone: false }, last: {}, out: null });
+      const mine: string[] = [];
+      for (let h = 0; h < 7 * 48 && !p.dead && !(p.bite && p.bite.gone); h++) {
+        for (const c of w.calls.splice(0)) if (c.who.b === p.id && c.what.startsWith("bitten")) {
+          mine.push(c.what);
+          w.calls = [c];
+          answer(w, c.id, 0);
+        }
+        w.calls = [];
+        w.table = null;
+        w.siege = null;
+        pass(w, 0.5);
+      }
+      asked.push(mine);
+      ends.add(p.dead ? p.dead.how : p.bite?.gone ? "cut out" : "?");
+    }
+    expect(Math.max(...asked.map((l) => l.length))).toBeLessThanOrEqual(3);
+    expect(new Set(asked.map((l) => l.join(" ")))).toEqual(new Set(["bitten", "bitten bitten_again", "bitten bitten_again bitten_last"]));
+    expect([...ends].filter((e) => !["cut out", "walked", "fever", "table"].includes(e))).toEqual([]);
+    expect(ends.has("cut out") && ends.has("walked")).toBe(true);
+  });
+});

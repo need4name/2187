@@ -4,6 +4,7 @@ import type { Kept } from "../tell/pages";
 import { cap, inWords } from "../world/words";
 import { dateOf, dayOf } from "../world/calendar";
 import { heads } from "../world/people";
+import { upToDate } from "../world/older";
 import { VERSION } from "../world/start";
 import type { World } from "../world/types";
 import type { Yards } from "./scenery";
@@ -20,11 +21,19 @@ export const SLOTS = 3;
 const NAME = "2187", STORE = "games";
 
 export const saved = (w: World, yards: Yards, at: number): Saved => ({ is: "2187", v: VERSION, at, w, yards });
+/** A game that was kept, brought up to date if it's an old one. Nothing, if it isn't a game, or it's from a version that's newer than this. */
+function opened(s: Saved | null | undefined): Saved | null {
+  try {
+    if (s?.is !== "2187" || !(s.v <= VERSION) || !s.w?.people || !s.w.home?.ring) return null;
+    return { ...s, v: VERSION, w: upToDate(s.w, s.v) };
+  } catch {
+    return null;
+  }
+}
 /** A game from a file, if that's what it is. */
 export function readSaved(text: string): Saved | null {
   try {
-    const s = JSON.parse(text) as Saved;
-    return s?.is === "2187" && s.v === VERSION && !!s.w?.people && !!s.w.home?.ring ? s : null;
+    return opened(JSON.parse(text) as Saved);
   } catch {
     return null;
   }
@@ -57,8 +66,7 @@ export class Keeper {
   async wake(): Promise<void> {
     for (const k of ["auto", ...Array.from({ length: SLOTS }, (_, i) => `slot${i}`)])
       try {
-        const s = (await ask<Saved | undefined>("readonly", (o) => o.get(k))) ?? null;
-        this.had[k] = s && s.is === "2187" && s.v === VERSION ? s : null;
+        this.had[k] = opened(await ask<Saved | undefined>("readonly", (o) => o.get(k)));
       } catch {
         this.works = false;
         this.had[k] = null;

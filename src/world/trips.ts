@@ -208,6 +208,7 @@ export function arrive(w: World, g: Party, walked = false) {
   if (g.to.kind === "spot") return lookRound(w, g);
   if (g.why === "look") {
     const n = listen(w, g), p = w.places[g.to.id];
+    w.flags[`scouted:${g.to.id}`] = 1; // they've been all round it, and looked in at the windows
     tell(w, "found", `${w.people[g.people[0]].name}, from ${whereIs(g.to.id)}: ${n ? `${roughly(n)} asleep in there, I'd say.` : "can't hear a thing in there."}${p.loud > 40 ? " The street's all stirred up." : ""}`, g.people[0]);
     return;
   }

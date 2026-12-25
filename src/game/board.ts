@@ -43,7 +43,6 @@ export class Board {
   private drawn = "";
   private shaded = new Uint32Array(0);
   private still: Drawn[] = [];
-  private level: Uint8Array = new Uint8Array(0);
   /** seconds since this turn began, and since the last noise */
   private at = 9;
   private rings: { far: Float32Array; r: number; at: number; bad: boolean }[] = [];
@@ -89,7 +88,7 @@ export class Board {
   }
   /** Light and sight: worked out once a turn, since nobody sees anything between one step and the next. */
   private see(f: Floor) {
-    const eyes = f.mates.map((m) => m.trail[m.trail.length - 1]), n = f.w * f.h, level = (this.level = new Uint8Array(n));
+    const eyes = f.mates.map((m) => m.trail[m.trail.length - 1]), n = f.w * f.h, level = new Uint8Array(n);
     for (let t = 0; t < n; t++) {
       const plain = !f.dark && f.rooms[f.room[t]]?.lit;
       level[t] = f.seen[t] === 0 ? 0 : f.seen[t] === 1 ? 1 : plain || eyes.some((e) => straight(f.w, e, t) <= NEAR) ? 3 : 2;

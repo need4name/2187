@@ -133,13 +133,18 @@ export interface Aim {
   /** keep up with this group */
   follow: string | null;
 }
+/** A longer wall while it's only an idea: string round the new ground, and a knot on each thing it's to go round. */
+export interface Staked {
+  lines: number[][];
+  ties: number[];
+}
 export type FromGame =
   | { type: "ready" }
   | { type: "error"; message: string }
   | { type: "view"; view: View; looks: Record<string, Look>; aim: Aim }
   | { type: "scenery"; scenery: Scenery; signs: Sign[] }
   /** each group's way there, from the gate */
-  | { type: "routes"; routes: Record<string, number[]>; plan: number[] | null }
+  | { type: "routes"; routes: Record<string, number[]>; plan: number[] | null; stakes: Staked | null }
   | { type: "moment"; moment: Moment }
   /** indoors, or out again */
   | { type: "inside"; floor: Floor | null }

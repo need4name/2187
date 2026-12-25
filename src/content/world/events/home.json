@@ -173,12 +173,12 @@
     ]
   },
   "came_back": {
-    "when": "flag:walks & day>10", "who": { "a": "watch" }, "again": 45, "where": "{a}, on the wall, very quiet",
-    "says": ["One of ours is out there. In the coat we gave them. It's got the buttons done up wrong. They always did them up wrong."],
+    "when": "day>10", "who": { "a": "watch", "b": "walker" }, "again": 20, "where": "{a}, on the wall, very quiet",
+    "says": ["{b}'s out there. In the coat we gave {b}. It's got the buttons done up wrong. {b} always did them up wrong.", "It's {b}. Stood by the bus stop in our good boots. I'd know that walk anywhere. It's nearly the same walk."],
     "tags": [
-      { "icon": "gun", "word": "Do it kindly", "says": "", "do": "strain a 16; rounds -1; mood -3 'One of ours, at the wall'; flag walks 0; nature a kind 1", "best": true },
+      { "icon": "gun", "word": "Do it kindly", "says": "", "do": "strain a 16; rounds -1; mood -3 'What was left of {b}'; laid b; nature a kind 1", "best": true },
       { "icon": "wall", "word": "Don't look", "says": "", "do": "strain a 8; strain watch 6" },
-      { "icon": "blade", "word": "Go out and bring them in", "says": "to bury", "do": "chance 0.8 { strain all -4; mood 3 'We buried them properly' } { hurt a 26 }; flag walks 0; nature a brave 2" }
+      { "icon": "blade", "word": "Go out and bring them in", "says": "to bury", "do": "chance 0.8 { strain all -4; mood 3 'We buried {b} properly' } { hurt a 26 }; laid b; nature a brave 2" }
     ]
   },
   "soap": {

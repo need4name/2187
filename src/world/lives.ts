@@ -9,7 +9,7 @@ import { able, against, ageOf, athome, canGo, hasMark, isChild, learn, looksFor,
 import { teach } from "./script";
 import { bond, bondKey, closest, partnerOf, together } from "./ties";
 import type { Implant, Person, World } from "./types";
-import { called, cap as big, likely, listed } from "./words";
+import { called, cap as big, inWords, likely, listed } from "./words";
 
 export const tell = (w: World, kind: World["news"][number]["kind"], says: string, who: string | null = null) => w.news.push({ at: w.t, kind, says, who });
 
@@ -41,6 +41,9 @@ const DIED: Record<string, string> = {
   outside: "{a} isn't coming back.",
   wall: "{a} died at the wall.",
   bite: "{a} is dead. We did it before it could finish.",
+  walked: "We walked {a} out to where you can see the road, and stayed.",
+  sat: "{a} went in the night, with all of us there.",
+  shut: "{a} died behind a shut door. Everybody heard.",
   turned: "{a} turned.",
   table: "{a} died on the table.",
   hunger: "{a} is dead. There wasn't enough to eat.",
@@ -154,9 +157,18 @@ function bites(w: World, p: Person, doctor: Person | undefined, clinic: number) 
       p.bite.known = true;
       put(w, "bite_hidden", { who: { b: p.id, ...chances(w, p) } });
     }
-  } else if (!w.calls.some((c) => c.who.b === p.id) && (p.last.bitecall == null || w.t - p.last.bitecall > 22)) {
-    p.last.bitecall = w.t;
-    put(w, "bitten", { who: { b: p.id, days: String(Math.max(1, Math.round(left))), ...chances(w, p) } });
+  } else if (!w.calls.some((c) => c.who.b === p.id)) {
+    // it's asked about when it's found, once more if the knife missed some, and on the last evening
+    const tries = p.bite.tries ?? 0, n = Math.max(1, Math.round(left)), who = { b: p.id, days: n === 1 ? "A day" : `${big(inWords(n))} days`, ...chances(w, p) };
+    if (tries && left < 0.9) {
+      if (p.last.goodbye == null) {
+        p.last.goodbye = w.t;
+        put(w, "bitten_last", { who });
+      }
+    } else if (tries < 2 && (p.last.bitecall == null || w.t - p.last.bitecall > 22)) {
+      p.last.bitecall = w.t;
+      put(w, tries ? "bitten_again" : "bitten", { who });
+    }
   }
 }
 /** What the person holding the knife would tell you about it. */
@@ -335,11 +347,34 @@ teach({
       strainOn(p, limb === "limb" ? 26 : 8);
     } else tell(w, "life", `It's still in there. You can see it moving under ${p.name}'s skin.`, p.id);
   },
+  /** One of yours who died outside, brought in or let down: what was fitted to them comes home. */
+  laid: (w, c, [who]) => {
+    const p = w.people[c.who[who] ?? who];
+    if (!p?.dead) return;
+    delete w.flags[`walks:${p.id}`];
+    w.home.implants.push(...p.implants.splice(0));
+  },
   mercy: (w, c, [who]) => {
     const p = w.people[c.who[who] ?? who];
     if (!p || p.dead) return;
     for (const q of ours(w)) if (q.id !== p.id) against(q, { kind: -1 }, 2);
     die(w, p, "bite");
+  },
+  /** No more knives. */
+  letbe: (w, c, [who]) => {
+    const p = w.people[c.who[who] ?? who];
+    if (!p?.bite) return;
+    p.bite.tries = 9;
+    p.loyal = clamp(p.loyal + 8);
+    strainOn(p, -20);
+  },
+  goodbye: (w, c, [who, how]) => {
+    const p = w.people[c.who[who] ?? who];
+    if (p && !p.dead) die(w, p, how);
+  },
+  turned: (w, c, [who]) => {
+    const p = w.people[c.who[who] ?? who];
+    if (p && !p.dead) turns(w, p);
   },
   tested: (w, c, [who]) => {
     const p = w.people[c.who[who] ?? who];

@@ -11,7 +11,8 @@ import { hideThem } from "./story";
 import { bondKey } from "./ties";
 import { GOODS, type P, type Stores, type World } from "./types";
 
-export const VERSION = 1;
+/** Up by one whenever something's added to a World, so that games put away before then are filled in (see older.ts). */
+export const VERSION = 2;
 const HOME = home.home as unknown as { ring: P[]; gate: P; middle: P; fire: P };
 
 export interface Begin {

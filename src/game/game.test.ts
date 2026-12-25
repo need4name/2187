@@ -203,6 +203,15 @@ describe("letting the days go by", () => {
       const from = g.w.t;
       for (let k = 0; k < 8 && g.w.calls.length; k++) act(g, `answer:${g.w.calls[0].id}:${sensible(g.w.calls[0])}`);
       if (g.w.table) act(g, "table:leave");
+      if (g.w.siege?.played) {
+        // a bad night: leave it to them, and see it out
+        act(g, "siege:leave");
+        for (let k = 0; k < 400 && g.w.siege; k++) {
+          act(g, g.w.siege.done ? "siege:over" : "siege:go");
+          pass(g, 1);
+        }
+        expect(g.w.siege).toBeNull();
+      }
       act(g, "shut");
       act(g, "sun:days");
       for (let k = 0; k < 4000 && g.ui.run; k++) pass(g, 0.5);

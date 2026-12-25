@@ -74,6 +74,11 @@ export function cast(w: World, spec: string, so: Record<string, string>, camp: s
       firstPerson(w, of).camp = "";
       return of;
     }
+    case "walker": {
+      // one of yours who died out there, and isn't lying down
+      const l = Object.keys(w.flags).filter((k) => k.startsWith("walks:") && w.t - w.flags[k] > 48).map((k) => k.slice(6)).filter((id) => w.people[id]?.dead);
+      return l.length ? r.pick(l) : null;
+    }
     case "speaks": return camp ? (w.camps[camp]?.leader ?? null) : null;
     case "second": return camp ? (r.pick(w.camps[camp].seconds.filter((id) => w.people[id] && !w.people[id].dead).concat(w.camps[camp].leader)) ?? null) : null;
     case "rivalcamp": {

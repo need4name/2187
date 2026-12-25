@@ -1,12 +1,12 @@
 // Home: what everyone eats, drinks and burns, who does what all day, what gets built, and how they all feel about it.
 // Nothing here asks to be managed. Everybody finds themselves something useful to do (`foreman`), and stays at
 // whatever you've put them on yourself.
-import { coldDead, dayOf, hourOf, isDark, light, seasonOf, weatherOf } from "./calendar";
+import { dayOf, hourOf, isDark, light, seasonOf, weatherOf } from "./calendar";
 import { DOWN, N, NEARBY, PLACE, ROOMS, SHUT, TAKE, TIERS, WORKS, WOUNDS, YARD } from "./content";
 import { clamp, dice, newId, sum, whole } from "./dice";
 import { hashSeed } from "../lineage/rng";
 import { area, inside, onRing, stretches } from "./land";
-import { able, ageOf, athome, heads, isChild, learn, mouths, ours, skill, stat, strainOn } from "./people";
+import { able, ageOf, athome, heads, isChild, learn, mouths, ours, skill, stat } from "./people";
 import { GOODS, POSTS, type Good, type Home, type Job, type Person, type Post, type Room, type RoomKind, type Stores, type Taken, type Work, type World } from "./types";
 import { cap, isAre } from "./words";
 
@@ -49,7 +49,7 @@ export function needs(w: World, n = mouths(w)): { food: number; water: number; c
 export function makes(w: World, day = dayOf(w.t)): { food: number; water: number; charge: number } {
   const y = w.home.yard, sky = weatherOf(w, day), s = seasonOf(day), sun = (light(day).dusk - light(day).dawn) / 12;
   const under = Math.min(y.beds, y.glass * 4), grows = (under * N.glassGrows[s] + (y.beds - under) * N.grows[s]) / Math.max(1, y.beds), minded = Math.min(1, (0.35 + growers(w) * 6) / Math.max(1, y.beds));
-  const out = { food: y.beds * N.bedGives * grows * minded, water: (0.35 + y.tanks) * N.tankCatches * sky.rain * 0.55 + y.well * N.wellGives, charge: y.panels * N.panelGives * 0.62 * sun * (sky.sky === "clear" || sky.sky === "scorch" ? 1.15 : 0.6) };
+  const out = { food: y.beds * N.bedGives * grows * minded * (w.flags.bees ? 1.1 : 1) + (w.flags.bees && s !== "winter" ? 0.6 : 0), water: (0.35 + y.tanks) * N.tankCatches * sky.rain * 0.55 + y.well * N.wellGives, charge: y.panels * N.panelGives * 0.62 * sun * (sky.sky === "clear" || sky.sky === "scorch" ? 1.15 : 0.6) };
   for (const t of w.home.taken) if (t.post && t.crew > 0) {
     const g = POST_GIVES[PLACE[t.id]?.kind ?? ""] ?? {};
     // a farm's still a farm in January, but only just
@@ -381,6 +381,4 @@ export function morningAtHome(w: World) {
   }
   foreman(w);
 }
-/** How cold it is for the dead to stay out in the day, today. */
-export const outByDay = (w: World) => coldDead(weatherOf(w, dayOf(w.t)).heat);
 export type { Work };

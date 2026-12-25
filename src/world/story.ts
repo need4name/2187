@@ -89,6 +89,7 @@ export function daysStory(w: World) {
   const b = w.below, r = dice(w), day = dayOf(w.t), len = b.phase < LAST ? lasts(w) : 1e9, u = clamp((day - b.began) / len, 0, 1);
   study(w);
   const run = 100 / len;
+  if (b.phase < 2 && w.flags.onlist) b.slowed = Math.max(-6, b.slowed - 0.08); // somebody handed over the list
   if (b.phase === 0) b.seen = clamp(b.seen + run);
   if (b.phase === 1) b.keys = clamp(b.keys + run);
   if (b.phase === 2) b.power = clamp(b.power + run);
@@ -135,11 +136,12 @@ function theTurn(w: World) {
     glass.pacts = [];
     glass.war = w.t;
   }
-  if (w.flags.theyguard) {
-    // whatever they were looking after for us, they've stopped looking after
-    w.home.wall.north.health = Math.min(w.home.wall.north.health, 12);
-    w.flags.theyguard = 0;
-    mood(w, "They opened it themselves", -12);
+  if (w.flags.theirwall) {
+    // what they put up for us, they've taken down
+    w.home.wall.east = { ...w.home.wall.east, tier: 0, health: Math.min(w.home.wall.east.health, 22) };
+    w.flags.theirwall = 0;
+    tell(w, "warn", "The plate's off the east side. Every bolt, undone, and laid out in a row.", null);
+    mood(w, "They took their wall back", -12);
   }
   for (const p of ours(w)) if (p.implants.some((i) => i.odd) || (p.chip && !w.flags[`cutout:${p.id}`])) {
     if (r.chance(p.chip ? 0.55 : 0.4)) {

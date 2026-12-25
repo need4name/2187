@@ -32,7 +32,7 @@ export function target(w: World, g: Good | "keys", care: Manner["care"]): string
 }
 /** A morning's work. */
 export function errands(w: World, how: Manner) {
-  const { care, trouble, rand } = how, s = w.home.stores, n = heads(w), day = dayOf(w.t);
+  const { care, trouble, rand } = how, s = w.home.stores, day = dayOf(w.t);
   if (w.home.rations === "short" && lasts(w, "food") > 4 && lasts(w, "water") > 3) w.home.rations = "full";
   // --- groups
   const fit = () => athome(w).filter((p) => canGo(w, p) && p.tired < (care === "careful" ? 48 : 70) && p.hurt < 32 && p.id !== w.leader && !(p.job === "doctor" && athome(w).some((q) => q.sick > 40))).sort((a, b) => a.tired - b.tired);

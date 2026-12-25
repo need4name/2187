@@ -109,7 +109,7 @@
     ]
   },
   "owen_sells": {
-    "camp": "station", "when": "met:them & met:baths & day>30 & knows:them-secret_owen", "who": { "z": "Zola", "o": "Owen" }, "where": "You, with something you know",
+    "camp": "station", "when": "met:them & met:baths & day>30 & knows:them-secret_owen & !flag:owen", "who": { "z": "Zola", "o": "Owen" }, "where": "You, with something you know",
     "says": ["{o}'s been selling the Station's rounds to the Baths. You know it, and {o} doesn't know you know it. {z} would like to know it. So would Magnus. So would {o}, in a way."],
     "tags": [
       { "icon": "talk", "word": "Tell {z}", "says": "", "do": "like them 22 'You told Zola about Owen'; like baths -18 'You told them about the rounds'; uncover", "best": true },

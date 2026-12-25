@@ -151,6 +151,7 @@ export class GameEngine {
       case "routes":
         scene.routes = m.routes;
         scene.plan = m.plan;
+        scene.stakes = m.stakes;
         break;
       case "moment":
         this.play.add(m.moment);

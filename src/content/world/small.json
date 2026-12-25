@@ -1,7 +1,7 @@
 {
   "about": "When you've said to let the days go by, `they_see_to_it` get settled without you: the way you answered last time, or the answer in gold, or whatever would have happened by itself. Anything else that comes round again is answered the way you answered it before, unless it's in `always`. The rest stops the days and waits for you. Aim for one real stop every week or so.",
   "always": [
-    "bitten", "bite_hidden", "break_drink", "break_rage", "break_alone", "break_plm", "break_leaves", "raiders", "camp_fell", "sides", "stays", "close_leader", "together", "expecting", "born", "turns_8", "turns_12", "stepup", "dry", "hungry", "succession", "deserter", "thief", "bad_night"
+    "bitten", "bitten_again", "bitten_last", "bite_hidden", "break_drink", "break_rage", "break_alone", "break_plm", "break_leaves", "raiders", "camp_fell", "sides", "stays", "close_leader", "together", "expecting", "born", "turns_8", "turns_12", "stepup", "dry", "hungry", "succession", "deserter", "thief", "bad_night"
   ],
   "they_see_to_it": [
     "child_door", "bus_stop", "pram", "dog", "dress", "tins", "horn", "rucksack", "tidy", "flood", "singer", "ankle", "wall_of_notes", "patrol", "cellar", "spoon", "sulking", "twin", "bees", "shelling", "mirror_sun",

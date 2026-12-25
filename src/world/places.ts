@@ -1,7 +1,7 @@
 // The town's real places: what's left in them, who sleeps there, what you know about them, and what comes of a
 // search. Places run out. What grows, drips or charges comes back a little every day.
 import { dayOf, seasonOf } from "./calendar";
-import { FIXED, IMPLANT_KINDS, KINDS, N, PLACE, PLACES, WOUNDS, kindOf, type Where } from "./content";
+import { FIXED, IMPLANT_KINDS, KINDS, N, PLACE, PLACES, kindOf, type Where } from "./content";
 import { clamp, dice, newId, sum, whole } from "./dice";
 import { scuffle, type Fight } from "./fights";
 import { noStores, weigh } from "./home";
@@ -158,8 +158,6 @@ export function searchPlace(w: World, id: string, people: Person[], want: string
   return out;
 }
 
-/** A person's wounds in words, worst first. */
-export const woundsOf = (p: Person) => p.wounds.map((x) => WOUNDS[x.what].name);
 export const partyPeople = (w: World, g: Party) => g.people.map((id) => w.people[id]).filter((p) => p && !p.dead);
 export const shaken = (people: Person[], much: number) => people.forEach((p) => strainOn(p, much));
 export type { Where };

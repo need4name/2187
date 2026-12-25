@@ -79,7 +79,6 @@ export const ICONS: Record<string, string[]> = {
   build: ["....#########.....", "..#############...", ".################.", "..#############...", "....####.#####....", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........"],
 };
 export const SAME: Record<string, string> = { home: "church", key: "keys" };
-export const hasIcon = (name: string) => (SAME[name] ?? name) in ICONS;
 
 /** An icon with its middle at a place. */
 export function icon(art: Art, name: string, cx: number, cy: number, c: number) {

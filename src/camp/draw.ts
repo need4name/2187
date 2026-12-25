@@ -12,7 +12,7 @@ import type { P, Post } from "../world/types";
 import { parts } from "../walk/cut";
 import type { CampLook, Stuff } from "./look";
 import { drawFire, drawThing, solid, type Brush } from "./things";
-import { shaded, tinted } from "./tint";
+import { tinted } from "./tint";
 
 /** How the wall is built: rows of lit top and of face hanging down the map from its line, and half the gateway. */
 export const WALL = { top: 3, face: 4, gate: 9 };

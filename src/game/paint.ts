@@ -20,9 +20,9 @@ import { headOf } from "../people/head";
 import { HAIR, type Look } from "../people/portrait";
 import { longAgo, remembered } from "../street/marks";
 import { R, type Pace } from "../street/rules";
-import { around, dashes, Dots, knot, pairs, soften, stitches, string, type P } from "../street/thread";
+import { around, dashes, Dots, eachPixel, knot, pairs, soften, stitches, string, type P } from "../street/thread";
 import { lengthOf } from "../street/lines";
-import type { Body, Moment, Sign, Zed } from "./messages";
+import type { Body, Moment, Sign, Staked, Zed } from "./messages";
 import type { Between } from "./playback";
 import { poolsOver, sightOver, type Round } from "./sight";
 import { OPEN_GROUND, type TileStore } from "./tileStore";
@@ -51,6 +51,7 @@ export interface Scene {
   signs: Sign[];
   routes: Record<string, number[]>;
   plan: number[] | null;
+  stakes: Staked | null;
   /** the place you're thinking of sending somebody */
   picked: string | null;
   looks: Record<string, Look>;
@@ -115,7 +116,7 @@ export class Painter {
   private dresses = new Map<string, { of: Look; dress: Dress; key: string }>();
   /** the dead whose heads were showing a moment ago keep showing, so they don't come and go */
   private showing = new Set<number>();
-  scene: Scene = { scenery: NOTHING, signs: [], routes: {}, plan: null, picked: null, looks: {}, night: false, dawn: 6, dusk: 20, still: false, follow: null };
+  scene: Scene = { scenery: NOTHING, signs: [], routes: {}, plan: null, stakes: null, picked: null, looks: {}, night: false, dawn: 6, dusk: 20, still: false, follow: null };
 
   constructor(private out: CanvasRenderingContext2D, private tiles: TileStore) {}
 
@@ -214,7 +215,7 @@ export class Painter {
 
   /** Every string there is: the group you're with, the others, and the one you're thinking of. */
   private threads(m: Moment, spots: Map<string, P>, level: LevelN, apu: number, box: [number, number, number, number]): Dots {
-    const f = FAT[level], { far } = LEVELS[level], thick = level === 1 ? 2 : 1, to = new Dots(...box, thick), bend = 6 * f * Math.min(1, apu / 2), { foot } = m, { routes, plan, scenery } = this.scene;
+    const f = FAT[level], { far } = LEVELS[level], thick = level === 1 ? 2 : 1, to = new Dots(...box, thick), bend = 6 * f * Math.min(1, apu / 2), { foot } = m, { routes, plan, stakes, scenery } = this.scene;
     const tie = (x: number, y: number) => knot((X, Y, c) => to.put(X, Y, c), Math.round(x), Math.round(y), KNOT), home = scenery.camps.find((c) => c.id === "home"), gate = (home?.gate ?? [0, 0]).map((v) => v * apu) as P;
     if (foot && foot.line.length > 2 && !far) {
       const sign = `${level}/${foot.heard.walk}`;
@@ -231,6 +232,19 @@ export class Painter {
     if (plan && plan.length > 2) {
       stitches(to, soften(pairs(plan, apu), bend), GOLD[3], GOLD[0], 5 * thick, 3 * thick, 0);
       tie(...gate);
+    }
+    if (stakes) {
+      for (const l of stakes.lines) {
+        const line = pairs(l, apu), every = Math.max(6, 12 * apu);
+        string(to, line, GOLD[3], GOLD[0]);
+        let next = 0;
+        eachPixel(line, (x, y, d) => {
+          if (d < next) return;
+          next += every;
+          for (let k = far ? -1 : -3 * f; k <= f; k++) to.put(Math.round(x), Math.round(y) + k, k < 0 ? GOLD[4] : GOLD[1]);
+        });
+      }
+      for (let i = 0; i + 1 < stakes.ties.length; i += 2) tie(stakes.ties[i] * apu, stakes.ties[i + 1] * apu);
     }
     let tied = !!plan;
     for (const g of m.out) {

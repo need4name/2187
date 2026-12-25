@@ -1,7 +1,6 @@
 // What's happened: since you last looked, or over the last few days.
 import { dateOf, dayOf, hourOf } from "../world/calendar";
 import type { News, World } from "../world/types";
-import { cap, inWords } from "../world/words";
 import { words, type Block, type Sheet } from "./blocks";
 
 const WEIGHT: Record<News["kind"], number> = { death: 9, warn: 7, story: 7, found: 5, camp: 5, life: 5, in: 4, home: 2, night: 3 };
@@ -29,5 +28,3 @@ export function reportPage(w: World, from: number, title: string): Sheet {
   if (!l.length) blocks.push(words("Nothing. Nobody's sorry."));
   return { id: "report", title, blocks };
 }
-/** What to call however long it's been. */
-export const longSays = (h: number) => (h < 30 ? "Since yesterday" : `${cap(inWords(Math.round(h / 24)))} days`);

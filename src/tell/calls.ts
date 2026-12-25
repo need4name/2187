@@ -6,7 +6,7 @@ import { dayOf, hourOf, isDark, light, partOf, seasonOf } from "../world/calenda
 import { GROUNDS, KINDS, PLACE, PLACES } from "../world/content";
 import { bedsOf, costOf, lasts, worst } from "../world/home";
 import { outsideNow } from "../world/night";
-import { athome, heads, isChild, ours, stat } from "../world/people";
+import { athome, heads, isChild, stat } from "../world/people";
 import { emptied, promises } from "../world/places";
 import type { Call, Good, Person, World } from "../world/types";
 import { CALLED, cap, inWords, roughly } from "../world/words";

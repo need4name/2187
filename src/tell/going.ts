@@ -118,7 +118,6 @@ export function whereabouts(w: World, g: Party): string {
   if (g.state === "there") return g.to.kind === "camp" ? `with ${to}` : g.to.kind === "spot" ? `on ${to}` : `at ${PLACE[g.to.id].called}`;
   return g.state === "out" ? `on the way to ${g.to.kind === "place" ? PLACE[g.to.id].called : to}` : "coming home";
 }
-export const dueHour = (g: Party) => g.due % 24;
 export function partyPage(w: World, id: string): Sheet | null {
   const g = w.parties.find((x) => x.id === id);
   if (!g) return null;

@@ -13,7 +13,6 @@ const BODY: readonly Stat[] = ["strength", "speed", "toughness"];
 export const ageOf = (w: Pick<World, "t">, p: Pick<Person, "born">): number => (dayOf(w.t) - p.born) / 365;
 export const isChild = (w: Pick<World, "t">, p: Pick<Person, "born">) => ageOf(w, p) < 12;
 export const alive = (p: Person | undefined): p is Person => !!p && !p.dead;
-export const lookingAge = (age: number): "child" | "young" | "adult" | "elder" => (age < 13 ? "child" : age < 30 ? "young" : age < 60 ? "adult" : "elder");
 
 /** What years do to somebody: bodies peak from their twenties to their forties; heads and hearts go on growing. */
 function years(age: number, s: Stat): number {
@@ -197,4 +196,3 @@ export const mouths = (w: World) => athome(w).reduce((n, p) => n + (isChild(w, p
 export const heads = (w: World) => ours(w).length + w.home.settlers;
 /** Whether somebody could be sent out: old enough, whole enough, and not already gone. */
 export const canGo = (w: World, p: Person) => alive(p) && p.camp === "home" && !p.out && !p.away && ageOf(w, p) >= 14 && ageOf(w, p) < 74 && p.sick < 35 && p.hurt < 60 && p.tired < 92 && !(p.baby && p.baby.due - w.t < 24 * 60);
-export const nameOf = (w: World, id: string | null) => (id ? (w.people[id]?.name ?? "Somebody") : "Somebody");

@@ -22,13 +22,13 @@ import { prowling } from "../world/night";
 import { partyPeople } from "../world/places";
 import { home as cameHome } from "../world/trips";
 import { POSTS, type P, type Party, type World } from "../world/types";
-import { act, pass, slip } from "./acts";
+import { act, newLines, pass, slip } from "./acts";
 import { floorOf, indoorsAct, indoorsBeat } from "./indoors";
 import { Crowd, Outside, type Lying } from "./crowd";
 import { Ears } from "./ears";
 import { Folk } from "./folk";
 import { Foot, STEP_HOURS } from "./foot";
-import type { Aim, Body, Floor, Moment, OnFoot, Out, Sign, Zed } from "./messages";
+import type { Aim, Body, Floor, Moment, OnFoot, Out, Sign, Staked, Zed } from "./messages";
 import { Rim } from "./rim";
 import { sceneryOf, signsOf, tintOf, type Yards } from "./scenery";
 import type { Town } from "./town";
@@ -470,9 +470,9 @@ export class Running {
     for (const p of Object.values(this.w.people)) out[p.id] = lookOf(this.w, p);
     return out;
   }
-  routes(): { routes: Record<string, number[]>; plan: number[] | null } {
-    const p = this.g.ui.plan;
-    return { routes: Object.fromEntries([...this.tracks.all].map(([id, t]) => [id, t.line])), plan: p ? this.town.way(this.w.home.gate, p.to.at) : null };
+  routes(): { routes: Record<string, number[]>; plan: number[] | null; stakes: Staked | null } {
+    const p = this.g.ui.plan, s = this.g.ui.stakes;
+    return { stakes: s?.more.length ? { lines: newLines(this.w, s.ring).map((l) => l.flat()), ties: s.more.flatMap((m) => m.at) } : null, routes: Object.fromEntries([...this.tracks.all].map(([id, t]) => [id, t.line])), plan: p ? this.town.way(this.w.home.gate, p.to.at) : null };
   }
   /** Where the map ought to be looking. */
   aim(): Aim {
@@ -491,6 +491,8 @@ export class Running {
       const at: P = [l.x, l.y];
       return set(g.ui.plan ? with_(home, at) : [l.x - 40, l.y - 40, l.x + 40, l.y + 40], g.ui.plan ? 3 : 3);
     }
+    // staking out a wall: home, and enough of what's round it to choose from
+    if (l.at === "round") return set([home[0] - 86, home[1] - 86, home[2] + 86, home[3] + 86], 3);
     return set(home, 3);
   }
 }

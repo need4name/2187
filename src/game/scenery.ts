@@ -4,9 +4,9 @@ import type { CampLook, Scenery, Stuff, Thing, Tint } from "../camp/look";
 import { placed, type Ground, type Want } from "../camp/yard";
 import { dayOf, seasonOf } from "../world/calendar";
 import { likeOf } from "../world/camps";
-import { GROUNDS, kindOf, LOTS, PLACE, PLACES } from "../world/content";
+import { GROUNDS, kindOf, LOTS, PLACES } from "../world/content";
 import { bedsOf, buildingOf, YARD_AS } from "../world/home";
-import { inside, onRing, postAt } from "../world/land";
+import { inside, onRing } from "../world/land";
 import { heads } from "../world/people";
 import { POSTS, type P, type Post, type Temper, type World } from "../world/types";
 import type { Sign } from "./messages";
@@ -82,7 +82,7 @@ export function sceneryOf(w: World, stakes: Stakes | null, yards: Yards, open: (
   const h = w.home, roofs = h.taken.flatMap((t) => buildingOf(t.id).pieces);
   yards.home = keepYard({ ...h, open }, yourWants(w), yards.home ?? []);
   const camps: CampLook[] = [{
-    id: "home", ring: h.ring, gate: h.gate, middle: h.middle, fire: h.fire, tint: "blue", stuff: "yours", gone: !!w.over, lit: h.lit, mast: w.radio, panels: h.yard.panels, roofs, stakes: stakes?.more.length ? stakes.ring : (h.plan?.ring ?? null),
+    id: "home", ring: h.ring, gate: h.gate, middle: h.middle, fire: h.fire, tint: "blue", stuff: "yours", gone: !!w.over, lit: h.lit, mast: w.radio, panels: h.yard.panels, roofs, stakes: stakes ? null : (h.plan?.ring ?? null),
     posts: Object.fromEntries(POSTS.map((p) => [p, { tier: h.wall[p].tier, bad: bad(h.wall[p].health, h.wall[p].health <= 0 || (h.wall[p].gaveWay !== null && h.wall[p].health < 12)), patched: h.wall[p].gaveWay !== null }])) as CampLook["posts"],
     things: yards.home, lamps: along(h.ring, h.gate, h.yard.lamps, 13), towers: along(h.ring, h.gate, h.yard.towers, 34), traps: POSTS.slice(0, h.yard.traps),
   }];
@@ -111,8 +111,6 @@ export function sceneryOf(w: World, stakes: Stakes | null, yards: Yards, open: (
   }
   return { camps, nests, doors };
 }
-export const postOf = (w: World, x: number, y: number) => postAt(w.home, x, y);
-export const placeSpot = (id: string): P => PLACE[id].stand;
 const DEAREST = ["water", "medicine", "food", "weapons", "charge", "keys", "tools"];
 /** The boards on the map: what's where, so far as anybody knows. Places of a kind close together share one. */
 export function signsOf(w: World): Sign[] {

@@ -120,7 +120,7 @@ export function beat(w: World): Siege {
     say(w, s, `There's a big one ${SIDE[at]}. ${r.pick(BIG_ONE)}`, true);
   }
   for (const b of s.bigs) if (s.lure && b.at !== s.lure && r.chance(0.35)) b.at = s.lure;
-  if (s.ear && !s.heard && u > 0.16 && folk.some((p) => s.guards[p.id]) && r.chance(lit ? 0.4 : 0.22)) {
+  if (s.ear && !s.heard && u > 0.16 && folk.some((p) => s.guards[p.id]) && r.chance((lit ? 0.4 : 0.22) + (w.flags.dog ? 0.15 : 0))) {
     s.heard = true;
     say(w, s, `There's one ${OFF[s.ear]} that isn't coming. It's just standing there, with its head on one side.`);
   }
@@ -397,12 +397,12 @@ export function nightfall(w: World) {
   }
   w.flags.tonight = 0;
 }
-export const nightOn = (w: World) => !!w.siege && !w.siege.done;
 
 /** People at the wall in the night, not the dead. `n` of them, from a camp. */
 export function raided(w: World, id: string, n: number) {
   const c = w.camps[id], r = dice(w), watch = onWall(w), lit = w.home.lit && w.home.yard.lamps > 0;
-  const sees = clamp(0.25 + sum(watch.map((p) => stat(w, p, "senses") + stat(w, p, "nerve") * 0.3)) * 0.03 + settlersWatching(w) * 0.05 + (lit ? 0.18 : 0) + w.home.yard.towers * 0.12 - (c.temper === "gang" ? 0.12 : 0), 0.05, 0.95);
+  const sees = clamp(0.25 + sum(watch.map((p) => stat(w, p, "senses") + stat(w, p, "nerve") * 0.3)) * 0.03 + settlersWatching(w) * 0.05 + (lit ? 0.18 : 0) + w.home.yard.towers * 0.12 + (w.flags.dog ? 0.14 : 0) + (w.flags.expecting ? 0.6 : 0) - (c.temper === "gang" ? 0.12 : 0), 0.05, 0.97);
+  w.flags.expecting = 0;
   c.last.raid = w.t;
   if (r.chance(sees) && watch.length) {
     put(w, "raiders", { camp: id, who: { a: watch.sort((a, b) => stat(w, b, "senses") - stat(w, a, "senses"))[0].id, n: String(n), side: SIDE[worst(w).post] } });

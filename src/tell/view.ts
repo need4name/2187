@@ -106,12 +106,12 @@ function make(g: Game, kept: Kept | undefined, foot: Foot | null): View {
     return c ? { ...v, ...ask(g, v) } : withPage(g, v, top, kept);
   }
   if (ui.stakes) {
-    const s = ui.stakes, l = Math.round(around(s.ring)), days = Math.max(1, s.long * TIERS[0].days), wood = Math.round(s.long * TIERS[0].timber), stop = s.more.length ? (stakeStop(w, s.ring) ?? (w.home.works.some((x) => x.what === "long") ? "There's one being built already." : w.home.stores.timber + 0.5 < wood ? `It wants ${wood} timber.` : null)) : null;
+    const s = ui.stakes, bits = s.more.filter((m) => !m.id).length, l = Math.round(around(s.ring)), days = Math.max(1, s.long * TIERS[0].days), wood = Math.round(s.long * TIERS[0].timber), stop = s.more.length ? (stakeStop(w, s.ring) ?? (w.home.works.some((x) => x.what === "long") ? "There's one being built already." : w.home.stores.timber + 0.5 < wood ? `It wants ${wood} timber.` : null)) : null;
     return {
       ...base, mode: "stake", faces: [], note: null,
-      line: s.more.length ? `Round ${namesOf(s.more.map((m) => (m.id ? buildingOf(m.id).called : "that bit of ground")))}. ${s.long} metres of new wall${s.long ? `, ${wood} timber and ${daysWork(days)}` : ""}.` : "Touch a building, or a bit of open ground, for the wall to go round.",
+      line: s.more.length ? `Round ${namesOf([...s.more.filter((m) => m.id).map((m) => buildingOf(m.id!).called), ...(bits ? [bits === 1 ? "that bit of ground" : `${inWords(bits)} bits of ground`] : [])])}. ${s.long} metres of new wall${s.long ? `, ${wood} timber and ${daysWork(days)}` : ""}.` : "Touch a building, or a bit of open ground, for the wall to go round.",
       facts: stop ? [{ says: stop, bad: true }] : s.more.length ? [{ says: `${l} metres to hold, all told.`, bad: false }] : [{ says: `It's ${Math.round(around(w.home.ring))} metres now.`, bad: false }],
-      tags: s.more.length ? [{ icon: "wait", word: "Pull the last one up", says: "and think again", act: "stake:undo" }] : [],
+      tags: s.more.length ? [{ icon: "back", word: "Pull the last one up", says: "and think again", act: "stake:undo" }] : [],
       big: { what: "build", word: "Build it", act: "stake:build", off: !s.more.length || !!stop || s.long < 1 }, small: { icon: "back", word: "Leave it", act: "stake:leave" },
     };
   }
