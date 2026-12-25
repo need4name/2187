@@ -43,6 +43,9 @@ for (const l of LOTS) for (const i of l.pieces) byPiece.set(i, { id: l.id, place
 for (const n of NEAR) for (const i of n.pieces) byPiece.set(i, { id: n.id, place: false });
 for (const p of PLACES) for (const i of p.pieces) byPiece.set(i, { id: p.id, place: true });
 
+/** How many times the map's been told where to look, by any game: so that a game that's just been opened is always looked at afresh. */
+let aims = 0;
+
 export class Running {
   foot: Foot | null = null;
   readonly tracks = new Tracks();
@@ -481,7 +484,7 @@ export class Running {
     this.look = l.n;
     const ring = h.ring.map((p) => p[0]), down = h.ring.map((p) => p[1]), home: Aim["box"] = [Math.min(...ring), Math.min(...down), Math.max(...ring), Math.max(...down)];
     const with_ = (b: Aim["box"], ...at: P[]): Aim["box"] => [Math.min(b[0], ...at.map((p) => p[0])), Math.min(b[1], ...at.map((p) => p[1])), Math.max(b[2], ...at.map((p) => p[0])), Math.max(b[3], ...at.map((p) => p[1]))];
-    const n = this.aimed.n + 1, set = (box: Aim["box"], nearest: Aim["nearest"], follow: string | null = null): Aim => (this.aimed = { n, box, nearest, follow });
+    const n = ++aims, set = (box: Aim["box"], nearest: Aim["nearest"], follow: string | null = null): Aim => (this.aimed = { n, box, nearest, follow });
     if (this.foot) return this.foot.lead && this.foot.mode !== "there" ? set([this.foot.lead.x, this.foot.lead.y, this.foot.lead.x, this.foot.lead.y], 2, this.foot.party.id) : set([...this.foot.party.to.at, ...this.foot.party.to.at] as Aim["box"], 2, this.foot.party.id);
     if (l.at === "party" && l.id) {
       const p = w.parties.find((q) => q.id === l.id), t = p && this.tracks.all.get(p.id);

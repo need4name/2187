@@ -186,7 +186,7 @@ export class GameEngine {
     // somebody speaking up doesn't send the view higher: it only moves over to leave them room
     const wide = x1 - x0 > 4 || y1 - y0 > 4, level = !wide ? aim.nearest : glide && this.mode === "asked" ? was : cam.levelFor(x1 - x0, y1 - y0, SPARE, aim.nearest);
     if (!glide || wide) cam.level = level;
-    if (!glide || cam.level !== was) cam.look(...cam.centre((x0 + x1) / 2, (y0 + y1) / 2));
+    if (!glide || cam.level !== was) cam.look(...cam.centreOn(x0, y0, x1, y1, SPARE));
     if (cam.level !== was) this.tell.level(cam.level);
     this.wake();
   }
@@ -286,7 +286,7 @@ export class GameEngine {
         to = [c[0] + most(x - lead.x, f.w), c[1] + most(y - lead.y, f.h)];
       }
     } else if (lead) to = cam.level <= 3 ? cam.centre(lead.x, lead.y) : cam.within(lead.x, lead.y, 0.8);
-    else to = cam.centre((x0 + x1) / 2, (y0 + y1) / 2);
+    else to = cam.centreOn(x0, y0, x1, y1, SPARE);
     const [nx, vx] = settle(cam.x, speed.x, to[0], GLIDE, dt), [ny, vy] = settle(cam.y, speed.y, to[1], GLIDE, dt);
     cam.look(nx, ny);
     this.speed = { x: vx, y: vy };

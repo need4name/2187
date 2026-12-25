@@ -21,6 +21,8 @@ export function roughly(n: number): string {
 }
 export const listed = (l: readonly string[], and = "and") => (l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} ${and} ${l[l.length - 1]}`);
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Whatever a sentence starts with starts with a capital, once the names and the numbers are in it. */
+export const capitals = (s: string) => s.replace(/(^['"]?|[.!?] )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
 export const plural = (n: number, one: string, many = `${one}s`) => (Math.round(n) === 1 ? one : many);
 
 /** "is" or "are", for whatever it's called: the allotments are, the car works is. */

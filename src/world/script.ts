@@ -7,7 +7,7 @@ import { bedsOf, lasts, mood, roomsOf, worst } from "./home";
 import { against, ageOf, heads, mark, ours, strainOn } from "./people";
 import { bond } from "./ties";
 import { GOODS, NATURES, type Call, type Camp, type Good, type Nature, type Person, type Post, type Tie, type World } from "./types";
-import { inWords } from "./words";
+import { capitals, inWords } from "./words";
 
 // ------------------------------------------------------------------------------------------------ when
 type Asks = (w: World, of: string) => number;
@@ -247,6 +247,5 @@ export function fillIn(w: World, c: Pick<Call, "who" | "camp">, text: string): s
     const v = c.who[k];
     return v == null ? all : (w.people[v]?.name ?? w.camps[v]?.name ?? (/^\d+$/.test(v) ? inWords(Number(v)) : v));
   });
-  // whatever a sentence starts with starts with a capital
-  return said.replace(/(^['"]?|[.!?] )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
+  return capitals(said);
 }

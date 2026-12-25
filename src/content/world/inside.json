@@ -99,7 +99,7 @@
     "wary": ["Stop. That one's looking this way.", "It's seen something. Get down.", "Lantern's stopped. Nobody move. No. Move."],
     "spotted": ["We've been seen!", "They're looking right at us!", "They know. They know we're here."],
     "stuck": ["Can't get past.", "It's in the way."],
-    "there": ["Here.", "All right. What now?", "Here we are."],
+    "there": ["All right. What now?", "Slowly, now.", "Don't touch anything you don't have to.", "Keep an eye on them."],
     "thrown": ["That's got them looking.", "Off they go to see."],
     "out": ["That's {who} out.", "{who}'s clear."]
   },
@@ -110,6 +110,7 @@
     "throw": "Throw something there",
     "round": "Go round the back",
     "open": "Ease it open",
+    "open_calm": "Open the door",
     "shut": "Pull it shut",
     "brace": "{who} leans on it",
     "pick": "{who} works the lock",

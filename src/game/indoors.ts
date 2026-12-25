@@ -159,6 +159,7 @@ function choose(g: Game, k: number) {
   const { w, ui } = g, u = ui.indoors!, o = u.offers[k];
   if (!o || u.run) return;
   if (o.out) halt(w);
+  w.flags.hands = Math.max(w.flags.hands ?? 0, /^(creep|walk|run|out)/.test(o.id) ? 1 : 2);
   give(w, o);
   clear(u);
   go(u);
@@ -224,7 +225,7 @@ export function indoorsBeat(g: Game, seconds: number): boolean {
   if (stop && !(i.going && !beats.some((b) => b.is === "hurt" || b.is === "bitten" || b.is === "lost" || b.is === "locked" || b.is === "stuck"))) u.run = false;
   else if (idle && (u.ran >= WAIT || !u.waits)) u.run = false;
   else if (u.ran > MOST) u.run = false;
-  if (!u.run && !u.said) u.said = settled(w);
+  if (!u.run && !u.said) u.said = settled(w, u.pointed);
   if (u.who && !about(i).some((m) => m.who === u.who)) u.who = null;
   return true;
 }

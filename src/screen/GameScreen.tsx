@@ -47,7 +47,7 @@ function give(name: string, text: string) {
 
 export function GameScreen({ map, nav }: { map: string; nav: string }) {
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), engine = useRef<GameEngine | null>(null), file = useRef<HTMLInputElement>(null);
-  const tray = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null), above = useRef<HTMLDivElement>(null);
+  const notch = useRef<HTMLDivElement>(null), tray = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null), above = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<{ v: View; looks: Record<string, Look> } | null>(null);
   const [status, setStatus] = useState("Getting the town out…"), [mapped, setMapped] = useState(false), [credit, setCredit] = useState("");
   const size = useSize(root), sound = useRef<Player | null>(null);
@@ -88,19 +88,19 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
   const stage: Stage | null = useMemo(() => size && shown && { theme: THEMES[theme], looks: shown.looks, u, w: Math.ceil(size.w / u), h: Math.ceil(size.h / u), side, act }, [size, shown?.looks, theme, u, side, act]);
 
   // tell the map how much of it is covered, and by what
-  const busy = v?.mode === "asked" || v?.mode === "walk" || v?.mode === "siege" || v?.mode === "inside", titled = v?.mode === "title", sheeted = !!v?.sheet;
+  const busy = v?.mode === "asked" || v?.mode === "walk" || v?.mode === "siege" || v?.mode === "inside", titled = v?.mode === "title", sheeted = !!v?.sheet, indoors = v?.mode === "inside";
   useLayoutEffect(() => {
     if (!size) return;
     const tell = () => {
       const t = tray.current?.offsetHeight ?? 0, p = panel.current?.offsetWidth ?? 0, a = above.current, step = (n: number) => Math.ceil(n / 28) * 28;
       const row = v?.mode === "siege" ? (a?.lastElementChild as HTMLElement | null) : a, high = busy && row && !sheeted ? step(row.offsetHeight) : 0; // on a bad night what's said comes and goes, and the view mustn't jump about with it
-      engine.current?.cover({ left: side ? p : 0, right: 0, top: 0, bottom: titled ? 0 : t }, side ? { above: 0, corner: { w: high ? a!.offsetWidth : 0, h: high } } : { above: high, corner: { w: 0, h: 0 } });
+      engine.current?.cover({ left: side ? p : 0, right: 0, top: indoors ? (notch.current?.offsetHeight ?? 0) : 0, bottom: titled ? 0 : t }, side ? { above: 0, corner: { w: high ? a!.offsetWidth : 0, h: high } } : { above: high, corner: { w: 0, h: 0 } });
     };
     tell();
     const watch = new ResizeObserver(tell);
     for (const r of [tray, panel, above]) if (r.current) watch.observe(r.current);
     return () => watch.disconnect();
-  }, [size, side, busy, titled, sheeted, !!shown]);
+  }, [size, side, busy, titled, sheeted, indoors, !!shown]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (!v || e.repeat) return;
@@ -190,6 +190,7 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
   return (
     <div className={`game ${theme} ${side ? "side" : "upright"} mode-${v?.mode ?? "none"}`} ref={root} style={size ? (piecesFor(theme, dpr) as CSSProperties) : undefined}>
       <canvas ref={canvas} className="map-canvas" />
+      <div ref={notch} className="notch" />
       {ready && (
         <StageOf.Provider value={stage}>
           {(v.dim || (v.sheet && !titled)) && <div className={`veil ${v.sheet && v.shut ? "" : "through"}`} onClick={() => v.sheet && v.shut && act(v.shut)} />}

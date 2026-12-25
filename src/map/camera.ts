@@ -100,6 +100,20 @@ export class Camera {
     const f = this.free, c = this.clear, k = this.apu * this.s;
     return [x + (f.x - c.x) / k, y + (f.y - c.y) / k];
   }
+  /** where to look so that a whole box is in the clear part, and out from under the block in the corner: over or up, whichever's less, as far as there's room */
+  centreOn(x0: number, y0: number, x1: number, y1: number, spare: number): [number, number] {
+    const c = this.clear, k = this.apu * this.s, m = spare * this.dpr, { corner } = this.standing, w = (x1 - x0) * k, h = (y1 - y0) * k, at = this.centre((x0 + x1) / 2, (y0 + y1) / 2);
+    const over = w / 2 + m - c.w / 2 + corner.w * this.dpr, up = h / 2 + m - c.h / 2 + corner.h * this.dpr;
+    if (!corner.w || over <= 0 || up <= 0) return at;
+    const left = Math.max(0, (c.w - w) / 2 - m), high = Math.max(0, (c.h - h) / 2 - m);
+    if (over <= left && (up > high || over <= up)) at[0] += over / k;
+    else if (up <= high) at[1] += up / k;
+    else {
+      at[0] += left / k;
+      at[1] += high / k;
+    }
+    return at;
+  }
   /** the closest level, from `nearest` outwards, that shows a box on the map with so many points to spare all round */
   levelFor(w: number, h: number, spare: number, nearest: LevelN): LevelN {
     const c = this.clear, room = 2 * spare * this.dpr;
@@ -124,7 +138,14 @@ export class Camera {
   within(x: number, y: number, part: number): [number, number] {
     const f = this.clear, k = this.apu * this.s, [X, Y] = this.toScreen(x, y);
     const over = (d: number, half: number) => (d > half ? d - half : d < -half ? d + half : 0);
-    return [this.x + over(X - f.x, (f.w * part) / 2) / k, this.y + over(Y - f.y, (f.h * part) / 2) / k];
+    let along = over(X - f.x, (f.w * part) / 2), down = over(Y - f.y, (f.h * part) / 2);
+    // and out from under the block in the corner, whichever way's shorter
+    const { corner } = this.standing, m = 40 * this.dpr, left = X - along - (f.x + f.w / 2 - corner.w * this.dpr - m), up = Y - down - (f.y + f.h / 2 - corner.h * this.dpr - m);
+    if (corner.w && left > 0 && up > 0) {
+      if (left < up) along += left;
+      else down += up;
+    }
+    return [this.x + along / k, this.y + down / k];
   }
 }
 

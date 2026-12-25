@@ -146,6 +146,16 @@
   margin: 0 calc(-1 * var(--u)) 0 calc(-2 * var(--u));
 }
 
+/* nothing to see: only as deep as the camera and the clock at the top of a phone, for rooms to be kept clear of */
+.notch {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: env(safe-area-inset-top);
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* ---- everything stands along the bottom */
 .over {
   position: absolute;
@@ -255,6 +265,12 @@
 
 .game .cell.church {
   width: calc(31 * var(--u));
+}
+
+/* a group's four at the most: a bit closer together, all four fit on a phone */
+.people .cell:not(.group, .church):first-child:nth-last-child(4),
+.people .cell:not(.group, .church):first-child:nth-last-child(4) ~ .cell {
+  width: calc(35 * var(--u));
 }
 
 .game .cell.group {

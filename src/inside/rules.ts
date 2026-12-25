@@ -142,7 +142,9 @@ export const locked = (i: Inside, d: Door, from: number) => !doorIs(d) && d.lock
 export function spread(i: Inside, who: readonly Mate[], to: number): Map<string, number> {
   const g = gridOf(i), others = new Set([...standing(i).filter((o) => o.seen).map((o) => o.at), ...about(i).filter((m) => !who.includes(m)).map((m) => m.at)]), out = new Map<string, number>();
   const { far } = reach(g, [to], (a, b, what) => (what !== OPEN || g.solid[b] || (outdoors(i, a) !== outdoors(i, b)) ? Infinity : 1), 9);
-  const free = [...far.keys()].filter((t) => far[t] < Infinity && !others.has(t) && !g.solid[t]).sort((a, b) => far[a] + (g.glass[a] ? 2 : 0) - far[b] - (g.glass[b] ? 2 : 0) || a - b), left = who.slice();
+  // near it, and in the same room if there's space: nobody's left standing in the doorway
+  const from = [...far].map((n, t) => n + (g.glass[t] ? 2 : 0) + (i.room[t] !== i.room[to] ? 3 : 0));
+  const free = [...far.keys()].filter((t) => far[t] < Infinity && !others.has(t) && !g.solid[t]).sort((a, b) => from[a] - from[b] || a - b), left = who.slice();
   // the first goes to the very spot; the rest to whatever's nearest them round it
   for (const t of free) {
     if (!left.length) break;

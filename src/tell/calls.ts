@@ -9,7 +9,7 @@ import { outsideNow } from "../world/night";
 import { athome, heads, isChild, stat } from "../world/people";
 import { emptied, promises } from "../world/places";
 import type { Call, Good, Person, World } from "../world/types";
-import { CALLED, cap, inWords, roughly } from "../world/words";
+import { CALLED, cap, capitals, inWords, roughly } from "../world/words";
 import { tie, type Choice, type Note, type Words } from "./blocks";
 import { forDays } from "./home";
 import { whereabouts, whereTo } from "./going";
@@ -80,7 +80,7 @@ export function idle(w: World): Note | null {
   // after dark it's whoever's on the wall that has something to say, unless something's urgent
   if (watch.length && (!x || x.much < 6.5)) {
     const h = hourOf(w.t), n = outsideNow(w), l = h > 1 && h < 6 ? said.small_hours : said.night, k = hashSeed(w.seed, `night${dayOf(w.t)}/${partOf(w.t).at}`), p = watch[(k >>> 0) % watch.length];
-    return { who: p.id, where: p.name, words: n < 1 ? "Nothing. Not one of them. I don't know that I like it." : l[(k >>> 4) % l.length].replace("{n}", (_, at: number) => (at === 0 ? cap(roughly(n)) : roughly(n))) };
+    return { who: p.id, where: p.name, words: n < 1 ? "Nothing. Not one of them. I don't know that I like it." : capitals(l[(k >>> 4) % l.length].replace("{n}", roughly(n))) };
   }
   return x ? { who: x.who, where: x.who ? w.people[x.who].name : "", words: x.says } : null;
 }

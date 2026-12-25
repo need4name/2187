@@ -181,7 +181,11 @@ function act(a: string): void {
   if (verb === "export") return post({ type: "file", name: "2187.json", text: JSON.stringify(saved(game.w, game.yards, Date.now())) });
   if (!setup) game.act(a);
   // the day it happened is over: months go by, and this is where it starts
-  if (game.w.opening?.over) begin(newWorld(afterwards(game.w.opening)));
+  if (game.w.opening?.over) {
+    const next = newWorld(afterwards(game.w.opening));
+    if (game.w.flags.hands) next.flags.hands = game.w.flags.hands; // whoever's played that needn't be shown again
+    begin(next);
+  }
 }
 
 self.onmessage = async (e: MessageEvent<ToGame>) => {

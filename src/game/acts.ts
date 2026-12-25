@@ -17,7 +17,7 @@ import { tieUp, thinker } from "../world/story";
 import { streetAt } from "../world/streets";
 import { reckon, send, standAt, turnBack } from "../world/trips";
 import { GOODS, POSTS, type For, type Good, type How, type Job, type Person, type Post, type Trouble, type World } from "../world/types";
-import { cap } from "../world/words";
+import { cap, capitals } from "../world/words";
 import { clock } from "../tell/home";
 import { HOWS, TROUBLES, whys, wouldGo } from "../tell/going";
 import { ourSide } from "../tell/camps";
@@ -328,7 +328,7 @@ function plan(g: Game, what: string, which: string) {
       ui.pages = [];
       look(g, "party", { id: out.id });
       const l = p.why === "raid" ? said.off_raid : p.to.kind === "camp" ? said.off_camp : dayOf(r.due) > dayOf(w.t) ? said.off_far : said.off;
-      say(g, out.people[0], pick(w, l).replace(/(^|[.?!] )?\{when\}/g, (_, stop?: string) => (stop === undefined ? clock(r.due) : stop + cap(clock(r.due)))), out.id);
+      say(g, out.people[0], capitals(pick(w, l).replaceAll("{when}", clock(r.due))), out.id);
       return;
     }
   }

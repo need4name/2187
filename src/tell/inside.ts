@@ -10,7 +10,7 @@ import type { Beat, Doing, Inside, Mate, PileOf } from "../inside/types";
 import { hashSeed } from "../lineage/rng";
 import { hourOf } from "../world/calendar";
 import { GOODS, type Good, type World } from "../world/types";
-import { amounts, CALLED, cap, inWords } from "../world/words";
+import { amounts, CALLED, cap, capitals, inWords } from "../world/words";
 import type { Choice, Face, Words } from "./blocks";
 import type { View } from "./view";
 
@@ -43,10 +43,7 @@ export function whereAt(i: Inside, t: number, from: number | null): string {
 const NAMED: Record<PileOf, string> = { ...(Object.fromEntries(GOODS.map((g) => [g, CALLED[g]])) as Record<Good, string>), key: "a key card", implant: "an implant", paper: "something written down", rounds: "rounds", papers: "papers" };
 
 /** Fill a line in: capitals after a full stop, and names where they go. */
-const filled = (line: string, w: Partial<Record<"who" | "where" | "n" | "what", string>>) => {
-  const s = line.replace(/\{(\w+)\}/g, (_, k: "who") => w[k] ?? "");
-  return s.replace(/(^|[.?!] )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
-};
+const filled = (line: string, w: Partial<Record<"who" | "where" | "n" | "what", string>>) => capitals(line.replace(/\{(\w+)\}/g, (_, k: "who") => w[k] ?? ""));
 /** One of the ways of saying it, and never the one that was used last. */
 function oneOf(w: World, i: Inside, kind: string, of = 0, pointed?: Set<string>): string {
   const l = SAYS[kind];
@@ -111,18 +108,20 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
     const best = news.map((k) => i.piles[k]).sort((a, b) => Number(b.of === i.want) - Number(a.of === i.want) || Number(!!b.key) - Number(!!a.key) || Number(!!b.implant) - Number(!!a.implant) || b.much - a.much)[0];
     return say("goods", { is: "goods", at: best.at }, { what: NAMED[best.of] });
   }
-  if (got) return say("got", got);
+  if (got && !i.calm) return say("got", got); // nobody says so about their own kitchen
   if (out.length && here(i).length) return say("out", out[0]);
   return null;
 }
 export const goodsInSight = (i: Inside): number[] => i.piles.flatMap((p, k) => (p.much > 0 && i.seen[p.at] ? [k] : []));
 /** What's said before anybody's gone in. */
 export const atDoor = (w: World): Whisper => ({ who: about(w.inside!)[0]?.who ?? null, words: oneOf(w, w.inside!, "door") });
-/** And when there's nothing else to say, once they've got where they were going. */
-export const settled = (w: World): Whisper => {
-  const i = w.inside!, [m] = about(i);
-  return { who: m?.who ?? null, words: oneOf(w, i, standing(i).some((o) => o.seen) ? "there" : "nothing") };
-};
+/** And when there's nothing else to say, once they've got where they were going: the first time they stand in each room, and then nobody bothers. */
+export function settled(w: World, pointed: Set<string>): Whisper | null {
+  const i = w.inside!, [m] = about(i), key = m && `room:${i.room[m.at]}`;
+  if (!m || i.calm || pointed.has(key)) return null;
+  pointed.add(key);
+  return { who: m.who, words: oneOf(w, i, standing(i).some((o) => o.seen) ? "there" : "nothing", 0, pointed) };
+}
 
 // ------------------------------------------------------------------------------------------ how it stands
 const WORKING: Record<Doing, string> = { fill: "filling up", grab: "sweeping up", open: "at the door", shut: "at the door", pick: "at the lock", kick: "at the door", drill: "drilling", strike: "going for it", shoot: "aiming", throw: "throwing", round: "going round", ring: "at the bell", drop: "putting it down", brace: "holding it", use: "busy" };
@@ -160,6 +159,9 @@ export function insideLine(w: World): Words {
     : stirring ? `${cap(inWords(asleep + stirring))} asleep. ${stirring > 1 ? `${cap(inWords(stirring))} of them are` : "One of them's"} restless.`
     : asleep ? `**${cap(inWords(asleep))} asleep**, that you've seen.`
     : i.turn ? "Nothing's heard you." : `At the door of ${i.called}. ${i.dark ? "Pitch black in there." : "Not much light in there."}`;
+  // the first time anybody's taken in, and never again: `hands` is how much of it they've done
+  const knows = w.flags.hands ?? 0;
+  if (!w.opening && knows < 2 && !after && !upNow && (!knows || i.piles.some((p) => p.much > 0 && i.seen[p.at]))) return knows ? "**Touch a thing** to see what they could do." : "**Touch the floor** to send them there.";
   return have ? `${s} ${cap(have)} in the bags.` : s;
 }
 
