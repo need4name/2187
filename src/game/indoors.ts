@@ -15,6 +15,7 @@ import { cameOut } from "../world/trips";
 import type { World } from "../world/types";
 import { cap } from "../world/words";
 import type { Floor } from "./messages";
+import { tintOf } from "./scenery";
 import type { Game } from "./types";
 
 /** Seconds on screen to a turn: with you, and when they've been left to it. */
@@ -272,6 +273,7 @@ export function floorOf(g: Game): Floor | null {
     seen, beats: i.beats.filter((b) => ["noise", "blow", "down", "hurt", "bitten", "lost", "shot", "missed", "thrown", "bang", "broke", "turned"].includes(b.is)),
     mark: { at: u.at, door: u.door, ways: marks.length ? marks[0].orders.filter((o) => o.way.length).map((o) => [o.m.at, ...o.way]) : [], heard: marks.map((o) => ({ tiles: o.told.heard, bad: o.bad })).filter((q) => q.tiles.length) },
     watched: i.camp ? watched(i) : [],
+    ...(i.camp && w.camps[i.camp] ? { tint: tintOf(w, i.camp) } : {}),
     middle,
   };
 }

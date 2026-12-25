@@ -121,6 +121,8 @@ export interface Floor extends Pick<Inside, "w" | "h" | "room" | "rooms" | "door
   mark: { at: number | null; door: number | null; ways: number[][]; heard: { tiles: number[]; bad: boolean }[] };
   /** in somebody else's yard: wherever the ones on guard would see you */
   watched: number[];
+  /** whose colours the ones on guard stand in */
+  tint?: Tint;
   /** the tiles to keep in sight: whoever's in front, and what you've touched */
   middle: number[];
 }

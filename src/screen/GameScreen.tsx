@@ -138,9 +138,9 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
         {v.tags.length > 0 && <Tags items={v.tags} room={room} />}
       </>
     );
-    const line = (
+    const says = stage.side ? v.rest : v.line, line = says && (
       <div className="line">
-        {sentences(stage.side ? v.rest : v.line).map((s, i) => <span key={i}><Words words={s} act={act} /></span>)}
+        {sentences(says).map((s, i) => <span key={i}><Words words={s} act={act} /></span>)}
       </div>
     );
     if (titled)

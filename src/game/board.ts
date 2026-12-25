@@ -3,6 +3,8 @@
 // they remember it, and the rest is dark. Before you say yes, the way they'd go is dotted in gold and a dashed line goes
 // round everybody who'd hear. Put together small, in art pixels, then blown up whole, like the map.
 import type { Art } from "../art/pixels";
+import type { Tint } from "../camp/look";
+import { tinted } from "../camp/tint";
 import type { Camera } from "../map/camera";
 import { col, darker } from "../map/palette";
 import { gridOf, sound, straight } from "../inside/floor";
@@ -18,7 +20,9 @@ import { anyDress } from "./paint";
 
 const NEVER = col("ink:2"), GROUND = "rgb(28,23,20)", GOLD = col("gold:3"), GOLD_LIT = col("gold:4"), GOLD_DARK = col("gold:0"), PALE = col("dust:5"), RED = col("red:3"), INK = col("ink:0"), CYAN = col("cyan:3");
 const NEAR = 3.4; // tiles round somebody that their eyes, or their lamp, make plain
-const GUARDS = ["wood:2", "denim:2", "brick:2", "rust:1"]; // never green: that's for the dead
+const GUARDS = ["wood:2", "dust:3", "brick:2", "rust:1"]; // never green, that's for the dead, and never blue: that's yours
+/** Somebody of theirs, leaning to the colour of their camp. The red line round one that's after you stays red. */
+const inCamp = (f: Figure, t?: Tint): Figure => (t ? { ...f, px: f.px.map((c) => (c >>> 24 && c !== RED ? tinted(t, c) : c)) } : f);
 const RIPPLE = 0.5, FLASH = 0.2; // seconds
 const DOOR_REACH = 10; // art pixels
 
@@ -327,7 +331,8 @@ export class Board {
         if (o.cold) put(is === "down" ? this.one("mdown", () => machineAt(false, false)) : this.one(`g${left}/${is === 3}`, () => machineAt(left, is === 3)), x, y, is === "down" ? 1 : level);
         else {
           const dress: Dress = { ...anyDress(`any:${o.id * 7 + o.rags}`), shape: o.rags % 2 ? "hood" : "plain", cloth: GUARDS[(o.id + o.rags) % GUARDS.length] }, pose: Pose = is === "down" ? "laid" : is === 0 ? "laid" : blow ? (u < 0.45 ? "raise" : "swing") : going ? (Math.floor(d / 9) % 2 ? "step" : "step2") : "stand";
-          put(this.one(`h${o.id}/${pose}/${left}/${is === 3}/${f.dark}`, () => personAt(dress, pose, left, { lamp: f.dark && is !== 0, rim: is === 3 })), x, y, level);
+          // in the same colours as their camp has on the map: violet, red if they're no friends of yours, green if they are
+          put(this.one(`h${o.id}/${pose}/${left}/${is === 3}/${f.dark}/${f.tint}`, () => inCamp(personAt(dress, pose, left, { lamp: f.dark && is !== 0, rim: is === 3 }), f.tint)), x, y, level);
         }
       } else if (o.kind === "folk") {
         const look = o.name ? this.looks[o.name] : undefined, dress = look ? dressOf(look) : anyDress(o.name ?? "any:1"), pose: Pose = is === "down" ? "laid" : going ? (Math.floor(d / 9) % 2 ? "step" : "step2") : "stand";
