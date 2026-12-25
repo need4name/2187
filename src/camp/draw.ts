@@ -70,6 +70,19 @@ const at = (line: readonly P[], d: number): P => {
   return line[0];
 };
 
+/** How far along the wall the middle of a stretch is: the longest run of it. */
+function middleOf(post: readonly Post[], which: Post): number {
+  let best = 0, mid = 0, from = -1;
+  for (let u = 0; u <= post.length; u++) {
+    if (post[u] === which) from = from < 0 ? u : from;
+    else if (from >= 0) {
+      if (u - from > best) [best, mid] = [u - from, (from + u - 1) / 2];
+      from = -1;
+    }
+  }
+  return mid;
+}
+
 /** Which stretch each unit along the wall belongs to, and where it's given way. */
 function stretchesOf(c: CampLook, line: readonly P[], long: number) {
   const post: Post[] = [], runs: { post: Post; from: number; to: number }[] = [];
@@ -130,6 +143,11 @@ function layOut(c: CampLook, sign: string, A: number): Laid {
     if (!c.gone) eachPixel(lines.gate.map(([x, y]) => [x * A, y * A] as P), (x, y) => { for (let k = 0; k < t; k++) set(Math.round(x), Math.round(y) + k, col("rust:3")); });
     for (const g of gaps) for (const u of [g.from, g.to]) { const [x, y] = at(lines.wall, u); if (!c.gone) set(Math.round(x * A), Math.round(y * A), col("red:3")); }
     if (c.stakes) stakes(brush, c.stakes);
+    for (const p of c.flags) {
+      const [x, y] = at(lines.wall, middleOf(post, p)), X = Math.round(x * A), Y = Math.round(y * A);
+      for (let k = -4; k <= 0; k++) set(X, Y + k, col("ink:2"));
+      for (const [i, j] of [[1, -4], [2, -4], [3, -4], [1, -3], [2, -3]]) set(X + i, Y + j, col(j < -3 ? "red:3" : "red:2"));
+    }
     return out;
   }
 
@@ -194,6 +212,7 @@ function layOut(c: CampLook, sign: string, A: number): Laid {
     solid(wallBrush, x - 6, y - 10, 12, 7, 3, (i, j) => col(i === 0 || j === 0 || i === 12 * A - 1 ? "wood:4" : "sand:2"), (i) => col(i % (3 * A) === 0 ? "wood:1" : "wood:3"));
   }
   for (const [x, y] of c.lamps) lamp(wallBrush, x, y);
+  for (const p of c.flags) for (const u of [-13, 0, 13]) flag(wallBrush, ...at(lines.wall, middleOf(post, p) + u), u);
   for (const p of c.traps) spikes(brush, c, lines.wall, post, p, cell, within);
   if (c.mast) mast(roof, c);
   if (c.stakes) stakes(brush, c.stakes);
@@ -204,6 +223,13 @@ function lamp(b: Brush, x: number, y: number) {
   const { A } = b, X = Math.round(x * A), Y = Math.round(y * A), r = A > 1 ? 2 : 1;
   for (let k = 0; k < 5 * A; k++) b.put(X, Y - 5 * A + k, col("ink:2"));
   for (let j = -r - 1; j <= r + 1; j++) for (let i = -r - 1; i <= r + 1; i++) if (Math.abs(i) + Math.abs(j) < 2 * r + 2) b.put(X + i, Y - 5 * A + j, col(Math.abs(i) > r || Math.abs(j) > r ? "ink:2" : Math.abs(i) + Math.abs(j) < r ? "gold:4" : "gold:3"));
+}
+
+/** A bit of red cloth on a stick, stuck in the wall where it gave way. */
+function flag(b: Brush, x: number, y: number, k: number) {
+  const { A } = b, X = Math.round(x * A), Y = Math.round((y + 2) * A), tall = 9 * A, long = 5 * A;
+  for (let j = 0; j < tall; j++) b.put(X, Y - j, col("ink:2"));
+  for (let j = 0; j < 4 * A; j++) for (let i = 1; i <= Math.round(long * (1 - Math.abs(j - 1.5 * A) / (3.4 * A))); i++) b.put(X + i, Y - tall + 1 + j + (i > long * 0.55 && k ? 1 : 0), col(j >= 2 * A ? "red:2" : "red:3"));
 }
 
 /** Sharp things in the ground outside one stretch of the wall. */

@@ -859,8 +859,8 @@
       "You see the one by the post? That's {b}. {b} always did come early."
     ],
     "tags": [
-      { "icon": "gun", "word": "Do it from here", "says": "one round", "do": "rounds -1; laid b; strain a 6; mood -2 'Doing that to {b}'", "best": true },
-      { "icon": "heart", "word": "Go out for {b}", "says": "now, and put a stone up", "do": "chance 0.72 { laid b; fame kind 4; mood 5 'A stone for {b}'; tired a 10 } { hurt a 20; strain a 8; say 'We couldn't get to {b}. There were others. {b} looked straight at me. I don't think it was at me.' a }" },
+      { "icon": "gun", "word": "Do it from here", "says": "one round", "do": "rounds -1; coat b; strain a 6; mood -2 'Doing that to {b}'", "best": true },
+      { "icon": "heart", "word": "Go out for {b}", "says": "now, and put a stone up", "do": "chance 0.72 { coat b; fame kind 4; mood 5 'A stone for {b}'; tired a 10 } { hurt a 20; strain a 8; say 'We couldn't get to {b}. There were others. {b} looked straight at me. I don't think it was at me.' a }" },
       { "icon": "wait", "word": "Leave {b} be", "says": "", "do": "strain a 6; mood -3 '{b}, by the post'" }
     ]
   }

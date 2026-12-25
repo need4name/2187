@@ -77,6 +77,8 @@ function theirWants(id: string, temper: Temper, people: number, middle: P): (Wan
   return out;
 }
 
+/** How long a flag stays where the wall gave way: a fortnight. */
+export const FLAGGED = 14 * 24;
 const bad = (health: number, broken: boolean): 0 | 1 | 2 | 3 => (broken ? 3 : health > 62 ? 0 : health > 34 ? 1 : 2);
 
 /** How the ground looks today. While the days are flying by it only goes with the seasons, not with every shower. */
@@ -94,6 +96,7 @@ export function sceneryOf(w: World, stakes: Stakes | null, yards: Yards, open: (
     id: "home", ring: h.ring, gate: h.gate, middle: h.middle, fire: h.fire, tint: "blue", stuff: "yours", gone: !!w.over, lit: h.lit, mast: w.radio, panels: h.yard.panels, roofs, owned: h.taken.filter((t) => !inside(h.ring, ...buildingOf(t.id).middle)).map((t) => cornersOf(t.id)), stakes: stakes ? null : (h.plan?.ring ?? null),
     posts: Object.fromEntries(POSTS.map((p) => [p, { tier: h.wall[p].tier, bad: bad(h.wall[p].health, h.wall[p].health <= 0 || (h.wall[p].gaveWay !== null && h.wall[p].health < 12)), patched: h.wall[p].gaveWay !== null }])) as CampLook["posts"],
     things: yards.home, lamps: along(h.ring, h.gate, h.yard.lamps, 13), towers: along(h.ring, h.gate, h.yard.towers, 34), traps: POSTS.slice(0, h.yard.traps),
+    flags: POSTS.filter((p) => h.wall[p].gaveWay !== null && w.t - h.wall[p].gaveWay! < FLAGGED),
   }];
   for (const [id, g] of Object.entries(GROUNDS)) {
     const c = w.camps[id];
@@ -103,7 +106,7 @@ export function sceneryOf(w: World, stakes: Stakes | null, yards: Yards, open: (
     camps.push({
       id, ring: g.ring, gate: g.gate, middle: g.middle, fire: g.fire, tint: c.gone ? null : tintOf(w, id), stuff: STUFF[c.temper], gone: !!c.gone, lit: true, mast: false, panels: 0, roofs: [], owned: [], stakes: null,
       posts: Object.fromEntries(POSTS.map((p) => [p, { tier: g.tier, bad: health, patched: false }])) as Record<Post, CampLook["posts"][Post]>,
-      things: c.gone ? [] : yards[id], lamps: along(g.ring, g.gate, 5, 13), towers: [], traps: [],
+      things: c.gone ? [] : yards[id], lamps: along(g.ring, g.gate, 5, 13), towers: [], traps: [], flags: [],
     });
   }
   const nests: number[] = [], doors: Scenery["doors"] = [], taken = new Set(h.taken.map((t) => t.id));

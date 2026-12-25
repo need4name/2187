@@ -209,13 +209,14 @@ export function wallPage(w: World, post: Post | null): Sheet {
     const s = h.wall[p];
     return s.health <= 0 ? "down" : s.health < 22 ? "nearly through" : s.health < 45 ? "badly knocked about" : s.health < 72 ? "worn" : s.health < 92 ? "sound enough" : "as good as it gets";
   };
+  const gave = (p: Post) => (h.wall[p].gaveWay != null ? Math.floor((w.t - h.wall[p].gaveWay!) / 24) : null), ago = (n: number) => (n < 1 ? "last night" : n === 1 ? "the night before last" : `${inWords(n)} nights ago`);
   if (post) {
-    const s = h.wall[post], c = costOf(w, `wall:${post}`), last = s.gaveWay != null ? Math.floor((w.t - s.gaveWay) / 24) : null;
+    const s = h.wall[post], c = costOf(w, `wall:${post}`), last = gave(post);
     return {
       id: `wall:${post}`, title: post === "gate" ? "The gate" : `The ${post} wall`, under: `${cap(TIERS[s.tier].name)}: ${TIERS[s.tier].says}.`,
       blocks: [
         { is: "knots", rows: [{ word: "Standing", n: Math.round(s.health / 10), of: 10 }] },
-        words(`${cap(say(post))}.${last != null && last < 40 ? ` It gave way ${last < 1 ? "last night" : last === 1 ? "the night before last" : `${inWords(last)} nights ago`}.` : ""}`, { bad: s.health < 45 }),
+        words(`${cap(say(post))}.${last != null && last < 40 ? ` It gave way ${ago(last)}.` : ""}`, { bad: s.health < 45 }),
         { is: "choices", items: [
           { icon: "wall", word: menders.length ? "Another pair of hands" : "Put somebody on it", says: menders.length ? `${listed(menders.map((p) => p.name))} on it already` : "they'll start with the worst of it", act: "mend", best: s.health < 60 },
           { icon: "wall", word: s.tier < 3 ? `Rebuild it in ${TIERS[s.tier + 1].name}` : "It's as strong as it gets", says: c.stop ?? price(c), act: `start:wall:${post}`, off: !!c.stop },
@@ -223,7 +224,7 @@ export function wallPage(w: World, post: Post | null): Sheet {
       ],
     };
   }
-  const long = Math.round(around(h.ring)), rows: Goods[] = POSTS.map((p) => ({ good: p === "gate" ? "door" : "wall", name: p === "gate" ? "The gate" : cap(p), much: TIERS[h.wall[p].tier].name, says: say(p), act: `open:wall:${p}`, bad: h.wall[p].health < 40 }));
+  const long = Math.round(around(h.ring)), rows: Goods[] = POSTS.map((p) => ({ good: p === "gate" ? "door" : "wall", name: p === "gate" ? "The gate" : cap(p), much: TIERS[h.wall[p].tier].name, says: gave(p) != null && gave(p)! < 14 ? `${say(p)}. It gave way ${ago(gave(p)!)}` : say(p), act: `open:wall:${p}`, bad: h.wall[p].health < 40 }));
   const y = h.yard, extra = [y.lamps ? `${inWords(y.lamps)} ${plural(y.lamps, "lamp")}` : "", y.towers ? `${inWords(y.towers)} ${plural(y.towers, "watchtower")}` : "", y.traps ? `spikes and wire on ${inWords(y.traps)} ${plural(y.traps, "stretch", "stretches")}` : ""].filter(Boolean);
   return {
     id: "wall", title: "The wall", under: `${long} metres of it${extra.length ? `, with ${listed(extra)}` : ""}.`,

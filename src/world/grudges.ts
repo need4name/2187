@@ -172,7 +172,7 @@ teach({
     if (w.camps[other]) for (const [a, b] of [[c.camp!, other], [other, c.camp!]]) w.camps[a].towards[b] = clamp((w.camps[a].towards[b] ?? 0) - 45, -100, 100);
   },
   /** {b} is laid down for good, and whatever was in the good coat's yours. */
-  laid: (w, c, [who]) => {
+  coat: (w, c, [who]) => {
     const k = them(w, c), p = w.people[c.who[who] ?? ""], r = dice(w), key = keysOf(k)[0], s = w.home.stores;
     if (!p) return;
     p.dead = { at: w.t, how: "outside" };

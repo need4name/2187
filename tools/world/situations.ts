@@ -4,10 +4,15 @@ import { athome, ours } from "../../src/world/people";
 import { PAIRS } from "../../src/world/story";
 import type { Call, World } from "../../src/world/types";
 
+/** Something in it that's about a camp. Anything else is put to you without one, just as it would be. */
+const CAMPS_BIT = /\{camp\}|[a-z]+:them/;
+/** ...and these never say whose doing it was, but the rules know. */
+const PUT_WITH = ["raiders", "raid_look", "taken_camp", "listen", "got_one", "scarf", "fallen_leader", "gate_open", "stores_fire", "kettle"];
+
 /** A copy of the world with this put to you, or nobody to put it. */
 export function situation(w0: World, id: string): { w: World; c: Call | null } {
   const e = EVENTS[id];
-  const w = structuredClone(w0), camp = e.camp ? (Object.values(w.camps).find((c) => !c.gone && (c.id === e.camp || c.temper === e.camp)) ?? Object.values(w.camps).find((c) => !c.gone && e.camp !== "boats"))?.id : id.match(/_(close|pool|station|baths|chapel|glass)$/)?.[1] ?? "pool";
+  const w = structuredClone(w0), camp = e.camp ? (Object.values(w.camps).find((c) => !c.gone && (c.id === e.camp || c.temper === e.camp)) ?? Object.values(w.camps).find((c) => !c.gone && e.camp !== "boats"))?.id : id.match(/_(close|pool|station|baths|chapel|glass)$/)?.[1] ?? (CAMPS_BIT.test(JSON.stringify(e)) || PUT_WITH.includes(id) ? "pool" : undefined);
   const k = camp ? w.camps[camp] : null, q = e.when ?? "", people = athome(w).filter((x) => x.id !== w.leader && x.born < 0);
   for (const x of Object.values(w.camps)) Object.assign(x, { gone: null, met: 2 });
   for (const f of q.match(/!flag:\w+/g) ?? []) w.flags[f.slice(6)] = 0;

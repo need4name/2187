@@ -32,6 +32,8 @@ export interface CampLook {
   lit: boolean;
   towers: P[];
   traps: Post[];
+  /** stretches that gave way not long ago: a few small red flags, so you can see where it went wrong */
+  flags: Post[];
   /** solar panels, and the pieces of the map they and the mast go on */
   panels: number;
   mast: boolean;

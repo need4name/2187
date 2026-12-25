@@ -215,7 +215,10 @@ export const DOES: Record<string, Does> = {
 };
 for (const g of GOODS) DOES[g] = (w, _, [n]) => (w.home.stores[g] = Math.max(0, w.home.stores[g] + whole(dice(w), Math.abs(Number(n))) * Math.sign(Number(n))));
 /** More words, from the parts of the world that know how to do them. */
-export const teach = (more: Record<string, Does>) => Object.assign(DOES, more);
+export const teach = (more: Record<string, Does>) => {
+  for (const k of Object.keys(more)) if (k in DOES) throw new Error(`Two words called "${k}"`); // one of them would quietly do the other's job
+  Object.assign(DOES, more);
+};
 
 /** Somebody by their part in it, by name for the leader, or by id. */
 export const whoIs = (w: World, c: Pick<Call, "who">, who: string): Person | null => {
