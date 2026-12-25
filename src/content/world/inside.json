@@ -103,6 +103,11 @@
     "spotted": ["We've been seen!", "They're looking right at us!", "They know. They know we're here."],
     "stuck": ["Can't get past.", "It's in the way."],
     "there": ["All right. What now?", "Slowly, now.", "Don't touch anything you don't have to.", "Keep an eye on them."],
+    "freed": [
+      "There {who} is. No laces, and a blanket, and a mug. They gave {who} a mug.",
+      "That's {who}. Nobody hug anybody yet.",
+      "Got {who}. {who} says it's about time. We'll do the rest of it outside."
+    ],
     "thrown": ["That's got them looking.", "Off they go to see."],
     "out": ["That's {who} out.", "{who}'s clear."]
   },

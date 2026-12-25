@@ -1,12 +1,14 @@
 // The sentence that sends people out, and what it would mean. Every tied word in it can be touched to change it.
 import type { Plan } from "../game/types";
 import { dayOf, isDark, light, lying, weatherOf, type Sky } from "../world/calendar";
-import { likeOf, standing } from "../world/camps";
+import { knowRounds, likeOf, robbedLately, standing } from "../world/camps";
 import { GROUNDS, KINDS, PLACE } from "../world/content";
 import { POST_GIVES } from "../world/home";
 import { inside } from "../world/land";
 import { ageOf, athome, canGo } from "../world/people";
+import { heldBy } from "../world/held";
 import { emptied, partyPeople, promises } from "../world/places";
+import { knownThere, passOdds, wouldPass } from "../world/spies";
 import { streetAt } from "../world/streets";
 import { hoursTo, reckon, standAt, wayTo } from "../world/trips";
 import type { For, Good, How, Party, Person, Trouble, World } from "../world/types";
@@ -26,7 +28,7 @@ export const TROUBLES: { trouble: Trouble; says: string }[] = [
   { trouble: "home", says: "come straight home" },
 ];
 const WHY: Partial<Record<For, string>> = {
-  anything: "for whatever there is", clear: "to clear it out", look: "to have a look", talk: "to talk", trade: "to trade", raid: "to take what they've got", take: "to clear it, and keep it", keys: "for keys and papers",
+  anything: "for whatever there is", clear: "to clear it out", look: "to have a look", talk: "to talk", trade: "to trade", raid: "to take what they've got", listen: "to hear what's said", take: "to clear it, and keep it", keys: "for keys and papers",
 };
 export const whySays = (why: For) => WHY[why] ?? `for ${CALLED[why as Good] ?? why}`;
 
@@ -35,7 +37,7 @@ export function whys(w: World, to: Plan["to"]): For[] {
   if (to.kind === "camp") {
     const c = w.camps[to.id];
     if (c.gone) return ["anything", "look"];
-    return c.war != null ? ["talk", "raid", "look"] : c.met === 2 ? ["talk", "trade", "look", "raid"] : ["talk", "look"];
+    return c.war != null ? ["talk", "raid", "listen", "look"] : c.met === 2 ? ["talk", "trade", "listen", "look", "raid"] : ["talk", "look"];
   }
   if (to.kind === "spot") return streetAt(to.at[0], to.at[1], 160) ? ["look", "food", "timber", "parts", "medicine", "anything"] : ["look"];
   const p = w.places[to.id], k = KINDS[PLACE[to.id].kind], goods = promises(to.id), out: For[] = [];
@@ -92,11 +94,23 @@ export function facts(w: World, p: Plan): { says: string; bad: boolean }[] {
   out.push({ says: `Back ${tomorrow ? "tomorrow, " : ""}about ${clock(r.due % 24)}${r.dark && !isDark(w.t) ? ", after dark" : ""}.`, bad: r.dark });
   const sky = weatherOf(w, dayOf(w.t)).sky, out_ = lying(w, dayOf(w.t)) ? "In the snow. Everybody'll see where they went." : OUT[sky];
   if (out_) out.push({ says: out_, bad: sky === "scorch" || sky === "dust" });
-  if (p.to.kind !== "camp" || p.why === "trade" || p.why === "raid") if (!["look", "talk", "clear", "take"].includes(p.why)) out.push({ says: `Room in the ${n > 1 ? "bags" : "bag"} for ${Math.round(r.carry)} or so.`, bad: false });
+  if (p.to.kind !== "camp" || p.why === "trade" || p.why === "raid") if (!["look", "talk", "clear", "take", "listen"].includes(p.why)) out.push({ says: `Room in the ${n > 1 ? "bags" : "bag"} for ${Math.round(r.carry)} or so.`, bad: false });
   if (p.to.kind === "place" && w.places[p.to.id].asleep > 0 && p.why !== "look") out.push({ says: r.wake > 0.55 ? "They'll wake something." : r.wake > 0.3 ? "They might wake something." : r.wake > 0.12 ? "They probably won't wake anything." : "They won't be heard.", bad: r.wake > 0.55 });
   const left = athome(w).filter((x) => canGo(w, x) && !p.people.includes(x.id)).length;
   if (left < 3) out.push({ says: left ? `Only ${inWords(left)} left who could hold the wall.` : "Nobody left who could hold the wall.", bad: true });
-  if (p.why === "raid") out.push({ says: "There's no taking this back.", bad: true });
+  if (p.why === "listen") {
+    const c = w.camps[p.to.id], who = p.people.map((id) => w.people[id]), known = who.filter((x) => knownThere(w, c.id, x)), odds = passOdds(w, c.id, who, "ears", r.dark && isDark(w.t));
+    if (n > 1) out.push({ says: `${cap(inWords(n))} new faces are harder to miss than one.`, bad: true });
+    if (known.length) out.push({ says: `They know ${known.length > 1 ? "their faces" : `${known[0].name}'s face`} there.`, bad: true });
+    else if (n === 1 && c.temper !== "machines") out.push({ says: odds > 0.8 ? "Nobody'd look twice." : odds > 0.6 ? "Somebody might ask who they are." : "Somebody's going to ask who they are.", bad: odds < 0.55 });
+    if (robbedLately(w, c)) out.push({ says: "They've been robbed lately. They're looking at everybody.", bad: true });
+  }
+  if (p.why === "raid") {
+    const mine = heldBy(w, p.to.id);
+    if (knowRounds(w, p.to.id)) out.push({ says: "We know who walks where.", bad: false });
+    if (mine.length) out.push({ says: `They've got ${listed(mine.map((x) => x.name))} in there.`, bad: false });
+    out.push({ says: "There's no taking this back.", bad: true });
+  }
   return out;
 }
 /** Everyone who's here, to be picked or not. */
@@ -148,4 +162,4 @@ export function along(w: World, g: Party, ahead = 0): number {
   const u = Math.max(0, Math.min(1, (w.t + ahead - g.since) / Math.max(0.05, g.far)));
   return g.state === "out" ? u : g.state === "there" ? 1 : (1 - u) * (g.turned ?? 1);
 }
-export { hoursTo, wayTo, light, hours, likeOf };
+export { hoursTo, wayTo, light, hours, likeOf, wouldPass };

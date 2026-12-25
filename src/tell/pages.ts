@@ -7,8 +7,8 @@ import { cap, inWords, plural } from "../world/words";
 import { strung, tie, words, type Block, type Sheet } from "./blocks";
 import { campPage, campsPage, tablePage, togetherPage } from "./camps";
 import { bagsPage, partyPage } from "./going";
-import { buildingPage, homePage, metalPage, spiritsPage, storesPage, townPage, wallPage, workPage, worksPage } from "./home";
-import { everyonePage, fitPage, jobsPage, metalSays, personPage } from "./people";
+import { buildingPage, homePage, metalPage, needlePage, spiritsPage, storesPage, townPage, wallPage, workPage, worksPage } from "./home";
+import { everyonePage, fitPage, jobsPage, metalKnown, metalSays, personPage } from "./people";
 import { reportPage } from "./report";
 import { foundPage } from "./story";
 
@@ -64,7 +64,8 @@ function written(g: Game, id: string, kept: Kept): Sheet | null {
     case "person": return person ? personPage(w, rest) : null;
     case "jobs": return person && !person.dead ? jobsPage(w, rest) : null;
     case "fit": return person && !person.dead && w.home.implants.length ? fitPage(w, rest) : null;
-    case "metal": return metalPage(w, metalSays);
+    case "metal": return metalPage(w, (i) => `${metalSays(i)} ${metalKnown(w, i)}`.trim());
+    case "needle": return needlePage(w);
     case "stores": return storesPage(w);
     case "spirits": return spiritsPage(w);
     case "works": return worksPage(w);

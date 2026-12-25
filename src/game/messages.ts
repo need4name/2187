@@ -114,6 +114,8 @@ export interface Floor extends Pick<Inside, "w" | "h" | "room" | "rooms" | "door
   mates: { who: string; trail: number[]; left: boolean; low: boolean; does: Doing | null; pack: boolean; on: boolean }[];
   lost: { who: string; at: number; left: boolean }[];
   others: { id: number; trail: number[]; is: 0 | 1 | 2 | 3 | "down"; kind: string; cold: boolean; left: boolean; rags: number; hair: number; clear: boolean; next: number[]; name?: string; stopped?: boolean; talks?: boolean }[];
+  /** somebody of yours, sat in somebody else's store */
+  held: { who: string; at: number } | null;
   /** the tiles of anything that's there to be used */
   uses: number[];
   /** for each tile: 2 in sight, 1 seen before, 0 never */

@@ -80,7 +80,8 @@ export const ASKS: Record<string, Asks> = {
     return yes(b ? w.camps[a]?.feud[b] != null : Object.keys(w.camps[a]?.feud ?? {}).length);
   },
   keys: (w) => w.home.keys.length,
-  guest: (w, of) => ours(w).filter((p) => p.away?.camp === of).length,
+  guest: (w, of) => ours(w).filter((p) => p.away?.camp === of && p.away.why !== "held").length,
+  held: (w, of) => ours(w).filter((p) => p.away?.why === "held" && (!of || p.away.camp === of)).length,
   chipped: (w) => yes(w.chipped),
   post: (w, of) => w.home.taken.filter((t) => t.post && (!of || t.id === of)).length,
 };
@@ -244,7 +245,8 @@ export function run(w: World, c: Call, steps: Step[]) {
 
 /** Put names into what somebody says: {a} is a person by their part in it, {camp} a camp, {n} a number kept with it. */
 export function fillIn(w: World, c: Pick<Call, "who" | "camp">, text: string): string {
-  const said = text.replace(/\{(\w+)\}/g, (all, k: string) => {
+  // it's Magnus's wall, and the Baths' water
+  const said = text.replace(/\{(\w+)\}'s\b/g, (all, k: string) => (w.camps[(k === "camp" ? c.camp : c.who[k]) ?? ""]?.name.endsWith("s") ? `{${k}}'` : all)).replace(/\{(\w+)\}/g, (all, k: string) => {
     if (k === "camp") return w.camps[c.camp ?? ""]?.name ?? "them";
     if (k === "leader") return w.people[w.leader]?.name ?? "";
     const v = c.who[k];

@@ -7,6 +7,7 @@ import { AHEAD, newSetup, setupAct, startPage, type Setup } from "../tell/start"
 import { GROUNDS } from "../world/content";
 import { partOf } from "../world/calendar";
 import { afterwards, openingWorld } from "../opening/rules";
+import { lessons, remember } from "../world/metal";
 import { newWorld, type Begin } from "../world/start";
 import type { World } from "../world/types";
 import { makeRng } from "../lineage/rng";
@@ -48,6 +49,7 @@ async function readNav(url: string): Promise<Uint8Array> {
 }
 
 function begin(w: World, yards: Yards = {}) {
+  remember(w, keeper.lessons);
   made++;
   beats = 0;
   town!.raise(w.home);
@@ -71,6 +73,7 @@ function keep(now = false) {
   keptAt = w.t;
   owed = 0;
   void keeper.put("auto", saved(w, game.yards, Date.now()));
+  void keeper.learned(lessons(w));
 }
 
 // ---------------------------------------------------------------------------------------------- telling the screen

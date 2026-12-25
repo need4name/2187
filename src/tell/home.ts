@@ -105,6 +105,7 @@ export function storesPage(w: World): Sheet {
   if (h.keys.length) blocks.push(words(`${h.keys.length > 1 ? `${cap(inWords(h.keys.length))} keys` : "A key"} on the hook, to ${listed([...new Set(h.keys.map((k) => ({ power: "something with cables going in", water: "something with pipes going in", sky: "nothing anybody here has ever seen" })[k.opens]))])}.${start ? ` ${tie(`There's ${whereIs(start.id)}`, `go:place:${start.id}:look`)}.` : ""}`));
   for (const x of ["power", "water"] as const) if (running(w, x)) blocks.push(words(x === "power" ? `The power yard's running: ${inWords(N.yardGives)} charge a day, and you can hear it from the gate.` : `There's water in the taps: ${inWords(N.pumpGives)} a day, and it knocks in the pipes all night.`));
   if (h.implants.length) blocks.push(words(`${cap(inWords(h.implants.length))} ${plural(h.implants.length, "bit")} of metal in a biscuit tin. ${tie("Who'd have it?", "open:metal")}`));
+  if (w.flags.needle) blocks.push(words(`${BY_THE_WALL[w.flags.needle]} ${tie("Do it another way", "open:needle")}`));
   const cold = weatherOf(w, dayOf(w.t)).heat < 11;
   const items: Choice[] = [
     h.rations === "full" ? { icon: "food", word: "Short rations", says: "it lasts longer; nobody thanks you", act: "rations:short" } : { icon: "food", word: "Eat properly", says: "it won't last as long", act: "rations:full", best: lasts(w, "food") > 6 },
@@ -234,12 +235,25 @@ export function wallPage(w: World, post: Post | null): Sheet {
   };
 }
 
+const BY_THE_WALL = ["", "Whatever's still in the ones by the wall comes out of them, every morning.", "The metal comes off the ones by the wall, every morning. Nothing else does.", "The ones by the wall get buried, most mornings.", "The ones by the wall lie where they fell."];
+/** What's done with the ones that were put down in the night. */
+export function needlePage(w: World): Sheet {
+  const now = w.flags.needle ?? 0, way = (n: number, icon: string, word: string, says: string): Choice => ({ icon, word, says: now === n ? "that's what we do" : says, act: `needle:${n}`, off: now === n });
+  return {
+    id: "needle", title: "The ones by the wall", under: `${cap(inWords(w.home.tally.killed))} of them, since we came.`,
+    blocks: [words(BY_THE_WALL[now] || "Nobody's said what to do with them."), { is: "choices", items: [
+      way(1, "charge", "Everything we can use", "a bit of charge, and people don't like it"), way(2, "implant", "Only what's bolted on", "the metal, and nothing under it"),
+      way(3, "plant", "Bury them", "two people and a spade, most mornings"), way(4, "back", "Leave them be", "they can lie where they fell"),
+    ] }],
+  };
+}
+
 /** Metal that isn't in anybody yet. */
 export function metalPage(w: World, says: (i: World["home"]["implants"][number]) => string): Sheet {
   const l = w.home.implants, can = athome(w).filter((p) => p.implants.length < 4 && !isChild(w, p));
   return {
     id: "metal", title: "In the biscuit tin", under: l.length ? "Off the dead, most of it. Boiled twice." : "Nothing.",
-    blocks: l.length ? [...l.map((i) => words(`${says(i)}${i.looked ? "" : " Nobody's had a proper look at it."}`)), { is: "string" }, words("Who'd have it?"), { is: "faces", faces: can.map((p) => face(w, p.id, { act: `open:fit:${p.id}` })) }] : [],
+    blocks: l.length ? [...l.map((i, k) => words(`${says(i)}${i.looked ? "" : ` ${tie("Have a proper look at it", `lookat:${k}`)}.`}`)), { is: "string" }, words("Who'd have it?"), { is: "faces", faces: can.map((p) => face(w, p.id, { act: `open:fit:${p.id}` })) }] : [],
   };
 }
 

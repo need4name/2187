@@ -8,6 +8,7 @@ import { clamp, dice } from "./dice";
 import { mood, roomsOf } from "./home";
 import { daysKeys, gathered, reachesSky } from "./keys";
 import { die, tell } from "./lives";
+import { looksOver } from "./metal";
 import { able, athome, learn, mark, ours, stat, strainOn } from "./people";
 import { teach } from "./script";
 import { unshut } from "./shut";
@@ -89,6 +90,7 @@ export function lasts(w: World): number {
 export function daysStory(w: World) {
   const b = w.below, r = dice(w), day = dayOf(w.t), len = b.phase < LAST ? lasts(w) : 1e9, u = clamp((day - b.began) / len, 0, 1);
   study(w);
+  looksOver(w);
   const run = 100 / len;
   if (b.phase < 2 && w.flags.onlist) b.slowed = Math.max(-6, b.slowed - 0.08); // somebody handed over the list
   if (b.phase === 0) b.seen = clamp(b.seen + run);

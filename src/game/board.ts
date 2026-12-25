@@ -334,6 +334,10 @@ export class Board {
       const [x, y] = corner(f.w, l.at), look = this.looks[l.who];
       if (f.seen[l.at]) put(this.one(`l${l.who}/${l.left}`, () => personAt(look ? dressOf(look) : anyDress("any:1"), "laid", l.left, { yours: true })), x + T / 2, y + 14, f.seen[l.at] === 2 ? 3 : 1);
     }
+    if (f.held) {
+      const look = this.looks[f.held.who], [x, y] = this.stands([f.held.at], 1);
+      put(this.one(`w${f.held.who}/${JSON.stringify(look)}`, () => personAt(look ? dressOf(look) : anyDress("any:1"), "low", true, { rim: "gold" })), x, y, f.seen[f.held.at] === 2 ? 3 : 1);
+    }
     for (const o of f.others) {
       const [x0, y0, d] = this.stands(o.trail, u), going = u < 1 && o.trail.length > 1, left = turned(o.trail, d, o.left), at = o.trail[o.trail.length - 1], blow = f.beats.find((b) => b.is === "blow" && b.id === o.id && !b.who), lunge = blow && u < 1 ? Math.sin(u * Math.PI) * 6 : 0;
       const [tx, ty] = blow ? corner(f.w, blow.to!) : [0, 0], [hx, hy] = corner(f.w, at), x = x0 + Math.sign(tx - hx) * (blow ? lunge : 0), y = y0 + Math.sign(ty - hy) * (blow ? lunge : 0);

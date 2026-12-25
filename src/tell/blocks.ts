@@ -114,7 +114,7 @@ export const strung = (s: Sheet): Sheet => {
 };
 /** What has to wait while somebody's waiting for an answer: anything that sends people off, or lets time go by. Who does
  *  what at home, what's being built and what's on the table can all be seen to meanwhile. */
-const WAITS = new Set(["go", "plan", "party", "walk", "talk", "table", "stake", "fit", "sun", "siege"]);
+const WAITS = new Set(["go", "held", "plan", "party", "walk", "talk", "table", "stake", "fit", "sun", "siege"]);
 export const waits = (act: string) => WAITS.has(act.split(":")[0]);
 /** A page read while somebody's waiting: what has to wait is there to be seen, and can't be pressed; and it says why. */
 export function meanwhile(s: Sheet, who: string): Sheet {

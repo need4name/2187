@@ -48,5 +48,36 @@
   "night_frost": ["I can't feel my feet. They can't feel theirs either, so that's fair.", "There's frost on their shoulders. They don't brush it off.", "You can see my breath. You can't see any of theirs.", "They're slower when it's like this. So am I.", "Two coats on. It isn't enough coats."],
   "night_snow": ["It's that white, I can see every one of them. I'd sooner not.", "There's snow on them. They've not moved since it started.", "They've left tracks all the way round us. Round and round, and none of them comes in.", "It's very quiet. Even they're quiet."],
   "night_hot": ["Too hot to sleep. Half of us are up here with me.", "The wall's still warm. You could fry an egg on it, if anybody had an egg.", "They like it when it's warm at night. You can tell."],
-  "night_dark": ["Lamps are out. I can hear them better than I can see them.", "It's black as a boot out there. They walk right past us."]
+  "night_dark": ["Lamps are out. I can hear them better than I can see them.", "It's black as a boot out there. They walk right past us."],
+
+  "spy_warned": [
+    "Get everybody up. It's tonight, and it's us. They were counting ladders. I counted with them.",
+    "They're coming to ours. Tonight, after one. Somebody asked me if I was going, and I said I wouldn't miss it."
+  ],
+  "spy_ears": [
+    "People will tell you anything in a queue. I'm on my way home with it.",
+    "I've carried that crate round the same yard four times. I could draw you the yard. I'll tell you what matters.",
+    "Nobody asked. One of them gave me a bun. I feel terrible about the bun."
+  ],
+  "spy_little": [
+    "It was mostly about feet. Everybody's got bad feet. There's nothing in it we didn't know.",
+    "I stood in that queue for an hour, and what I can tell you is what's for tea."
+  ],
+  "spy_rounds": [
+    "I know where they walk, and I know where they stop. They do it the same every time. People do.",
+    "There's one who minds the store, and one in the yard, and they wave. You could set a clock by it. I've got it all written on my arm."
+  ],
+  "spy_water": [
+    "It was one bolt. One bolt, and it's all over the yard, and they're all stood in it looking up. I'm two streets away. I'd like to come home.",
+    "Done. I could hear it running from the gate. I was holding the gate open for somebody with a bucket."
+  ],
+  "spy_blame": [
+    "It's on the nail by their store, like somebody forgot it. I was nearly at the corner when the shouting started.",
+    "They've found it. I know they've found it because of the noise. Nobody's looking at me. They're all looking at the scarf."
+  ],
+  "spy_seen": [
+    "Somebody asked me my sister's name. I haven't got a sister. I went out over the back. They know my face now.",
+    "They had me by the sleeve. They've still got the sleeve.",
+    "A child said who's that, and everybody looked. I ran. I'm still running."
+  ]
 }

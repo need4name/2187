@@ -61,6 +61,8 @@ const ask = <T,>(mode: IDBTransactionMode, what: (s: IDBObjectStore) => IDBReque
 /** The games that are kept. Where a browser won't keep anything (a private window), the game still plays. */
 export class Keeper {
   private had: Record<string, Saved | null> = {};
+  /** What was learned the hard way about each sort of metal: that outlives any one game. */
+  lessons: Record<string, number> = {};
   works = true;
 
   async wake(): Promise<void> {
@@ -71,6 +73,21 @@ export class Keeper {
         this.works = false;
         this.had[k] = null;
       }
+    try {
+      this.lessons = (await ask<Record<string, number> | undefined>("readonly", (o) => o.get("lessons"))) ?? {};
+    } catch {
+      this.lessons = {};
+    }
+  }
+  /** Something went wrong with one of these, in some game or other. */
+  async learned(more: Record<string, number>): Promise<void> {
+    if (Object.keys(more).every((k) => this.lessons[k])) return;
+    this.lessons = { ...more, ...this.lessons };
+    try {
+      await ask("readwrite", (o) => o.put(this.lessons, "lessons"));
+    } catch {
+      this.works = false;
+    }
   }
   async put(k: string, s: Saved): Promise<void> {
     // the world goes on changing, so what's kept is a copy

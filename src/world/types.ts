@@ -27,7 +27,9 @@ export interface Implant {
   grade: 0 | 1 | 2 | 3; // salvage, mass, premium, military
   from: "before" | "made" | "taken" | "bought"; // where it came from: taken = off one of the dead
   odd: boolean; // it isn't quite what it seems, and nobody has noticed
-  looked: boolean; // somebody has looked at it properly
+  looked: boolean; // somebody has had it in bits on the kitchen table
+  told?: boolean; // and could say whether it really cools
+  sure?: boolean; // and was good enough at it to know there was nothing else to find
 }
 
 export interface Wound {
@@ -74,7 +76,7 @@ export interface Person {
   job: Job;
   set: boolean; // you gave them this job yourself, so nobody moves them off it
   out: string | null; // the group they're out with
-  away: { camp: string; why: "guest" | "envoy"; since: number } | null;
+  away: { camp: string; why: "guest" | "envoy" | "held"; since: number } | null;
   baby: { with: string; due: number } | null;
   loyal: number; // to you, 0 to 100
   last: Record<string, number>; // when something last happened to them, by name
@@ -217,7 +219,7 @@ export interface Camp {
 // --- groups out
 export type How = "quietly" | "as usual" | "for everything";
 export type Trouble = "call" | "sort" | "home";
-export type For = "food" | "water" | "medicine" | "timber" | "charge" | "rounds" | "parts" | "keys" | "anything" | "clear" | "look" | "talk" | "trade" | "raid" | "take" | "find";
+export type For = "food" | "water" | "medicine" | "timber" | "charge" | "rounds" | "parts" | "keys" | "anything" | "clear" | "look" | "talk" | "trade" | "raid" | "listen" | "take" | "find";
 export interface Party {
   id: string;
   people: string[]; // the first leads

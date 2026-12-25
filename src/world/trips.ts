@@ -11,6 +11,7 @@ import { addStores, capacity, noStores, taking, weigh } from "./home";
 import { apart, onRing } from "./land";
 import { keyFor } from "./keys";
 import { die, tell } from "./lives";
+import { inTheHeat, ON_THEM } from "./metal";
 import { able, against, canGo, hasMark, learn, makeImplant, skill, stat, strainOn } from "./people";
 import { best, canCarry, partyPeople, quiet, searchPlace, wakes, whereIs, type Search } from "./places";
 import { holds, teach } from "./script";
@@ -50,7 +51,7 @@ export function wayTo(w: World, to: Party["to"]): number {
 export const FIRST_GATE: [number, number] = [2175, 9132];
 export const standAt = (to: { kind: Party["to"]["kind"]; id: string; at: [number, number] }) => (to.kind === "place" ? PLACE[to.id].stand : to.kind === "camp" ? OUTSIDE[to.id].stand : to.at);
 
-const stays = (w: World, g: Going, people: Person[]) => (g.why === "look" ? 0.6 : g.why === "talk" ? 1.2 : g.why === "trade" ? 1.4 : g.to.kind === "place" ? 0.4 + canCarry(w, people) / N.goodsHour / Math.max(1, people.length * 0.45) : 1);
+const stays = (w: World, g: Going, people: Person[]) => (g.why === "look" ? 0.6 : g.why === "talk" ? 1.2 : g.why === "listen" ? 2.6 : g.why === "trade" ? 1.4 : g.to.kind === "place" ? 0.4 + canCarry(w, people) / N.goodsHour / Math.max(1, people.length * 0.45) : 1);
 /** What sending them would mean, before you do. */
 export function reckon(w: World, g: Going): { there: number; back: number; stay: number; due: number; dark: boolean; carry: number; wake: number; stop: string | null } {
   const people = g.people.map((id) => w.people[id]).filter(Boolean), stop = !people.length ? "nobody's going" : people.find((p) => !canGo(w, p)) ? `${people.find((p) => !canGo(w, p))!.name} isn't fit to go` : null;
@@ -97,6 +98,8 @@ export function partiesGo(w: World, h: number) {
       continue;
     }
     if (w.t > g.due + 1.5 && !g.late) g.late = true;
+    if (waiting(w, g)) continue;
+    inTheHeat(w, g, h);
     if (g.street || waiting(w, g)) continue;
     if (g.state === "there") {
       if (w.t >= g.since + g.stay) turnBack(w, g);
@@ -259,7 +262,7 @@ export function cameOut(w: World, g: Party, s: Search) {
     for (const id of s.fight.lost) die(w, w.people[id], "outside");
     // whatever was fitted to the dead ones they put down
     const r = dice(w);
-    for (let i = 0; i < s.fight.killed; i++) if (r.chance(0.035)) g.implants.push(makeImplant(r, r.pick(["eyes", "arm", "hand", "legs", "ears", "lungs", "thermo", "grip", "link"]), r.weighted([0, 1, 2], [6, 3, 0.6]) as 0 | 1 | 2, "taken"));
+    for (let i = 0; i < s.fight.killed; i++) if (r.chance(0.035)) g.implants.push(makeImplant(r, r.pick(ON_THEM), r.weighted([0, 1, 2], [6, 3, 0.6]) as 0 | 1 | 2, "taken"));
   }
   const left = partyPeople(w, g);
   if (!left.length) return;
@@ -364,8 +367,8 @@ export function home(w: World, g: Party) {
   together(w, people, h, 1.5);
   const got = [amounts(g.got), g.keys.length ? (g.keys.length > 1 ? `${inWords(g.keys.length)} keys` : "a key") : "", g.implants.length ? (g.implants.length > 1 ? `${inWords(g.implants.length)} implants` : "an implant") : ""].filter(Boolean);
   const hurt = people.filter((p) => p.hurt > 24), bad = people.filter((p) => p.bite && !p.bite.gone && p.bite.known && p.bite.at > g.left);
-  const from = g.why === "talk" && GROUNDS[g.to.id] ? ` from ${GROUNDS[g.to.id].name}` : (g.why === "clear" || g.why === "take") && PLACE[g.to.id] ? ` from ${PLACE[g.to.id].called}` : "";
-  const says = [`${called(people)} ${people.length > 1 ? "are" : "is"} back${from}${got.length ? ` with ${listed(got)}` : g.why === "look" || g.why === "talk" || g.why === "clear" || g.why === "take" ? "" : ", with nothing"}.`];
+  const from = (g.why === "talk" || g.why === "listen") && GROUNDS[g.to.id] ? ` from ${GROUNDS[g.to.id].name}` : (g.why === "clear" || g.why === "take") && PLACE[g.to.id] ? ` from ${PLACE[g.to.id].called}` : "";
+  const says = [`${called(people)} ${people.length > 1 ? "are" : "is"} back${from}${got.length ? ` with ${listed(got)}` : g.why === "look" || g.why === "talk" || g.why === "listen" || g.why === "clear" || g.why === "take" ? "" : ", with nothing"}.`];
   if (over.food || over.water) says.push(`There's nowhere to put it all.`);
   if (hurt.length) says.push(`${called(hurt)} ${hurt.length > 1 ? "are" : "is"} hurt.`);
   if (bad.length) says.push(`${called(bad)} ${bad.length > 1 ? "have" : "has"} been bitten.`);

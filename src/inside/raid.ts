@@ -3,11 +3,12 @@
 // from their stores when it's gone. What matters afterwards is whether anybody saw a face.
 import { hashSeed, makeRng } from "../lineage/rng";
 import { dayOf, lying } from "../world/calendar";
-import { because, fillFrom, guardsOn, likeOf, robbedLately, war } from "../world/camps";
+import { because, clearOf, fillFrom, guardsOn, knowRounds, likeOf, robbedLately, war } from "../world/camps";
 import { clamp, dice } from "../world/dice";
 import { addStores } from "../world/home";
 import { keysOf, takeKey } from "../world/keys";
-import { die, tell } from "../world/lives";
+import { heldBy, leftThere } from "../world/held";
+import { tell } from "../world/lives";
 import { against, learn } from "../world/people";
 import { canCarry, partyPeople, type Search } from "../world/places";
 import { turnBack } from "../world/trips";
@@ -39,12 +40,16 @@ export function overTheWall(w: World, g: Party): Inside {
     o.round = [from, to];
     o.leg = 1;
     o.face = r.int(0, 3);
+    o.seen = knowRounds(w, c.id); // somebody's written it all on their arm
   }
   // and asleep in the next room. Machines don't lie down.
   if (i.dark && c.temper !== "machines") for (let k = clamp(Math.round(c.people * 0.1), 1, 4); k > 0; k--) {
     const spots = free(i, l, "the bunks");
     if (spots.length) anOther(w, i, r.pick(spots), 0, "guard");
   }
+  // and anybody of yours they've got, in with the shelves, as far from the way in as there is
+  const theirs = heldBy(w, c.id)[0], corner = theirs && free(i, l, "the store").sort((a, b) => straight(i.w, b, l.start) - straight(i.w, a, l.start))[0];
+  if (theirs && corner != null) i.held = { who: theirs.id, at: corner };
   const bunks = free(i, l, "the bunks").filter((t) => !outdoors(i, t));
   i.stairs = bunks[bunks.length - 1] ?? null;
   i.more = clamp(Math.round(c.people * 0.16), 1, 5);
@@ -56,7 +61,7 @@ export function overTheWall(w: World, g: Party): Inside {
 export function raided(w: World, g: Party, s: Search, spotted: readonly string[], down: number) {
   const c = w.camps[g.to.id], r = dice(w), dead = spotted.length ? Math.floor(down / 2) : 0;
   c.last.raided = w.t;
-  if (s.fight) for (const id of s.fight.lost) die(w, w.people[id], "people");
+  if (s.fight) leftThere(w, s.fight.lost, c.id);
   for (const p of partyPeople(w, g)) {
     learn(p, "scouting", 0.35);
     against(p, { honest: -1, brave: 1 }, 3);
@@ -83,4 +88,5 @@ export function raided(w: World, g: Party, s: Search, spotted: readonly string[]
     else for (const o of Object.keys(c.towards)) if (r.chance(0.25)) c.towards[o] = clamp(c.towards[o] - 12, -100, 100); // they blame somebody
   }
   turnBack(w, g);
+  if (!spotted.length) clearOf(w, g);
 }

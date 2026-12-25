@@ -4,6 +4,7 @@ import { likeOf, opinion, spare, standing, tellable, weighTable, whatWeKnow, KEY
 import { GROUNDS, OUTSIDE } from "../world/content";
 import { weigh } from "../world/home";
 import { keysOf, wouldSellKey } from "../world/keys";
+import { heldBy } from "../world/held";
 import { ageOf, ours } from "../world/people";
 import { GOODS, type Camp, type Good, type Key, type Pact, type Table, type World } from "../world/types";
 import { CALLED, cap, inWords, listed, roughly } from "../world/words";
@@ -35,7 +36,7 @@ export function campsPage(w: World): Sheet {
 export function campPage(w: World, id: string): Sheet | null {
   const c = w.camps[id];
   if (!c || !c.met) return null;
-  const lead = w.people[c.leader], g = GROUNDS[id], blocks: Block[] = [], away = ours(w).filter((p) => p.away?.camp === id);
+  const lead = w.people[c.leader], g = GROUNDS[id], blocks: Block[] = [], away = ours(w).filter((p) => p.away?.camp === id && p.away.why !== "held"), held = heldBy(w, id);
   if (c.gone) return { id: `camp:${id}`, title: cap(c.name), under: `Gone, since ${dateOf(dayOf(c.gone.at)).says}.`, blocks: [words("The wall's still there. Nobody's on it."), { is: "choices", items: [{ icon: "walk", word: "Go and see", says: "what's left", act: `go:camp:${id}:anything`, best: true }] }] };
   if (c.met === 1) return {
     id: `camp:${id}`, title: "Somebody's there", under: `${cap(wayOf(w, g.middle))}, ${farSays(OUTSIDE[id].far)}.`,
@@ -47,6 +48,7 @@ export function campPage(w: World, id: string): Sheet | null {
   if (c.pacts.length) blocks.push(head("Promised"), ...c.pacts.map((p) => words(PACTS[p.kind])));
   if (c.owes >= 1) blocks.push(words("They owe us one."));
   else if (c.owes <= -1) blocks.push(words("We owe them one."));
+  if (held.length) blocks.push(words(`*They've got ${listed(held.map((p) => tie(p.name, `open:person:${p.id}`)))}.*`));
   for (const p of away) blocks.push(words(`${tie(p.name, `open:person:${p.id}`)} lives with them, for now.`));
   const wants = goods(g.wants), has = goods(g.has);
   if (c.temper === "machines") blocks.push(words("They never ask for food, or water. They ask for parts, and anything with writing on it."));
@@ -58,6 +60,12 @@ export function campPage(w: World, id: string): Sheet | null {
     { icon: "trade", word: "Take a cart over", says: c.war != null ? "they'd shoot" : "and see what they'll give", act: `go:camp:${id}:trade`, off: c.war != null },
   ];
   if (w.radio) items.push({ icon: "radio", word: "Call them up", says: c.last.radio != null && w.t - c.last.radio < 20 ? "you've only just been on" : "it isn't the same as a face", act: `talk:${id}`, off: c.last.radio != null && w.t - c.last.radio < 20 });
+  if (held.length) {
+    const asked = w.last[`held:${held[0].id}`], just = asked != null && w.t - asked < 10;
+    items.unshift({ icon: "person", word: `What do they want for ${held[0].name}?`, says: just ? "you've only just asked" : "it won't be nothing", act: `held:${held[0].id}`, off: just, best: !just });
+    if (!just) for (const q of items.slice(1)) delete q.best;
+  }
+  items.push({ icon: "hood", word: "Walk in and listen", says: "and not say who you are", act: `go:camp:${id}:listen` });
   items.push({ icon: "eye", word: "Watch them", says: "from a long way off", act: `go:camp:${id}:look` }, { icon: "blade", word: "Take what they've got", says: "there's no taking it back", act: `go:camp:${id}:raid`, bad: true });
   blocks.push({ is: "choices", items });
   return { id: `camp:${id}`, title: cap(c.name), under: `${cap(wayOf(w, g.middle))}, ${farSays(OUTSIDE[id].far)}.`, blocks };

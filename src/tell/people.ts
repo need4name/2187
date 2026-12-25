@@ -3,10 +3,11 @@ import { biteLeft } from "../world/fights";
 import { dateOf, dayOf } from "../world/calendar";
 import { IMPLANTS, MARKS, PASTS, PLACE, WOUNDS } from "../world/content";
 import { canFit, doctorFor, fitOdds } from "../world/lives";
+import { lastOne } from "../world/metal";
 import { abed, ageOf, athome, canGo, heavy, isChild, ours, skill, stat } from "../world/people";
 import { bond } from "../world/ties";
 import { SKILLS, STATS, type Implant, type Job, type Nature, type Person, type Skill, type Stat, type World } from "../world/types";
-import { cap, inWords, likely, listed } from "../world/words";
+import { cap, inWords, isAre, likely, listed } from "../world/words";
 import { head, tie, words, type Block, type Choice, type Face, type Sheet } from "./blocks";
 
 export const JOBS: { job: Job; word: string; now: string; icon: string; says: string }[] = [
@@ -30,7 +31,7 @@ export function state(w: World, p: Person): { says: string; bad: boolean } {
   if (p.sick > 30) return { says: "fever", bad: true };
   if (p.hurt > 42) return { says: "hurt", bad: true };
   if (p.strain > 80) return { says: "not right", bad: true };
-  if (p.away) return { says: "away", bad: false };
+  if (p.away) return p.away.why === "held" ? { says: "held", bad: true } : { says: "away", bad: false };
   const age = ageOf(w, p);
   if (age < 3) return { says: "a baby", bad: false };
   if (age < 8) return { says: "playing", bad: false };
@@ -119,7 +120,17 @@ export function tiesWords(w: World, p: Person): string[] {
   return out;
 }
 
-export const metalSays = (i: Implant) => `${cap(IMPLANTS[i.kind].name)}. ${i.make}, ${IMPLANTS.grades[i.grade]}${i.looked && i.odd ? ". It isn't only doing what it says" : ""}.`;
+export const metalSays = (i: Implant) => `${cap(IMPLANTS[i.kind].name)}. ${i.make}, ${IMPLANTS.grades[i.grade]}.`;
+/** What's known about it, past what's stamped on the side: from having it in bits, or from the last one like it. */
+export function metalKnown(w: World, i: Implant): string {
+  const lies = IMPLANTS[i.kind].lies, l: string[] = [];
+  if (i.told) l.push(lies ? "It doesn't cool anything. It only says it does." : "It really does cool.");
+  if (i.sure && !(i.told && lies)) l.push(i.odd ? "It isn't only doing what it says." : "It does what it says, and nothing else.");
+  else if (i.looked && !i.told) l.push("Nobody could find anything wrong with it.");
+  const past = lastOne(w, i);
+  if (past) l.push(past);
+  return l.join(" ");
+}
 
 export function personPage(w: World, id: string): Sheet {
   const p = w.people[id], age = Math.floor(ageOf(w, p)), past = PASTS[p.past], lead = p.id === w.leader, blocks: Block[] = [], child = isChild(w, p);
@@ -132,7 +143,8 @@ export function personPage(w: World, id: string): Sheet {
   if (p.dead) return { id: `person:${id}`, title: p.name, blocks: [...blocks, words(`Died on ${dateOf(dayOf(p.dead.at)).says}.`)] };
   for (const h of health(w, p)) blocks.push(words(h.words, { bad: h.bad }));
 
-  if (p.away) blocks.push(words(`Living with ${w.camps[p.away.camp]?.name ?? "somebody else"} since ${dateOf(dayOf(p.away.since)).says}.`));
+  if (p.away?.why === "held") blocks.push(words(`*${cap(w.camps[p.away.camp]?.name ?? "Somebody")} ${isAre(w.camps[p.away.camp]?.name ?? "") === "are" ? "have" : "has"} got ${p.name}, since ${dateOf(dayOf(p.away.since)).says}.*`), { is: "choices", items: [{ icon: "person", word: "See about it", says: "ask what they want", act: `open:camp:${p.away.camp}`, best: true }] });
+  else if (p.away) blocks.push(words(`Living with ${w.camps[p.away.camp]?.name ?? "somebody else"} since ${dateOf(dayOf(p.away.since)).says}.`));
   else if (p.out) blocks.push(words(`Out, just now. ${tie("Look for them", `look:party:${p.out}`)}`));
   else if (!child) {
     const now = JOBS.find((x) => x.job === p.job)!;
@@ -148,7 +160,7 @@ export function personPage(w: World, id: string): Sheet {
   for (const t of tiesWords(w, p)) blocks.push(words(t));
   if (p.implants.length) {
     blocks.push(head("What's been fitted"));
-    for (const i of p.implants) blocks.push(words(`${metalSays(i)} ${IMPLANTS[i.kind].says}`));
+    for (const i of p.implants) blocks.push(words(`${metalSays(i)} ${IMPLANTS[i.kind].says} ${metalKnown(w, i)}`.trim()));
   }
   const could = w.home.implants.map((i, k) => ({ i, k })).filter(({ i }) => !canFit(w, p, i));
   if (could.length && !p.out && !p.away && !child) blocks.push(words(`There's metal in the stores that would fit. ${tie("Have a look", `open:fit:${id}`)}`, { soft: true }));
@@ -166,7 +178,7 @@ export function jobsPage(w: World, id: string): Sheet {
 export function fitPage(w: World, id: string): Sheet {
   const p = w.people[id], d = doctorFor(w, p), items: Choice[] = w.home.implants.map((i, k) => {
     const no = canFit(w, p, i);
-    return { icon: "implant", word: metalSays(i), says: no ?? `${IMPLANTS[i.kind].says} It'd ${words2(fitOdds(w, p, i, d))}.`, act: `fit:${id}:${k}`, off: !!no };
+    return { icon: "implant", word: metalSays(i), says: no ?? `${IMPLANTS[i.kind].says} ${metalKnown(w, i) || (i.looked ? "" : "Nobody's had a proper look at it.")} It'd ${words2(fitOdds(w, p, i, d))}.`.replace("  ", " "), act: `fit:${id}:${k}`, off: !!no };
   });
   return { id: `fit:${id}`, title: `Fitted to ${p.name}?`, blocks: [words(d ? `${d.name} would do it. It takes a clean table, medicine and a week in bed.` : "There's nobody here who'd dare."), { is: "choices", items: d ? items : items.map((x) => ({ ...x, off: true })) }] };
 }
@@ -176,7 +188,7 @@ const words2 = (o: number) => (o > 0.85 ? "go well, near enough certainly" : o >
 export function everyonePage(w: World): Sheet {
   const l = ours(w).slice().sort((a, b) => (a.id === w.leader ? -1 : b.id === w.leader ? 1 : ageOf(w, b) - ageOf(w, a))), here = l.filter((p) => !p.out && !p.away), gone = l.filter((p) => p.out || p.away), n = w.home.settlers, t = w.home.tally;
   const blocks: Block[] = [{ is: "faces", faces: here.map((p) => face(w, p.id)) }];
-  if (gone.length) blocks.push(head("Not here"), { is: "faces", faces: gone.map((p) => face(w, p.id, { says: p.away ? "away" : "out" })) });
+  if (gone.length) blocks.push(head("Not here"), { is: "faces", faces: gone.map((p) => face(w, p.id, { says: p.away?.why === "held" ? "held" : p.away ? "away" : "out", bad: p.away?.why === "held" })) });
   if (n) blocks.push(words(`And ${inWords(n)} more who've come in since. They mend, they carry, they mind the little ones. ${n >= 4 ? "Sooner or later one of them turns out to be somebody." : ""}`));
   const kept = w.home.taken.filter((x) => x.post && x.crew > 0);
   if (kept.length) blocks.push(words(`${cap(listed(kept.map((x) => `${inWords(x.crew)} at ${tie(PLACE[x.id].called, `open:building:${x.id}`)}`)))}, and they look after themselves.`));

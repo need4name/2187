@@ -10,6 +10,7 @@ import { battle, scuffle, wears } from "./fights";
 import { foreman, mood, settlersWatching, worst } from "./home";
 import { stretches } from "./land";
 import { die, tell } from "./lives";
+import { pickings } from "./metal";
 import { discover } from "./story";
 import { able, ageOf, athome, hasMark, heavy, heads, isChild, learn, mark, ours, skill, stat, strainOn } from "./people";
 import { teach } from "./script";
@@ -354,7 +355,8 @@ export function over(w: World) {
   if (s.settlers) mood(w, s.settlers > 1 ? `${cap(inWords(s.settlers))} of us gone in a night` : "Losing somebody in the night", -4 - Math.min(14, s.settlers * 1.6), 0.6);
   h.tally.buried += s.settlers;
   if (w.t % 24 < 14) foreman(w);
-  w.news.push({ at: w.t, kind: "night", says: morning(w, s), who: stood[0]?.id ?? null });
+  const says = morning(w, s), out = s.who === "dead" && s.done !== "fell" ? pickings(w, s.killed) : "";
+  w.news.push({ at: w.t, kind: "night", says: out ? `${says} ${out}` : says, who: stood[0]?.id ?? null });
 }
 /** "A quiet one. Six at the gate, and Bea saw them off." */
 export function morning(w: World, s: Siege): string {
@@ -507,6 +509,7 @@ teach({
       mood(w, "We saw them off", 5);
       tell(w, "camp", `${cap(camp.name)} came for what we've got, and ran. ${f.killed ? `${cap(inWords(f.killed))} of theirs ${f.killed > 1 ? "are" : "is"} still here.` : "Nobody killed. Nobody's sorry about that."}${f.hurt.length ? ` ${called([...new Set(f.hurt.map((x) => x.who))].map((x) => w.people[x]))} got hurt.` : ""}`);
       if (f.killed && r.chance(0.3)) w.home.stores.rounds += 6;
+      if (camp.temper !== "machines" && r.chance(how === "wait" ? 0.6 : 0.34)) put(w, "got_one", { camp: camp.id });
     } else tell(w, "camp", `We couldn't keep ${camp.name} out. They took ${steal(w, c.camp!, 0.32) || "what they wanted"}.`);
   },
   letthem: (w, c) => {

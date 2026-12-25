@@ -1,6 +1,6 @@
 // Any written situation, set up the way the rules would have set it up, so tests can answer every one of them.
 import { DECKS, EVENTS, put } from "../../src/world/calls";
-import { athome } from "../../src/world/people";
+import { athome, ours } from "../../src/world/people";
 import { PAIRS } from "../../src/world/story";
 import type { Call, World } from "../../src/world/types";
 
@@ -20,7 +20,10 @@ export function situation(w0: World, id: string): { w: World; c: Call | null } {
     const knows = /knows:them-(\w+)/.exec(q);
     if (knows) k.uncovered.push(knows[1]);
   }
-  const toCamp = /creepin|stormin|knock/.test(JSON.stringify(e.tags ?? [])) || /^(talk|meet_)/.test(id);
+  const toCamp = /creepin|stormin|knock|"spy /.test(JSON.stringify(e.tags ?? [])) || /^(talk|meet_|listen|scarf)/.test(id);
+  // too many of us for it to come up: some of them never came
+  const few = Number(/named<(\d+)/.exec(q)?.[1] ?? 0);
+  while (few && ours(w).length >= few && people.length > 6) people.pop()!.camp = "";
   for (const g of w.parties) for (const p of g.people) if (w.people[p]) w.people[p].out = null;
   const out = people.slice(0, 3);
   w.parties = [{ id: "g1", people: out.map((x) => x.id), to: { kind: toCamp ? "camp" : "place", id: toCamp ? camp! : "chemist", at: [0, 0] }, why: "medicine", how: "as usual", trouble: "call", left: w.t - 1, due: w.t + 3, state: "out", since: w.t - 1, far: 1.5, got: { ...w.home.stores }, keys: [], implants: [], papers: [], with: null, stay: 1, street: false, orders: null, behind: 0, late: false }];
@@ -28,7 +31,7 @@ export function situation(w0: World, id: string): { w: World; c: Call | null } {
   // what a rule would have filled in before putting it to you
   const forced = !e.odds || e.odds === 0 ? Object.keys(DECKS.forced).includes(id) || e.odds === 0 : false;
   const given: Record<string, string> = !forced ? {} : {
-    n: "4", party: "g1", side: "on the north side", about: "a dozen", days: "Three days", place: "the chemist's", hides: "likely", runs: "likely", fights: "somebody would get hurt", sleeps: "something might wake", clears: "they'd manage that", creeps: "likely", cut: "could go either way", limb: "likely enough", what: "4 food", trace: "", them: "station", other: "station", how: "by force", was: "Celia", one: "the tape", two: "the wire", p: `${PAIRS[0].a}|${PAIRS[0].b}`,
+    n: "4", party: "g1", side: "on the north side", about: "a dozen", days: "Three days", place: "the chemist's", ears: "likely", rounds: "likely", blame: "might", water: "unlikely", price: "twenty food", pays: "food 20", hides: "likely", runs: "likely", fights: "somebody would get hurt", sleeps: "something might wake", clears: "they'd manage that", creeps: "likely", cut: "could go either way", limb: "likely enough", what: "4 food", trace: "", them: "station", other: "station", how: "by force", was: "Celia", one: "the tape", two: "the wire", p: `${PAIRS[0].a}|${PAIRS[0].b}`,
     ...Object.fromEntries([...new Set(JSON.stringify([e.says, e.where, e.tags]).match(/\{\w\}|\b[a-d]\b/g) ?? [])].map((x) => x.replace(/[{}]/g, "")).filter((x) => /^[a-dl]$/.test(x) && !e.who?.[x]).map((x, i) => [x, (id.startsWith("turns_") || (id === "born" && x === "c") ? people[3] : (people.slice(3)[i] ?? people[0])).id])),
   };
   const party = id in DECKS.street ? "g1" : undefined;

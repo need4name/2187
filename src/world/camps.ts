@@ -5,6 +5,7 @@ import { put } from "./calls";
 import { CAMP_IDS, GROUNDS, N, PLACE, type Someone } from "./content";
 import { clamp, dice, sum, whole } from "./dice";
 import { battle } from "./fights";
+import { fetched, leftThere } from "./held";
 import { addStores, mood, weigh } from "./home";
 import { giveKey, keysOf, takeKey } from "./keys";
 import { die, tell } from "./lives";
@@ -297,9 +298,18 @@ export const robbedLately = (w: World, c: Camp) => c.last.raided != null && w.t 
 /** How many of theirs are up and about on guard: more by day, more where they're careful, and one more once they've been robbed. */
 export const guardsOn = (w: World, c: Camp, dark: boolean) => clamp(Math.round(c.people * 0.05) + Number(robbedLately(w, c)) + Number(c.temper === "machines" || c.temper === "guards") + Number(!dark), 1, 4);
 /** The chance of getting in and out unseen: what a few hundred goes at it on the floor itself came to (tools/world/raids.ts), a shade worse. */
+/** Who they'd most like it to have been: whoever they can't stand, out of the ones you know. */
+export const theySuspect = (w: World, id: string): Camp | undefined => Object.values(w.camps).filter((o) => o.id !== id && !o.gone && o.met === 2 && o.temper !== "machines").sort((a, b) => (w.camps[id].towards[a.id] ?? 0) - (w.camps[id].towards[b.id] ?? 0))[0];
+/** Out and clear, with nobody the wiser, and something in a pocket that belongs to somebody else. */
+export function clearOf(w: World, g: Party) {
+  const lead = partyPeople(w, g)[0], other = theySuspect(w, g.to.id);
+  if (lead && other && g.trouble === "call" && w.camps[g.to.id].temper !== "machines" && !w.calls.length && dice(w).chance(0.55)) put(w, "scarf", { party: g.id, camp: g.to.id, who: { a: lead.id, other: other.id } });
+}
+/** Somebody's stood in their yard with a crate and counted, and not so long ago that they'll have changed it. */
+export const knowRounds = (w: World, id: string) => w.flags[`rounds:${id}`] != null && w.t - w.flags[`rounds:${id}`] < 24 * 20 && !(w.camps[id].last.raided != null && w.camps[id].last.raided > w.flags[`rounds:${id}`]);
 export const sneakOdds = (w: World, g: Party) => {
   const c = w.camps[g.to.id], n = guardsOn(w, c, isDark(w.t));
-  return clamp(0.9 - n * 0.1 - n * n * 0.015 + (quiet(w, partyPeople(w, g), "quietly") - 4) * 0.05, 0.04, 0.9);
+  return clamp(0.9 - n * 0.1 - n * n * 0.015 + (knowRounds(w, c.id) ? 0.14 : 0) + (quiet(w, partyPeople(w, g), "quietly") - 4) * 0.05, 0.04, 0.9);
 };
 const powerOf = (w: World, people: Person[]) => sum(people.map((p) => 1 + Math.max(able(w, p, "strength", "fighting"), w.home.stores.rounds > 6 ? able(w, p, "senses", "shooting") * 1.15 : 0) * 0.24));
 export const stormOdds = (w: World, g: Party) => {
@@ -314,6 +324,7 @@ export function rob(w: World, g: Party) {
     against(p, { honest: -1, brave: 1 }, 3);
   }
   if (worked) {
+    fetched(w, g, c.id);
     const got = fillFrom(c.stores, canCarry(w, people) * 0.85);
     addStores(g.got, got);
     const k = r.chance(0.6) ? takeKey(w, c, keysOf(c)[0]?.id ?? "") : null;
@@ -323,11 +334,12 @@ export function rob(w: World, g: Party) {
     if (lying(w, dayOf(w.t))) because(w, c.id, "There were footprints. They went to your gate", -30, 0.15);
     else if (r.chance(0.3)) because(w, c.id, "Things went missing, the week you came by", -12);
     else for (const o of Object.keys(c.towards)) if (r.chance(0.25)) c.towards[o] = clamp(c.towards[o] - 12, -100, 100); // they blame somebody
+    clearOf(w, g);
   } else caughtAt(w, g, 0.5);
 }
 function caughtAt(w: World, g: Party, share: number) {
   const c = w.camps[g.to.id], people = partyPeople(w, g), f = battle(w, people, { n: Math.max(2, Math.round(c.people * 0.24 * share * 2)), good: GOOD[c.temper] ?? 2, nerve: 0.5 }, { held: 0 });
-  for (const id of f.lost) die(w, w.people[id], "people");
+  leftThere(w, f.lost, c.id);
   c.people = Math.max(0, c.people - f.killed);
   because(w, c.id, "You came over our wall", -34 - f.killed * 4, 0.16);
   if (likeOf(w, c.id) < -40 && c.war == null) war(w, c.id);
@@ -340,7 +352,7 @@ export function storm(w: World, g: Party) {
   const c = w.camps[g.to.id], people = partyPeople(w, g), wall = c.wall, friends = Object.values(w.camps).filter((o) => o.id !== c.id && !o.gone && o.pacts.some((p) => p.kind === "defence" || p.kind === "together") && (o.towards[c.id] ?? 0) < 10);
   const theirs = Math.max(2, Math.round(c.people * 0.42)), f = battle(w, people, { n: theirs, good: (GOOD[c.temper] ?? 2) * (1 + wall * 0.004), nerve: 0.55 }, { held: 0.05, settlers: friends.length * 3 });
   c.last.raided = w.t;
-  for (const id of f.lost) die(w, w.people[id], "people");
+  leftThere(w, f.lost, c.id);
   c.people = Math.max(0, c.people - f.killed);
   w.name.hard = clamp(w.name.hard + 7, -50, 100);
   w.name.kind = clamp(w.name.kind - 5, -50, 100);
@@ -352,6 +364,7 @@ export function storm(w: World, g: Party) {
     tell(w, "camp", `We couldn't get in. ${f.lost.length ? "Not all of us are coming home." : "All of us are coming home. Just about."}`, partyPeople(w, g)[0]?.id ?? null);
     return turnBack(w, g);
   }
+  fetched(w, g, c.id);
   const lead = partyPeople(w, g)[0];
   if (lead) put(w, "taken_camp", { party: g.id, camp: c.id, where: `{a}, inside ${c.name}`, who: { a: lead.id, n: String(c.people) } });
 }
@@ -445,6 +458,7 @@ export function daysCamps(w: World) {
 function warned(w: World, id: string) {
   const r = dice(w), friend = Object.values(w.camps).find((o) => o.id !== id && !o.gone && o.met === 2 && o.temper !== "machines" && likeOf(w, o.id) > 24);
   if (friend && r.chance(0.55)) put(w, "warned", { camp: friend.id, who: { b: friend.leader, them: id } });
+  else if (r.chance(0.34) && !w.calls.length && athome(w).length) put(w, "asks_side", { camp: id });
 }
 /** Raids happen in the small hours. */
 export function nightRaids(w: World) {
@@ -532,7 +546,7 @@ function visits(w: World) {
 /** People living with somebody else for a while. */
 function exchanges(w: World) {
   const r = dice(w);
-  for (const p of ours(w)) if (p.away) {
+  for (const p of ours(w)) if (p.away && p.away.why !== "held") {
     const c = w.camps[p.away.camp], days = (w.t - p.away.since) / 24;
     if (!c || c.gone) continue;
     because(w, c.id, `${p.name} lives with them`, 1.1, 0.35);

@@ -593,5 +593,130 @@
       { "icon": "person", "word": "Tell them all the truth", "says": "some will go", "do": "thin 34; food 5; mood -3 'We told them the truth'; fame word 2", "if": "settlers>3" },
       { "icon": "wait", "word": "Half plates, from now on", "says": "", "do": "rations short; food 4; mood -4 'Half plates'" }
     ]
+  },
+
+  "needle": {
+    "who": { "a": "most machines" },
+    "where": "{a}, by the wall, wiping a screwdriver",
+    "says": [
+      "There's still something in them. I put the tester on one, and the needle went right over. It's enough to run a lamp. I'd sooner not say where you put the wire.",
+      "You know the ones along the wall? They're warm. Not warm like that. Warm like a battery. I could have it out of them, if somebody told me to."
+    ],
+    "tags": [
+      { "icon": "charge", "word": "Everything we can use", "says": "every morning, before the little ones are up", "do": "flag needle 1; fame hard 2; mood -3 'What we do in the mornings'" },
+      { "icon": "implant", "word": "Only what's bolted on", "says": "the metal, and nothing under it", "do": "flag needle 2" },
+      { "icon": "plant", "word": "Bury them", "says": "two people and a spade, most mornings", "do": "flag needle 3; fame kind 3; mood 4 'We bury them'" },
+      { "icon": "back", "word": "Leave them be", "says": "they can lie where they fell", "do": "flag needle 4" }
+    ]
+  },
+  "down": {
+    "says": [
+      "{b}'s gone down. It's the heat. There's no sweat on {b} at all, and that's the bad part.",
+      "We've stopped. {b}'s sat against a wall, talking to somebody called Dad.",
+      "{b} stopped making sense a street ago. Now {b}'s stopped."
+    ],
+    "tags": [
+      { "icon": "wait", "word": "Into the shade", "says": "an hour or two, and a wet shirt on {b}'s head", "do": "slower 1.5; sick b 12", "best": true },
+      { "icon": "home", "word": "Carry {b} home", "says": "whoever's got the shoulders for it", "do": "sick b 18; tired a 14; nature a kind 1; gohome" },
+      { "icon": "walk", "word": "Keep going", "says": "{b} can walk, the same as everybody", "do": "strain b 8; nature a kind -2; chance 0.12 { die b outside } { sick b 38 }", "bad": true }
+    ]
+  },
+  "down_fine": {
+    "says": [
+      "{b}'s gone down. No warning at all. {b}'s the only one of us who hadn't complained.",
+      "I asked {b} about the heat an hour ago, and {b} said, what heat? {b}'s on the floor now. Burning up, and still saying it.",
+      "{b} says it isn't hot. {b}'s saying it from the pavement."
+    ],
+    "tags": [
+      { "icon": "wait", "word": "Into the shade", "says": "an hour or two, and a wet shirt on {b}'s head", "do": "slower 1.5; sick b 20", "best": true },
+      { "icon": "home", "word": "Carry {b} home", "says": "whoever's got the shoulders for it", "do": "sick b 26; tired a 14; nature a kind 1; gohome" },
+      { "icon": "walk", "word": "Take {b}'s word for it", "says": "and keep going", "do": "nature a kind -2; chance 0.3 { die b outside } { sick b 46 }", "bad": true }
+    ]
+  },
+
+  "listen": {
+    "says": [
+      "I'm in. I picked up a crate and walked through with the rest of them. Nobody looks at you if you're carrying something. I've got till they stop for tea.",
+      "There's a queue for the pump, and I'm in it, and everybody in it's talking. What do you want to know?",
+      "Nobody's asked who I am. One of them asked me to hold the other end of a table. I'm holding it now."
+    ],
+    "tags": [
+      { "icon": "talk", "word": "Only listen", "says": "just somebody in a queue: {ears}", "do": "spy ears", "best": true },
+      { "icon": "eye", "word": "See who walks where", "says": "for if we come back some night: {rounds}", "do": "spy rounds" },
+      { "icon": "hood", "word": "Leave something of {other}'s", "says": "where it'll be found: {blame}", "do": "spy blame", "bad": true },
+      { "icon": "water", "word": "Let their water go", "says": "it's one bolt: {water}", "do": "spy water", "bad": true },
+      { "icon": "home", "word": "Come away", "says": "", "do": "gohome" }
+    ]
+  },
+  "listen_glass": {
+    "says": ["I'd got a crate on my shoulder and my head down, the same as them. The first one I passed said good morning. Then it said my name. I hadn't told it my name."],
+    "tags": [
+      { "icon": "talk", "word": "Say good morning", "says": "and pretend that's what you came for", "do": "knock" },
+      { "icon": "eye", "word": "Ask how it knows", "says": "", "do": "say 'It said it was so nice to put a face to a voice. I hadn't said anything. I'd not said a word the whole time.' a; strain a 8; gohome", "best": true },
+      { "icon": "home", "word": "Put the crate down and walk", "says": "", "do": "strain a 4; gohome" }
+    ]
+  },
+  "held": {
+    "where": "{a}, of {camp}",
+    "says": [
+      "We've somebody here of yours. They were carrying washing. It wasn't our washing.",
+      "Does the name {b} mean anything to you? I've had it said to me three times this morning, with three different jobs after it.",
+      "One of yours is sat in our store, being very polite. I've had the laces out of {b}'s boots. What would you like to do about it?"
+    ],
+    "tags": [
+      { "icon": "trade", "word": "What'll it cost?", "says": "{price}, and they'd like it brought round", "do": "ransom b; strain b 6; like them 4 'You paid for {b}'; say 'They gave me my laces back at the gate. I've never been so pleased with a pair of laces.' b", "best": true },
+      { "icon": "talk", "word": "It was my idea, not {b}'s", "says": "and hope they like that better", "do": "chance 0.45 { freed b; loyal b 12; fame word 4; like them 8 'You owned up'; say 'They let me go. They said at least one of us could tell the truth.' b } { like them -5 'You owned up, and you'd still like {b} back' }" },
+      { "icon": "blade", "word": "We'll come and get {b}", "says": "they'll have thought of that", "do": "fetch" },
+      { "icon": "wait", "word": "Never heard of {b}", "says": "", "do": "fame word -4; mood -7 'We said we'd never heard of {b}'; loyal b -30; chance 0.5 { freed b; say 'They let me go. They told me what you said.' b } { like them -4 'You wouldn't even say whose {b} was' }", "bad": true }
+    ]
+  },
+  "held_raid": {
+    "where": "{a}, of {camp}",
+    "says": [
+      "One of yours didn't get back over the wall. {b}'s got a hole in one leg and a very good memory for our names.",
+      "You left {b} behind. I don't say it to be unkind. I say it because {b}'s been saying it, all night, and we'd like to get some sleep."
+    ],
+    "tags": [
+      { "icon": "trade", "word": "What'll it cost?", "says": "{price}, and they'd like it brought round", "do": "ransom b; strain b 6; like them 4 'You paid for {b}'; say 'I'm home. They want the crutch back.' b", "best": true },
+      { "icon": "talk", "word": "Say we're sorry", "says": "for the wall, and the rest of it", "do": "chance 0.35 { freed b; like them 9 'You said sorry'; say 'They walked me to the corner. Nobody said anything. Somebody gave me a stick.' b } { like them -3 'Sorry's a word' }" },
+      { "icon": "blade", "word": "We'll come and get {b}", "says": "they'll have thought of that", "do": "fetch" },
+      { "icon": "wait", "word": "Tell them to keep {b}", "says": "", "do": "mood -11 'We left {b} there'; loyal b -45; strain all 4; fame hard 3", "bad": true }
+    ]
+  },
+  "got_one": {
+    "who": { "a": "most kind", "b": "new 20 runaway" },
+    "where": "{a}, in the yard",
+    "says": [
+      "We've got one of theirs. {b}. Nineteen, if that. Came off the ladder and landed in the wheelbarrow. Keeps asking what we're going to do. So do I.",
+      "One of them didn't get back over. {b}'s in the wash-house with a twisted knee, saying sorry to the mop."
+    ],
+    "tags": [
+      { "icon": "home", "word": "Send {b} home", "says": "with something to eat", "do": "food -1; like them 15 'You sent {b} home'; fame kind 4; nature a kind 1", "best": true },
+      { "icon": "talk", "word": "Find out what {b} knows", "says": "and then send {b} home", "do": "uncover; uncover; fame hard 3; nature a kind -1; like them -7 'What you asked {b}'" },
+      { "icon": "trade", "word": "What's {b} worth to them?", "says": "", "do": "get food 10; get rounds 5; like them -5 'You sold {b} back to us'; fame hard 2" },
+      { "icon": "person", "word": "{b} could stay", "says": "if anybody'll sit with {b}", "do": "chance 0.5 { join b; loyal b -14; like them -10 '{b} stayed with you'; mood 2 '{b} did the washing up' } { say '{b} went in the night. There was a note. It said thank you for the soup.' a }" }
+    ]
+  },
+  "scarf": {
+    "where": "{a}, on the way home",
+    "says": ["We're out, and nobody's shouting. I've still got {other}'s scarf on, from the market. I could drop it by the wall. Or I could not."],
+    "tags": [
+      { "icon": "walk", "word": "Keep it on", "says": "and let them wonder", "do": "goon", "best": true },
+      { "icon": "hood", "word": "Drop it", "says": "and let {other} explain", "do": "frame other; nature a honest -2; goon", "bad": true },
+      { "icon": "food", "word": "Leave them something", "says": "a tin, on the step, and no note", "do": "bags food -1; like them 3 'Somebody left a tin'; nature a kind 1; goon" }
+    ]
+  },
+  "asks_side": {
+    "who": { "a": "watch" },
+    "where": "{a}, at the gate",
+    "says": [
+      "There was somebody here this morning selling string. Nobody buys string. They wanted to know which side of the wall we sleep on.",
+      "Somebody came asking for water, and drank it very slowly, and never stopped looking at the hinges."
+    ],
+    "tags": [
+      { "icon": "wall", "word": "Everybody up tonight", "says": "", "do": "ready; flag expecting 1", "best": true },
+      { "icon": "run", "word": "Go after them", "says": "and tell them the wrong side", "do": "chance 0.65 { flag expecting 1; say 'They wrote it down. They thanked me for it.' a } { say 'Gone. They walked very quickly, for somebody who only wanted to ask.' a }" },
+      { "icon": "wait", "word": "It's only a question", "says": "", "do": "strain a 3" }
+    ]
   }
 }

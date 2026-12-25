@@ -109,7 +109,7 @@ export interface Use {
 }
 /** Something that happened this turn, for the screen to show and for whoever's speaking to mention. */
 export interface Beat {
-  is: "through" | "ajar" | "shuts" | "heard" | "noise" | "blow" | "hurt" | "bitten" | "lost" | "down" | "shot" | "missed" | "woke" | "stirs" | "after" | "seen" | "goods" | "full" | "got" | "opened" | "broke" | "stuck" | "there" | "out" | "bang" | "arrive" | "spotted" | "calls" | "thrown" | "round" | "locked" | "wary" | "used" | "turned";
+  is: "through" | "ajar" | "shuts" | "heard" | "noise" | "blow" | "hurt" | "bitten" | "lost" | "down" | "shot" | "missed" | "woke" | "stirs" | "after" | "seen" | "goods" | "full" | "got" | "opened" | "broke" | "stuck" | "there" | "out" | "bang" | "arrive" | "spotted" | "calls" | "thrown" | "round" | "locked" | "wary" | "used" | "turned" | "freed";
   at?: number;
   to?: number;
   r?: number; // how far a noise carries
@@ -139,6 +139,7 @@ export interface Inside {
   mates: Mate[];
   others: Other[];
   more: number; // how many more are asleep in the rest of the building
+  held?: { who: string; at: number } | null; // somebody of yours, sat in there with no laces
   stairs: number | null; // and where they'd come from
   coming: number; // how many of those are on their way
   round: { front: number; back: number } | null; // a way round the outside, and the tile at each end of it

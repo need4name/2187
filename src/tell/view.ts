@@ -164,7 +164,7 @@ function tiles(g: Game): Tile[] {
     { id: "home", who: "home", with: [], name: "Home", says: `${inWords(n)} in`, late: false, bad: false, act: g.ui.look.at === "home" ? "open:home" : "look:home", on: g.ui.look.at === "home" },
     ...w.parties.filter((p) => setOut(w, p).length).map((p) => {
       const l = setOut(w, p), lead = l[0], late = t > p.due + 0.5;
-      return { id: p.id, who: lead.id, with: l.slice(1).map((q) => q.id), name: lead.name, says: late ? "late" : p.state === "back" ? "coming home" : p.why === "talk" || p.why === "trade" || p.why === "look" || p.why === "raid" || p.why === "clear" || p.why === "take" ? { talk: "talking", trade: "trading", look: "looking", raid: "raiding", clear: "clearing", take: "clearing" }[p.why] : p.why === "anything" ? "scavenging" : p.why, late, bad: l.some((q) => q.hurt > 42 || (q.bite && !q.bite.gone && q.bite.known)), act: g.ui.look.at === "party" && g.ui.look.id === p.id ? `open:party:${p.id}` : `look:party:${p.id}`, on: g.ui.look.at === "party" && g.ui.look.id === p.id };
+      return { id: p.id, who: lead.id, with: l.slice(1).map((q) => q.id), name: lead.name, says: late ? "late" : p.state === "back" ? "coming home" : p.why === "talk" || p.why === "trade" || p.why === "look" || p.why === "raid" || p.why === "listen" || p.why === "clear" || p.why === "take" ? { talk: "talking", trade: "trading", look: "looking", raid: "raiding", listen: "listening", clear: "clearing", take: "clearing" }[p.why] : p.why === "anything" ? "scavenging" : p.why, late, bad: l.some((q) => q.hurt > 42 || (q.bite && !q.bite.gone && q.bite.known)), act: g.ui.look.at === "party" && g.ui.look.id === p.id ? `open:party:${p.id}` : `look:party:${p.id}`, on: g.ui.look.at === "party" && g.ui.look.id === p.id };
     }),
   ];
 }

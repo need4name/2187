@@ -8,6 +8,7 @@ import { isDark, outIn } from "../world/calendar";
 import { KINDS, N, PLACE } from "../world/content";
 import { clamp, dice, sum } from "../world/dice";
 import { bite, cools, wound } from "../world/fights";
+import { free } from "../world/held";
 import { noStores } from "../world/home";
 import { able, against, hasMark, learn, skill, stat, strainOn } from "../world/people";
 import { canCarry, emptied, partyPeople, type Search } from "../world/places";
@@ -832,8 +833,18 @@ export function turn(w: World): Beat[] {
     say(i, { is: "arrive", at: o.at, id: o.id });
   }
   look(i);
+  if (i.held) letGo(w, i);
   if (!here(i).length) i.over = true;
   return i.beats;
+}
+/** One of yours has got to whoever they were keeping. They get up, and they're one of the group. */
+function letGo(w: World, i: Inside) {
+  const { who, at } = i.held!, g = gridOf(i), m = about(i).find((x) => straight(i.w, x.at, at) < 1.6 && between(g, x.at, at) !== WALL), p = w.people[who], party = w.parties.find((x) => x.id === i.party);
+  if (!m || !p || !party) return;
+  i.held = null;
+  free(p, party);
+  i.mates.push({ who, at, was: at, trail: [], left: m.left, way: [], pace: "creep", job: null, bag: newBag(), out: false, away: 0, loud: false });
+  say(i, { is: "freed", who, at });
 }
 const nearestTo = (i: Inside, t: number) => about(i).slice().sort((a, b) => steps(i.w, a.at, t) - steps(i.w, b.at, t))[0];
 /** Off to the street by whichever way out's nearer. */

@@ -573,7 +573,7 @@ export class Foot {
     if (b && (g.to.kind !== b.kind || g.to.id !== b.id)) {
       g.to = { ...b, at: standAt({ ...b, at: [0, 0] }) };
       const gives = b.kind === "place" ? KINDS[PLACE[b.id].kind].gives : [];
-      if (b.kind === "camp") g.why = ["talk", "trade", "gift", "raid"].includes(g.why) ? g.why : "talk";
+      if (b.kind === "camp") g.why = ["talk", "trade", "gift", "raid", "listen"].includes(g.why) ? g.why : "talk";
       else if (!gives.includes(g.why) && !["take", "clear", "look"].includes(g.why)) g.why = "anything" as For;
       g.stay = Math.max(g.stay, 1);
     }

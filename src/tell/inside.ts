@@ -68,7 +68,7 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
     const m = teller(i, b?.at, kind === "full" || kind === "got" || kind === "opened" ? undefined : b?.who), self = kind === "full" || kind === "got" || kind === "opened" || kind === "locked" ? b?.who : undefined;
     return { who: self ?? m?.who ?? null, words: filled(oneOf(w, i, kind, b?.id ?? 0, pointed), { ...(b?.who ? { who: w.people[b.who]?.name } : {}), ...(b?.at !== undefined && more.where === undefined ? { where: whereAt(i, b.at, m?.at ?? null) } : {}), ...more }), ...(bad ? { bad } : {}) };
   };
-  const [lost] = of("lost"), [bitten] = of("bitten"), [hurt] = of("hurt"), [spotted] = of("spotted"), after = of("after"), [broke] = of("broke"), [arrive] = of("arrive"), woke = of("woke"), [wary] = of("wary"), [ajar] = of("ajar").filter((b) => i.others.find((o) => o.id === b.id)?.seen);
+  const [lost] = of("lost"), [bitten] = of("bitten"), [hurt] = of("hurt"), [spotted] = of("spotted"), after = of("after"), [broke] = of("broke"), [arrive] = of("arrive"), woke = of("woke"), [wary] = of("wary"), [freed] = of("freed"), [ajar] = of("ajar").filter((b) => i.others.find((o) => o.id === b.id)?.seen);
   if (lost) return say("lost", lost, {}, true);
   if (bitten) return say("bitten", bitten, {}, true);
   if (hurt) return say("hurt", hurt, {}, true);
@@ -77,6 +77,7 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
   if (ajar) return say("ajar", { ...ajar, who: undefined }, {}, true);
   if (after.length) return say(after.length > 1 ? "after_some" : "after", { ...after[0], who: undefined }, {}, true);
   if (broke) return say("broke", broke, {}, true);
+  if (freed) return say("freed", freed);
   if (arrive) return say("arrive", arrive, {}, true);
   const heard = woke.filter((b) => i.others.find((o) => o.id === b.id)?.seen);
   if (heard.length) return say(heard.length > 1 ? "woke_some" : "woke", heard[0], { n: inWords(heard.length) }, true);

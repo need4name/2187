@@ -9,9 +9,11 @@ import { keysOf, wouldSellKey } from "../world/keys";
 import { GROUNDS, N, NEARBY, PLACE, PLACES } from "../world/content";
 import { inTurn, sum } from "../world/dice";
 import { dealFor, errands, inGame, isSmall, seeToIt, unseen } from "../world/errands";
-import { buildingOf, cornersOf as OUTLINE, costOf, foreman, noStores, start, stopWork, weigh } from "../world/home";
+import { buildingOf, cornersOf as OUTLINE, costOf, foreman, mood, noStores, start, stopWork, weigh } from "../world/home";
 import { apart, around, inside, joined, onRing, outTo, plot, ringRound, share } from "../world/land";
 import { doctorFor, fit } from "../world/lives";
+import { lookAt, looker, NEEDLE } from "../world/metal";
+import { askFor } from "../world/spies";
 import { hands, over, shootEar } from "../world/night";
 import { able, athome, canGo, stat } from "../world/people";
 import { tieUp, thinker } from "../world/story";
@@ -21,7 +23,7 @@ import { partyPeople } from "../world/places";
 import { GOODS, POSTS, type For, type Good, type How, type Job, type Person, type Post, type Tell, type Trouble, type World } from "../world/types";
 import { cap, capitals } from "../world/words";
 import { clock } from "../tell/home";
-import { HOWS, TROUBLES, whys, wouldGo } from "../tell/going";
+import { HOWS, TROUBLES, whys, wouldGo, wouldPass } from "../tell/going";
 import { waits } from "../tell/blocks";
 import { ourSide } from "../tell/camps";
 import { enter, indoorsAct } from "./indoors";
@@ -100,8 +102,9 @@ export function act(g: Game, a: string): void {
       ui.pages = [];
       ui.saying = null;
       w.flags[`said:${c.what}`] = i;
-      const envoy = c.tags[i].do === "envoy" ? c.camp : null;
+      const envoy = c.tags[i].do === "envoy" ? c.camp : null, fetch = c.tags[i].do === "fetch" ? c.camp : null;
       answer(w, x, i);
+      if (fetch && !w.calls.length) return go(g, "camp", fetch, "raid");
       if (envoy && !w.calls.length) return go(g, "camp", envoy, "talk");
       if (w.table) push(g, "table");
       if (w.siege?.played) {
@@ -136,6 +139,13 @@ export function act(g: Game, a: string): void {
 
   switch (verb) {
     // --- people
+    case "held": {
+      const p = w.people[x];
+      if (p?.away?.why !== "held") return;
+      ui.pages = [];
+      askFor(w, p);
+      return;
+    }
     case "job": {
       const p = w.people[x];
       if (!p || p.dead || p.camp !== "home") return;
@@ -170,7 +180,21 @@ export function act(g: Game, a: string): void {
       return;
     }
 
+    /** Somebody has it in bits, to see what it really is. */
+    case "lookat": {
+      const i = w.home.implants[Number(x)], p = looker(w);
+      if (!i || i.looked) return;
+      return p ? say(g, p.id, lookAt(w, i, p)) : say(g, null, "There's nobody here who'd know what they were looking at.");
+    }
+
     // --- the stores
+    case "needle": {
+      const n = Number(x);
+      if (!(n >= 1 && n <= 4)) return;
+      if (n === NEEDLE.all && w.flags.needle !== n) mood(w, "What we do in the mornings", -3);
+      w.flags.needle = n;
+      return;
+    }
     case "rations":
       w.home.rations = x === "short" ? "short" : "full";
       return say(g, null, pick(w, x === "short" ? said.short : said.full));
@@ -272,7 +296,9 @@ function go(g: Game, kind: string, id: string, more: string) {
   }
   if (!to) return;
   const can = whys(w, to), was = ui.plan, fits = why && can.includes(why as For) ? (why as For) : was && can.includes(was.why) ? was.why : can[0];
-  ui.plan = { to, people: was?.people.length ? was.people : wouldGo(w, fits === "look" || fits === "talk" ? 2 : 3), why: fits, how: was?.how ?? (to.kind === "camp" ? "as usual" : "quietly"), trouble: was?.trouble ?? "call", with: was?.with ?? noStores() };
+  // one's enough to stand in a queue, and it had better be somebody they've never seen
+  const alone = fits === "listen" ? wouldPass(w, to.id, athome(w)) : null;
+  ui.plan = { to, people: alone ? [alone.id] : was?.people.length ? was.people : wouldGo(w, fits === "look" || fits === "talk" ? 2 : 3), why: fits, how: was?.how ?? (to.kind === "camp" ? "as usual" : "quietly"), trouble: was?.trouble ?? "call", with: was?.with ?? noStores() };
   ui.pages = [];
   ui.saying = null;
   ui.stakes = null;

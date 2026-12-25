@@ -3,7 +3,7 @@
 // tests send over the wall.
 import { N } from "../world/content";
 import type { World } from "../world/types";
-import { beside, between, doorIs, gridOf, inReach, OPEN, reach, SHUT, sides, sound, straight } from "./floor";
+import { beside, between, doorIs, gridOf, inReach, OPEN, reach, SHUT, sides, sound, straight, WALL } from "./floor";
 import { filling, guardSees, locked, outdoors, personOf, pickTurns, roomIn, roundAhead, standing, strikeOdds } from "./rules";
 import type { Door, Inside, Job, Mate } from "./types";
 
@@ -134,6 +134,8 @@ export function creepOn(w: World, m: Mate, l: Lanterns, after: "take" | "out" | 
       better(i.rooms[i.room[beyond]]?.name === "the store" ? 90 : outdoors(i, beyond) ? 50 : 26, s, turns, { do: "pick", on: i.doors.indexOf(d), turns }, `door:${i.doors.indexOf(d)}`);
     }
     if (!i.seen[t] && i.room[t] > 1 && !sleepers.some((o) => o.seen && i.room[o.at] === i.room[t])) better(10 * near, s, 0, null, `room:${i.room[t]}`);
+    // one of their own, if they've been got hold of, before anything on a shelf
+    if (i.held && i.seen[i.held.at] && straight(i.w, t, i.held.at) < 1.6 && between(g, t, i.held.at) !== WALL) better(150, s, 0, null, "held");
     // somebody who won't shift: from behind, when there's nothing else for it
     if (bold > 12) for (const [id, at] of l.who) {
       const o = i.others.find((z) => z.id === id)!, there = at[Math.min(k, at.length - 1)];
