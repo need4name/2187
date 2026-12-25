@@ -1,6 +1,6 @@
 // The other camps: what they think of you and why, what they'll give for what, what they promise and what they're up
 // to. Each one eats, drinks, quarrels and plans whether or not you're looking.
-import { dayOf, seasonOf } from "./calendar";
+import { dayOf, lying, seasonOf } from "./calendar";
 import { put } from "./calls";
 import { CAMP_IDS, GROUNDS, N, PLACE, type Someone } from "./content";
 import { clamp, dice, sum, whole } from "./dice";
@@ -299,8 +299,9 @@ export function rob(w: World, g: Party) {
       w.below.slowed += 9;
     }
     w.name.quiet = clamp(w.name.quiet + 4, -50, 100);
-    tell(w, "camp", `Nobody at ${c.name} knows yet. ${cap(amounts(got) || "Nothing worth having")}.`, people[0].id);
-    if (r.chance(0.3)) because(w, c.id, "Things went missing, the week you came by", -12);
+    tell(w, "camp", `Nobody at ${c.name} knows yet. ${cap(amounts(got) || "Nothing worth having")}.${lying(w, dayOf(w.t)) ? " They'll only have to look at the snow." : ""}`, people[0].id);
+    if (lying(w, dayOf(w.t))) because(w, c.id, "There were footprints. They went to your gate", -30, 0.15);
+    else if (r.chance(0.3)) because(w, c.id, "Things went missing, the week you came by", -12);
     else for (const o of Object.keys(c.towards)) if (r.chance(0.25)) c.towards[o] = clamp(c.towards[o] - 12, -100, 100); // they blame somebody
   } else caughtAt(w, g, 0.5);
 }
@@ -411,7 +412,7 @@ export function daysCamps(w: World) {
     }
     const like = likeOf(w, c.id), theirs = c.people * (1 + (GOOD[c.temper] ?? 2) * 0.1), mine = heads(w) + hands(w).length * 2, bold = clamp(theirs / Math.max(6, mine), 0.4, 2.2);
     const hungry = c.last.hungry != null && c.last.hungry > 0 ? 0.03 : 0;
-    if (!c.idea && !c.pacts.some((p) => p.kind !== "trade") && c.temper !== "machines" && (c.met || c.temper === "gang") && day > 11 && r.chance((c.war != null ? 0.09 : like < -28 ? s.raids * 2.6 : like < 6 ? s.raids : 0) * bold + (like < 15 ? hungry : 0)) && w.t - (c.last.raid ?? -999) > 24 * 9) {
+    if (!c.idea && !c.pacts.some((p) => p.kind !== "trade") && c.temper !== "machines" && (c.met || c.temper === "gang") && day > 11 && r.chance(((c.war != null ? 0.09 : like < -28 ? s.raids * 2.6 : like < 6 ? s.raids : 0) * bold + (like < 15 ? hungry : 0)) * (w.t - (w.flags.tracks ?? -999) < 60 ? 1.8 : 1)) && w.t - (c.last.raid ?? -999) > 24 * 9) {
       c.idea = { what: "raid", at: day, on: "home", hour: 1 + r.next() * 2.5 };
       w.flags[`raid:${c.id}`] = w.t;
       warned(w, c.id);

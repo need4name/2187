@@ -8,10 +8,11 @@ import { newWorld } from "../world/start";
 import { send } from "../world/trips";
 import { GOODS, type World } from "../world/types";
 import { Own, playOut, type Manner } from "./bot";
+import { lying } from "../world/calendar";
 import { beside, between, doorIs, gridOf, OPEN, reach, sees, SHUT, sides, sound, WALL } from "./floor";
 import { getOut, give, offersAt } from "./offers";
 import { layOut, spots } from "./plans";
-import { about, comeOut, goInside, guardSees, here, I, noise, outdoors, roundAhead, standing, turn, wayTo, watched } from "./rules";
+import { about, comeOut, goInside, guardSees, here, I, noise, outdoors, roundAhead, standing, turn, underSky, wayTo, watched } from "./rules";
 import { overTheWall, raided } from "./raid";
 import type { Inside } from "./types";
 
@@ -242,5 +243,38 @@ describe("over somebody else's wall", () => {
       }
     }
     expect(turns).toBeGreaterThan(100);
+  });
+  it("is easier not to be seen at in bad weather, out of doors, and it's no odds inside", () => {
+    let less = 0;
+    for (const id of CAMPS) {
+      const { i } = raid(id, 3, 13), g = gridOf(i), all = (far: number) => {
+        i.far = far;
+        const out = new Set<number>();
+        for (const o of standing(i).filter((q) => q.kind === "guard")) for (let t = 0; t < i.w * i.h; t++) if (!g.solid[t] && guardSees(i, g, o, t)) out.add(t * 100 + o.id);
+        return out;
+      }, clear = all(1), dust = all(0.42);
+      for (const k of dust) expect(clear.has(k)).toBe(true);
+      for (const k of clear) if (!dust.has(k)) {
+        less++;
+        expect(underSky(i, Math.floor(k / 100)) || underSky(i, i.others.find((o) => o.id === k % 100)!.at)).toBe(true);
+      }
+    }
+    expect(less).toBeGreaterThan(20);
+  });
+  it("tells them who it was, if there's snow on the ground", () => {
+    let snowy = 0;
+    for (let seed = 1; seed < 40 && snowy < 3; seed++) {
+      const { w, g } = raid("pool", seed);
+      const day = Array.from({ length: 366 }, (_, d) => d + 200).find((d) => lying(w, d) && lying(w, d + 1));
+      if (!day) continue;
+      w.t = day * 24 + 1;
+      const was = likeOf(w, "pool"), { search } = comeOut(w);
+      raided(w, g, search, [], 0);
+      expect(likeOf(w, "pool")).toBeLessThan(was - 20);
+      expect(w.camps.pool.reasons.some((x) => /footprints/.test(x.why))).toBe(true);
+      expect(w.news.at(-1)!.says).toMatch(/snow/);
+      snowy++;
+    }
+    expect(snowy).toBe(3);
   });
 });

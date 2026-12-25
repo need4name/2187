@@ -125,6 +125,7 @@ export interface Inside {
   want: string; // what they came for
   clear: boolean; // they've come to empty it of the dead
   dark: boolean;
+  far?: number; // how far anybody sees out of doors in this weather, against a clear day
   w: number;
   h: number;
   room: number[]; // which room each tile's in

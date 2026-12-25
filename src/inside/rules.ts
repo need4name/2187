@@ -4,7 +4,7 @@
 // same sums that carry it. Works on the world it's given, and throws the world's own dice.
 import data from "../content/world/inside.json";
 import { hashSeed, makeRng } from "../lineage/rng";
-import { isDark } from "../world/calendar";
+import { isDark, outIn } from "../world/calendar";
 import { KINDS, N, PLACE } from "../world/content";
 import { clamp, dice, sum } from "../world/dice";
 import { bite, cools, wound } from "../world/fights";
@@ -26,7 +26,10 @@ export const up = (i: Inside, m: Mate) => !m.out && !i.lost.includes(m.who);
 export const here = (i: Inside) => i.mates.filter((m) => up(i, m));
 export const about = (i: Inside) => i.mates.filter((m) => up(i, m) && !m.away);
 export const standing = (i: Inside) => i.others.filter((o) => !o.down);
+/** Outside altogether: the street, or round the back. It's where you can leave from. */
 export const outdoors = (i: Inside, t: number) => !!i.rooms[i.room[t]]?.out;
+/** Nothing overhead: outside, or in somebody's yard. The weather gets in here. */
+export const underSky = (i: Inside, t: number) => outdoors(i, t) || i.rooms[i.room[t]]?.name === "their yard";
 export const weighs = (b: Bag) => sum(GOODS.map((g) => (b.goods[g] ?? 0) * N.heavy[g])) + b.keys.length * 0.2 + b.implants.length * 0.6;
 export const mostOf = (w: World, m: Mate) => (N.carry + stat(w, personOf(w, m), "strength") * N.carryStrength) * I.bag;
 export const laden = (w: World, m: Mate) => weighs(m.bag) > mostOf(w, m) * I.laden;
@@ -442,7 +445,9 @@ const FACES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 /** Whether somebody on guard can see one of yours: ahead of them, near enough, and not down behind something. */
 export function guardSees(i: Inside, g: Grid, o: Pick<Other, "at" | "face">, t: number, low = false): boolean {
   const dx = (t % i.w) - (o.at % i.w), dy = ((t / i.w) | 0) - ((o.at / i.w) | 0), d = Math.hypot(dx, dy), [fx, fy] = FACES[o.face];
-  if (d > (i.dark ? I.guards.seeDark : I.guards.see) || !(d < 1.6 || (dx * fx + dy * fy) / d > 0.5) || !sees(g, o.at, t)) return false;
+  // rain, snow and dust hide you, as long as it's falling between you
+  const sky = underSky(i, o.at) || underSky(i, t) ? (i.far ?? 1) : 1;
+  if (d > (i.dark ? I.guards.seeDark : I.guards.see) * sky || !(d < 1.6 || (dx * fx + dy * fy) / d > 0.5) || !sees(g, o.at, t)) return false;
   return !(low && d > 1.6 && behindCover(i, g, t, -dx, -dy));
 }
 /** Keeping low, with something between you and whoever's looking from that way. */
@@ -809,7 +814,7 @@ export { anOther };
 /** An empty floor to start from, with a group standing at the front of it. */
 export function setOut(w: World, l: Layout, g: Party, o: Pick<Inside, "place" | "camp" | "called" | "kind" | "want" | "clear"> & { dark?: boolean }): Inside {
   const i: Inside = {
-    party: g.id, place: o.place, camp: o.camp, called: o.called, kind: o.kind, want: o.want, clear: o.clear, dark: o.dark ?? isDark(w.t), w: l.w, h: l.h, room: l.room, rooms: l.rooms, doors: l.doors, things: l.things, glass: l.glass, piles: [],
+    party: g.id, place: o.place, camp: o.camp, called: o.called, kind: o.kind, want: o.want, clear: o.clear, dark: o.dark ?? isDark(w.t), far: outIn(w, w.t).sees, w: l.w, h: l.h, room: l.room, rooms: l.rooms, doors: l.doors, things: l.things, glass: l.glass, piles: [],
     mates: [], others: [], more: 0, stairs: l.stairs, coming: 0, round: l.round, turn: 0, seen: Array(l.w * l.h).fill(0), throws: I.throws, noise: 0, woke: 0, killed: 0, hurt: [], bitten: [], lost: [], rounds: 0, spotted: [], dropped: false, going: false, ringing: null, beats: [], over: false,
   };
   const people = partyPeople(w, g), row = Array.from({ length: l.w }, (_, x) => ((l.start / l.w) | 0) * l.w + x).sort((a, b) => Math.abs(a - l.start) - Math.abs(b - l.start) || a - b);

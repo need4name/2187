@@ -2,7 +2,7 @@
 // what they bring back. When a group is being walked for real on the map, only its steps are left to the street; what
 // happens to it is decided here either way.
 import said from "../content/world/said.json";
-import { coldDead, dayOf, isDark, outIn, weatherOf } from "./calendar";
+import { coldDead, dayOf, isDark, lying, outIn, weatherOf } from "./calendar";
 import { draw, put } from "./calls";
 import { GROUNDS, KINDS, N, OUTSIDE, PLACE, PLACES, kindOf } from "./content";
 import { clamp, dice, inTurn, newId, sum } from "./dice";
@@ -343,6 +343,7 @@ export function home(w: World, g: Party) {
   w.home.keys.push(...g.keys);
   w.home.implants.push(...g.implants);
   w.dead.follow += g.behind;
+  if (lying(w, dayOf(w.t))) w.flags.tracks = w.t; // anybody can see the way they came
   for (const p of people) {
     p.out = null;
     p.last.home = w.t;

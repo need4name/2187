@@ -2,6 +2,7 @@
 // store's laid out from who they are and how well they guard it; what's on the racks is really theirs, and it's gone
 // from their stores when it's gone. What matters afterwards is whether anybody saw a face.
 import { hashSeed, makeRng } from "../lineage/rng";
+import { dayOf, lying } from "../world/calendar";
 import { because, fillFrom, likeOf, war } from "../world/camps";
 import { clamp, dice } from "../world/dice";
 import { addStores } from "../world/home";
@@ -74,8 +75,9 @@ export function raided(w: World, g: Party, s: Search, spotted: readonly string[]
     if (lead) tell(w, "camp", `They saw us. They'll know who it was. ${got ? `We got away with ${got}.` : "We came away with nothing."}${dead ? ` ${cap(inWords(dead))} of theirs won't get up.` : ""}`, lead.id);
   } else {
     w.name.quiet = clamp(w.name.quiet + 4, -50, 100);
-    if (lead) tell(w, "camp", `Nobody at ${c.name} knows yet. ${got ? `${cap(got)}.` : "Nothing worth having."}`, lead.id);
-    if (r.chance(down ? 0.75 : 0.3)) because(w, c.id, down ? "Somebody came over the wall, and two of ours woke up on the floor" : "Things went missing, the week you came by", -12);
+    if (lead) tell(w, "camp", `Nobody at ${c.name} knows yet. ${got ? `${cap(got)}.` : "Nothing worth having."}${lying(w, dayOf(w.t)) ? " They'll only have to look at the snow." : ""}`, lead.id);
+    if (lying(w, dayOf(w.t))) because(w, c.id, "There were footprints. They went to your gate", -30, 0.15);
+    else if (r.chance(down ? 0.75 : 0.3)) because(w, c.id, down ? "Somebody came over the wall, and two of ours woke up on the floor" : "Things went missing, the week you came by", -12);
     else for (const o of Object.keys(c.towards)) if (r.chance(0.25)) c.towards[o] = clamp(c.towards[o] - 12, -100, 100); // they blame somebody
   }
   turnBack(w, g);
