@@ -1,0 +1,221 @@
+// Going through a building with them: what you've touched, what they could do about it, and their turns going by while
+// they do it. The rules of all that are in src/inside; this only keeps hold of what you're in the middle of. Nothing in
+// here is saved: put the game down half way through a building and it opens with them standing where they were.
+import data from "../content/world/inside.json";
+import { Own, STOPS } from "../inside/bot";
+import { getOut, give, halt, offersAt, type Offer } from "../inside/offers";
+import { about, busy, comeOut, goInside, laden, outdoors, sight, roundAhead, standing, turn, up, watched, type Grade } from "../inside/rules";
+import { hashSeed } from "../lineage/rng";
+import { atDoor, bagged, settled, whisper, type Whisper } from "../tell/inside";
+import { overTheWall, raided } from "../inside/raid";
+import { clamp } from "../world/dice";
+import { tell } from "../world/lives";
+import { partyPeople, whereIs } from "../world/places";
+import { cameOut } from "../world/trips";
+import type { World } from "../world/types";
+import { cap } from "../world/words";
+import type { Floor } from "./messages";
+import type { Game } from "./types";
+
+/** Seconds on screen to a turn: with you, and when they've been left to it. */
+export const TURN = 0.3, OWN = 0.17;
+/** However long you leave them waiting, somebody looks round after this many turns. */
+const WAIT = 5, MOST = 40;
+
+export interface Indoors {
+  /** just this one, or everybody */
+  who: string | null;
+  /** what you've touched: a tile, or a door */
+  at: number | null;
+  door: number | null;
+  offers: Offer[];
+  /** the ways out of here are what's being offered */
+  out: boolean;
+  /** turns are going by, and how many have since you last said something; `waits`: that's all they were told to do */
+  run: boolean;
+  ran: number;
+  waits: boolean;
+  clock: number;
+  /** left to get on with it by themselves */
+  own: Own | null;
+  said: Whisper | null;
+  /** said in place of how things stand: about the last thing you touched */
+  note: string | null;
+  pointed: Set<string>;
+}
+export const newIndoors = (w: World): Indoors => ({ who: null, at: null, door: null, offers: [], out: false, run: false, ran: 0, waits: false, clock: 0, own: null, said: w.inside && !w.inside.turn ? atDoor(w) : null, note: null, pointed: new Set() });
+
+/** In they go, with you. */
+export function enter(g: Game, party: string) {
+  const { w, ui } = g, p = w.parties.find((q) => q.id === party);
+  if (!p || p.state === "back" || !partyPeople(w, p).length) return;
+  if (p.to.kind === "camp") overTheWall(w, p);
+  else if (p.to.kind === "place") goInside(w, p);
+  else return;
+  ui.pages = [];
+  ui.run = null;
+  ui.saying = null;
+  ui.indoors = newIndoors(w);
+}
+const clear = (u: Indoors) => {
+  u.at = u.door = null;
+  u.offers = [];
+  u.out = false;
+  u.note = null;
+};
+
+export function indoorsAct(g: Game, a: string) {
+  const { w, ui } = g, i = w.inside;
+  if (!i) return;
+  const u = (ui.indoors ??= newIndoors(w)), [, what, x = "", y = ""] = a.split(":");
+  if (i.over) return finish(g);
+  switch (what) {
+    case "tap": {
+      const at = Number(x), door = y === "" ? null : Number(y);
+      if (u.run) return void stopHere(w, u);
+      if (!(at >= 0 && at < i.room.length) || (door !== null && !i.doors[door])) return;
+      // one of your own: just them, then
+      const m = about(i).find((q) => q.at === at);
+      if (m && door === null) return pick(w, u, m.who);
+      // touching the same thing twice means the first thing on offer
+      if (u.offers.length && u.at === at && u.door === door && !u.offers[0].bad) return choose(g, 0);
+      const l = offersAt(w, at, u.who, door === null ? null : i.doors[door]);
+      clear(u);
+      u.at = at;
+      u.door = door;
+      u.offers = l;
+      if (!l.length) u.note = i.seen[at] || outdoors(i, at) ? `${u.who ? w.people[u.who].name : "Nobody"} can${u.who ? "'t" : ""} get there.` : "Nobody knows what's in there.";
+      return;
+    }
+    case "do":
+      return choose(g, Number(x));
+    case "who":
+      return pick(w, u, x);
+    case "on":
+      if (u.run) return;
+      clear(u);
+      return go(u, !busy(i));
+    case "stop":
+      return stopHere(w, u);
+    case "out": {
+      if (u.out) return clear(u);
+      clear(u);
+      u.who = null;
+      u.out = true;
+      u.offers = (["creep", "walk", "run"] as const).map((p) => getOut(w, p)).filter((o): o is Offer => !!o);
+      return;
+    }
+    case "leave":
+      clear(u);
+      u.who = null;
+      u.own = new Own("careful");
+      u.own.think(w);
+      return go(u);
+  }
+}
+function pick(w: World, u: Indoors, who: string) {
+  if (u.run) stopHere(w, u);
+  const was = u.who;
+  clear(u);
+  u.who = was === who || !about(w.inside!).some((m) => m.who === who) || about(w.inside!).length < 2 ? null : who;
+}
+function stopHere(w: World, u: Indoors) {
+  u.run = false;
+  u.own = null;
+  halt(w);
+  clear(u);
+}
+function choose(g: Game, k: number) {
+  const { w, ui } = g, u = ui.indoors!, o = u.offers[k];
+  if (!o || u.run) return;
+  if (o.out) halt(w);
+  give(w, o);
+  clear(u);
+  go(u);
+}
+function go(u: Indoors, waits = false) {
+  u.run = true;
+  u.waits = waits;
+  u.ran = 0;
+  u.clock = 0;
+  u.said = null;
+}
+
+/** So many seconds on screen. True when a turn's gone by. */
+export function indoorsBeat(g: Game, seconds: number): boolean {
+  const { w, ui } = g, i = w.inside!, u = (ui.indoors ??= newIndoors(w));
+  if (!u.run) return false;
+  u.clock -= seconds;
+  if (u.clock > 0) return false;
+  u.clock += u.own ? OWN : TURN;
+  if (u.clock <= 0) u.clock = u.own ? OWN : TURN;
+  if (i.over) {
+    finish(g);
+    return true;
+  }
+  const beats = turn(w), says = whisper(w, beats, u.pointed), stop = beats.some((b) => STOPS.has(b.is));
+  u.ran++;
+  if (says) u.said = says;
+  else if (u.ran > 3) u.said = null;
+  if (i.over) {
+    // a moment to see the last of them through the door
+    u.clock = 0.45;
+    return true;
+  }
+  if (u.own) {
+    if (u.own.watchful(w) || !busy(i) || stop) u.own.think(w);
+    return true;
+  }
+  const fighting = standing(i).some((o) => o.is === 3) && !i.going, idle = !busy(i) && !fighting;
+  if (stop && !(i.going && !beats.some((b) => b.is === "hurt" || b.is === "bitten" || b.is === "lost" || b.is === "locked" || b.is === "stuck"))) u.run = false;
+  else if (idle && (u.ran >= WAIT || !u.waits)) u.run = false;
+  else if (u.ran > MOST) u.run = false;
+  if (!u.run && !u.said) u.said = settled(w);
+  if (u.who && !about(i).some((m) => m.who === u.who)) u.who = null;
+  return true;
+}
+
+// ------------------------------------------------------------------------------------------ and out again
+const HEARD_OF: Record<Grade, [quiet: number, hard: number]> = { ghost: [1.5, 0], clean: [0.5, 0], messy: [0, 0.8], botched: [0, 0] };
+function finish(g: Game) {
+  const { w, ui } = g, i = w.inside!, p = w.parties.find((q) => q.id === i.party), had = bagged(i), camp = i.camp, place = i.place, spotted = i.spotted.slice(), down = i.others.filter((o) => o.down && o.kind === "guard").length, words = data.grades[camp && spotted.length ? "messy" : "ghost"], turns = i.turn;
+  const { search, grade, chased } = comeOut(w);
+  ui.indoors = null;
+  if (!p) return;
+  if (camp) {
+    p.keys = p.keys ?? [];
+    raided(w, p, search, spotted, down);
+  } else {
+    const [quiet, hard] = HEARD_OF[grade];
+    w.name.quiet = clamp(w.name.quiet + quiet, -50, 100);
+    w.name.hard = clamp(w.name.hard + hard, -50, 100);
+    p.behind += chased; // out of the door after them
+    cameOut(w, p, search);
+  }
+  const lead = partyPeople(w, p)[0];
+  if (!lead) return;
+  const l = camp ? words : data.grades[grade], line = l[hashSeed(w.seed, `${place}:${turns}:out`) % l.length], says = `${line}${had ? ` ${cap(had)}.` : ""}${chased ? " Some of them are coming out after us." : ""}`;
+  ui.saying = { who: lead.id, where: `${lead.name}, outside ${camp ? w.camps[camp].name : whereIs(place)}`, words: says, at: w.t, party: p.id };
+  if (!camp) tell(w, "found", `${lead.name}, outside ${whereIs(place)}: ${says}`, lead.id);
+}
+
+// ------------------------------------------------------------------------------------------ what the board needs
+/** The floor as it is, for drawing: what's been seen of it, who's where and how they got there this turn. */
+export function floorOf(g: Game): Floor | null {
+  const { w, ui } = g, i = w.inside;
+  if (!i) return null;
+  const u = (ui.indoors ??= newIndoors(w)), now = sight(i), seen = i.seen.map((s, t) => (now[t] ? 2 : s ? 1 : 0)), lead = about(i).find((m) => m.who === u.who) ?? about(i)[0], marks = u.run ? [] : u.offers;
+  const middle = [u.at, lead?.at].filter((t): t is number => t != null);
+  return {
+    id: `${i.place}:${i.party}`, turn: i.turn, secs: u.own ? OWN : TURN, running: u.run,
+    w: i.w, h: i.h, room: i.room, rooms: i.rooms, doors: i.doors, things: i.things, glass: i.glass, dark: i.dark, kind: i.kind,
+    piles: i.piles.filter((p) => p.much > 0 && i.seen[p.at]),
+    mates: i.mates.filter((m) => up(i, m) && !m.away).map((m) => ({ who: m.who, trail: [m.was, ...m.trail], left: m.left, low: m.pace === "creep", does: m.job && !m.way.length ? m.job.do : null, pack: laden(w, m), on: u.who === m.who })),
+    lost: i.mates.filter((m) => i.lost.includes(m.who)).map((m) => ({ who: m.who, at: m.at, left: m.left })),
+    others: i.others.filter((o) => (o.down ? o.seen : now[o.at] || now[o.was] || (o.seen && o.is < 2))).map((o) => ({ id: o.id, trail: [o.was, ...o.trail], is: o.down ? ("down" as const) : o.is, kind: o.kind, cold: !!i.camp && w.camps[i.camp]?.temper === "machines", left: o.left, rags: o.rags, hair: o.hair, clear: !!now[o.at] || !!now[o.was], next: o.kind === "guard" && now[o.at] ? [o.at, ...roundAhead(i, o, 5).map((q) => q.at)].filter((t, k, l) => t !== l[k - 1]) : [] })),
+    seen, beats: i.beats.filter((b) => ["noise", "blow", "down", "hurt", "bitten", "lost", "shot", "missed", "thrown", "bang", "broke"].includes(b.is)),
+    mark: { at: u.at, door: u.door, ways: marks.length ? marks[0].orders.filter((o) => o.way.length).map((o) => [o.m.at, ...o.way]) : [], heard: marks.map((o) => ({ tiles: o.told.heard, bad: o.bad })).filter((q) => q.tiles.length) },
+    watched: i.camp ? watched(i) : [],
+    middle,
+  };
+}

@@ -122,6 +122,7 @@
     "says": ["We're in the hedge. Nobody's looked this way yet. {about} in there. How do we want to go in?"],
     "tags": [
       { "icon": "creep", "word": "Creep in", "says": "as thieves: {creeps}", "do": "creepin" },
+      { "icon": "step", "word": "I'll take them in", "says": "one step at a time", "do": "board" },
       { "icon": "walk", "word": "Walk in", "says": "as guests, hands empty", "do": "knock", "best": true },
       { "icon": "run", "word": "Run in", "says": "as raiders: {runs}", "do": "stormin", "bad": true },
       { "icon": "home", "word": "Come away", "says": "", "do": "gohome" }

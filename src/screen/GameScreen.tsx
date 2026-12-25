@@ -78,7 +78,7 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
   const stage: Stage | null = useMemo(() => size && shown && { theme: THEMES[theme], looks: shown.looks, u, w: Math.ceil(size.w / u), h: Math.ceil(size.h / u), side, act }, [size, shown?.looks, theme, u, side, act]);
 
   // tell the map how much of it is covered, and by what
-  const busy = v?.mode === "asked" || v?.mode === "walk" || v?.mode === "siege", titled = v?.mode === "title", sheeted = !!v?.sheet;
+  const busy = v?.mode === "asked" || v?.mode === "walk" || v?.mode === "siege" || v?.mode === "inside", titled = v?.mode === "title", sheeted = !!v?.sheet;
   useLayoutEffect(() => {
     if (!size) return;
     const tell = () => {
@@ -105,9 +105,9 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
 
   const body = () => {
     if (!v || !stage || !size) return null;
-    const out = v.mode === "walk" || (v.mode === "asked" && !v.tiles && !!v.note?.party), at = out ? "out" : "home", calling = v.mode === "asked", sheet = v.sheet, long = v.mode === "plan" || v.mode === "stake";
+    const out = v.mode === "walk" || v.mode === "inside" || (v.mode === "asked" && !v.tiles && !!v.note?.party), at = out ? "out" : "home", calling = v.mode === "asked", sheet = v.sheet, long = v.mode === "plan" || v.mode === "stake";
     const small = sheet && v.shut ? { icon: "back", word: v.shut === "back" ? "Back" : "Close", act: v.shut } : v.small, wide = stage.w - (stage.side ? 60 : 0);
-    const people = v.tiles ? v.tiles.map((t) => <GroupTile key={t.id} tile={t} />) : <Faces faces={v.faces} at={at} group={v.mode === "walk" || (v.mode === "asked" && out)} />;
+    const people = v.tiles ? v.tiles.map((t) => <GroupTile key={t.id} tile={t} />) : <Faces faces={v.faces} at={at} group={v.mode === "walk" || v.mode === "inside" || (v.mode === "asked" && out)} />;
     const showSmall = small && (sheet || !v.tiles) ? <Small small={small} /> : null;
     const sentence = long && (
       <div className="sentence">

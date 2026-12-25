@@ -4,6 +4,7 @@ import { asking, answersTo, idle, noteOf } from "./calls";
 import type { Choice, Face, Note, Sheet, Words } from "./blocks";
 import { along, facts, sentence, toPick, whereabouts, whySays } from "./going";
 import { line, lineParts, today } from "./home";
+import { insideView } from "./inside";
 import { page, type Kept } from "./pages";
 import { siegeFaces, siegeLine, siegeNote, siegeTags } from "./night";
 import { state } from "./people";
@@ -21,7 +22,7 @@ import { cap, inWords } from "../world/words";
 import { reckon } from "../world/trips";
 import { buildingOf } from "../world/home";
 
-export type Mode = "home" | "plan" | "stake" | "siege" | "asked" | "over" | "walk" | "title";
+export type Mode = "inside" | "home" | "plan" | "stake" | "siege" | "asked" | "over" | "walk" | "title";
 export interface Tile {
   id: string; // "home" or a group's
   who: string; // whose face; "home" for the church
@@ -41,7 +42,7 @@ export interface Due {
   tomorrow: boolean;
 }
 export interface Big {
-  what: "sun" | "lamp" | "stop" | "send" | "build";
+  what: "sun" | "lamp" | "stop" | "send" | "build" | "step";
   word: string;
   act: string;
   off?: boolean;
@@ -94,6 +95,7 @@ function make(g: Game, kept: Kept | undefined, foot: Foot | null): View {
   }
   if (w.over) return { ...base, mode: "over", sheet: page(g, ["saves", "slot"].includes(top?.split(":")[0] ?? "") ? top : "over", kept), shut: ui.pages.length ? "back" : null, big: { ...base.big, off: true }, small: null };
 
+  if (w.inside) return insideView(g, base);
   if (w.siege?.played) {
     const s = w.siege;
     const v: View = { ...base, mode: "siege", line: siegeLine(w), faces: siegeFaces(g), note: siegeNote(w), tags: siegeTags(g), small: null, big: s.done ? { what: "sun", word: "Morning", act: "siege:over" } : ui.run ? { what: "stop", word: "Hold on", act: "siege:hold" } : { what: "lamp", word: "Go on", act: "siege:go" } };
@@ -154,7 +156,7 @@ const homeFaces = (g: Game): Face[] => {
 function tiles(g: Game): Tile[] {
   const { w } = g, n = heads(w) - w.parties.reduce((a, p) => a + p.people.length, 0), t = w.t + g.ahead;
   return [
-    { id: "home", who: "home", with: [], name: "Home", says: `${inWords(n)} ${n === 1 ? "person" : "people"}`, late: false, bad: false, act: g.ui.look.at === "home" ? "open:home" : "look:home", on: g.ui.look.at === "home" },
+    { id: "home", who: "home", with: [], name: "Home", says: inWords(n).length > 5 ? inWords(n) : `${inWords(n)} ${n === 1 ? "person" : "people"}`, late: false, bad: false, act: g.ui.look.at === "home" ? "open:home" : "look:home", on: g.ui.look.at === "home" },
     ...w.parties.map((p) => {
       const l = p.people.map((id) => w.people[id]).filter((q) => q && !q.dead), lead = l[0] ?? w.people[p.people[0]], late = t > p.due + 0.5;
       return { id: p.id, who: lead.id, with: l.slice(1).map((q) => q.id), name: lead.name, says: late ? "late" : p.state === "back" ? "coming home" : p.why === "talk" || p.why === "trade" || p.why === "look" || p.why === "raid" || p.why === "clear" || p.why === "take" ? { talk: "talking", trade: "trading", look: "looking", raid: "raiding", clear: "clearing", take: "clearing" }[p.why] : p.why === "anything" ? "scavenging" : p.why, late, bad: l.some((q) => q.hurt > 42 || (q.bite && !q.bite.gone && q.bite.known)), act: g.ui.look.at === "party" && g.ui.look.id === p.id ? `open:party:${p.id}` : `look:party:${p.id}`, on: g.ui.look.at === "party" && g.ui.look.id === p.id };

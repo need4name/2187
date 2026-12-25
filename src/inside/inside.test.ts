@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { hashSeed, makeRng } from "../lineage/rng";
 import { KINDS, N, PLACE, PLACES } from "../world/content";
 import { sum } from "../world/dice";
+import { likeOf } from "../world/camps";
 import { ours } from "../world/people";
 import { newWorld } from "../world/start";
 import { send } from "../world/trips";
@@ -10,7 +11,8 @@ import { Own, playOut, type Manner } from "./bot";
 import { beside, between, doorIs, gridOf, OPEN, reach, sees, SHUT, sides, sound, WALL } from "./floor";
 import { getOut, give, offersAt } from "./offers";
 import { layOut, spots } from "./plans";
-import { about, comeOut, goInside, here, I, noise, outdoors, standing, turn, wayTo } from "./rules";
+import { about, comeOut, goInside, guardSees, here, I, noise, outdoors, roundAhead, standing, turn, wayTo, watched } from "./rules";
+import { overTheWall, raided } from "./raid";
 import type { Inside } from "./types";
 
 const plan = (id: string, seed = 1) => {
@@ -194,5 +196,51 @@ describe("doors", () => {
     let n = 0;
     for (; n < 10 && !door.gone; n++) turn(w);
     expect(n).toBe(3);
+  });
+});
+
+describe("over somebody else's wall", () => {
+  const raid = (camp: string, seed: number, hour = 1) => {
+    const w = newWorld({ seed, hard: 1, chipped: false });
+    w.t = 24 * 9 + hour;
+    const g = send(w, { to: { kind: "camp", id: camp, at: [0, 0] }, people: ours(w).filter((p) => p.id !== "nell" && p.id !== "bea").slice(0, 3).map((p) => p.id), why: "raid", how: "quietly", trouble: "call" })!;
+    g.state = "there";
+    overTheWall(w, g);
+    return { w, g, i: w.inside! };
+  };
+  const CAMPS = ["close", "pool", "station", "baths", "chapel", "glass"];
+  it("takes what they take from what the others really have, and always ends", () => {
+    let away = 0, seen = 0;
+    for (const id of CAMPS) for (let seed = 1; seed <= 4; seed++) for (const manner of ["careful", "careless", "monkey"] as const) {
+      const { w, g, i } = raid(id, seed, seed % 2 ? 1 : 13), c = w.camps[id], had = { ...c.stores }, like = likeOf(w, id), people = c.people;
+      expect(playOut(w, new Own(manner, makeRng(seed)), () => sound_(i))).toBeLessThan(700);
+      const spotted = i.spotted.slice(), down = i.others.filter((o) => o.down).length, { search } = comeOut(w);
+      raided(w, g, search, spotted, down);
+      for (const k of GOODS) expect(c.stores[k] + search.got[k]).toBeCloseTo(had[k], 5);
+      expect(c.people).toBeLessThanOrEqual(people);
+      expect(c.people).toBeGreaterThanOrEqual(0);
+      if (spotted.length) {
+        seen++;
+        expect(likeOf(w, id)).toBeLessThan(like - 10);
+      } else away++;
+      expect(w.inside).toBeNull();
+    }
+    expect(seen).toBeGreaterThan(5);
+    expect(away).toBeGreaterThan(2);
+  });
+  it("can be learnt by watching: a round's the same every time, and what's marked as watched is what they see", () => {
+    let turns = 0;
+    for (const id of CAMPS) {
+      const { w, i } = raid(id, 3, 13), on = standing(i).filter((o) => o.round.length), alone = on.filter((o) => on.every((q) => q === o || i.room[q.at] !== i.room[o.at])), said = alone.map((o) => roundAhead(i, o, 40));
+      for (let k = 0; k < 40; k++) {
+        turn(w);
+        if (i.spotted.length || standing(i).some((o) => o.is > 1)) break;
+        alone.forEach((o, n) => expect([o.at, o.face], `${id} ${k}`).toEqual([said[n][k].at, said[n][k].face]));
+        turns++;
+        const g = gridOf(i), lit = new Set(watched(i));
+        for (const o of standing(i).filter((q) => q.seen && q.is === 1)) for (let t = 0; t < i.w * i.h; t++) if (i.room[t] >= 0 && !g.solid[t] && guardSees(i, g, o, t, true)) expect(lit.has(t)).toBe(true);
+      }
+    }
+    expect(turns).toBeGreaterThan(100);
   });
 });

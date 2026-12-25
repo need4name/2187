@@ -52,7 +52,7 @@
     "nestMost": 0.13,
     "awakeAtNight": 0.24,
     "hour": 0.035,
-    "guards": { "see": 7, "seeDark": 4.5, "hears": 0.9, "hit": 0.2, "shout": 11 },
+    "guards": { "see": 7, "seeDark": 4.5, "hears": 0.9, "hit": 0.2, "shout": 11, "stands": 3, "over": 10 },
     "warmth": 2.3,
     "warm": 0.035
   },
@@ -91,7 +91,8 @@
     "bang": ["They're at the door. It'll hold. For a bit.", "Listen to them. That door won't last."],
     "locked": ["Locked.", "It won't shift. It's locked."],
     "arrive": ["More of them. From the back.", "They're coming down from upstairs."],
-    "spotted": ["He's seen us!", "She's looking right at us!", "They know. They know we're here."],
+    "wary": ["Stop. That one's looking this way.", "It's seen something. Get down.", "Lantern's stopped. Nobody move. No. Move."],
+    "spotted": ["We've been seen!", "They're looking right at us!", "They know. They know we're here."],
     "stuck": ["Can't get past.", "It's in the way."],
     "there": ["Here.", "All right. What now?", "Here we are."],
     "thrown": ["That's got them looking.", "Off they go to see."],

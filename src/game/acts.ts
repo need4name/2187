@@ -21,9 +21,10 @@ import { cap } from "../world/words";
 import { clock } from "../tell/home";
 import { HOWS, TROUBLES, whys, wouldGo } from "../tell/going";
 import { ourSide } from "../tell/camps";
+import { enter, indoorsAct } from "./indoors";
 import type { Game, Plan, Ui } from "./types";
 
-export const newUi = (): Ui => ({ pages: [], plan: null, stakes: null, tying: null, moving: null, run: null, told: 0, saying: null, answered: "", report: { from: 0, title: "The last few days" }, look: { n: 1, at: "home" }, walking: null });
+export const newUi = (): Ui => ({ pages: [], plan: null, stakes: null, tying: null, moving: null, run: null, told: 0, saying: null, answered: "", report: { from: 0, title: "The last few days" }, look: { n: 1, at: "home" }, walking: null, indoors: null });
 export const newGame = (w: World): Game => ({ w, ui: { ...newUi(), told: w.t }, ahead: 0 });
 /** More than this many groups out at once and there's nobody left to miss them. */
 export const MOST_OUT = 3;
@@ -45,6 +46,8 @@ const bestFor = (w: World, by: (p: Person) => number) => athome(w).filter((p) =>
 
 export function act(g: Game, a: string): void {
   const { w, ui } = g, [verb, x = "", y = "", z = ""] = a.split(":"), asked = w.calls.length > 0;
+  if (verb === "in") return indoorsAct(g, a);
+  if (w.inside) return; // one thing at a time
   switch (verb) {
     // --- looking at things
     case "open": {
@@ -103,6 +106,14 @@ export function act(g: Game, a: string): void {
         ui.moving = null;
       }
       return;
+    }
+
+    // --- "I'll take them in"
+    case "inside": {
+      const c = w.calls.find((q) => q.id === x), i = Number(y), party = c?.who.party;
+      if (!c || !party || !(i >= 0 && i < c.tags.length)) return;
+      answer(w, x, i);
+      return enter(g, party);
     }
 
     // --- time

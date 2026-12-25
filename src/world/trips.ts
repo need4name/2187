@@ -194,7 +194,8 @@ export function listen(w: World, g: Party): number {
   p.known = Math.max(p.known, 1) as 1;
   return n;
 }
-export function arrive(w: World, g: Party) {
+/** `walked`: you're stood there with them, so they always ask. */
+export function arrive(w: World, g: Party, walked = false) {
   g.state = "there";
   g.since = w.t;
   see(w, g);
@@ -213,7 +214,7 @@ export function arrive(w: World, g: Party) {
   // they only ask when there's something to ask about
   const q = wakes(w, g.to.id, people, g.how);
   const news = knew == null || n > knew * 1.4 + 2; // you knew there were a dozen in there when you sent them
-  if (g.trouble === "call" && ((news && (n > 5 || q > 0.3)) || (KINDS[PLACE[g.to.id].kind].watched && !p.been))) {
+  if (walked || (g.trouble === "call" && ((news && (n > 5 || q > 0.3)) || (KINDS[PLACE[g.to.id].kind].watched && !p.been)))) {
     if (put(w, n ? "door" : "door_quiet", { party: g.id, where: `{a}, at ${PLACE[g.to.id].called}`, who: { a: g.people[0], n: String(n), about: roughly(n), place: PLACE[g.to.id].called, sleeps: q < 0.1 ? "they'd sleep through it" : q < 0.22 ? "they'd probably sleep through it" : q < 0.42 ? "something might wake" : "something would wake", clears: fightWords(match(w, people, Math.min(n, people.length + 2)) * (n > 25 ? 0.4 : n > 12 ? 0.7 : 1)) } })) return;
   }
   if (g.trouble === "home" && n > people.length * 5) return turnBack(w, g);

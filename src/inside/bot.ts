@@ -5,12 +5,13 @@ import { N } from "../world/content";
 import type { Rng } from "../lineage/rng";
 import { gridOf, reach, SHUT, straight, WALL } from "./floor";
 import { getOut, give, halt, offersAt, type Offer } from "./offers";
-import { about, busy, canGet, here, outdoors, personOf, roomIn, standing, strikeOdds, turn } from "./rules";
-import type { Beat } from "./types";
+import { about, busy, canGet, here, lightness, outdoors, personOf, roomIn, standing, strikeOdds, turn } from "./rules";
+import { creepOn, lanterns } from "./thief";
+import type { Beat, Inside, Mate } from "./types";
 
 export type Manner = "careful" | "careless" | "monkey";
 /** Things that make anybody stop and think again. */
-export const STOPS: ReadonlySet<Beat["is"]> = new Set(["woke", "after", "seen", "hurt", "bitten", "lost", "arrive", "spotted", "locked", "stuck", "broke", "full"]);
+export const STOPS: ReadonlySet<Beat["is"]> = new Set(["woke", "after", "seen", "hurt", "bitten", "lost", "arrive", "spotted", "locked", "stuck", "broke", "full", "wary"]);
 
 export class Own {
   private left = new Set<number>();
@@ -21,6 +22,7 @@ export class Own {
   think(w: World): void {
     const i = w.inside!, all = about(i);
     if (i.over || !all.length) return;
+    if (i.camp && this.manner === "careful") return this.thieve(w);
     halt(w);
     if (this.manner === "monkey") return this.fiddle(w);
     const careful = this.manner === "careful", after = standing(i).filter((o) => o.is === 3), up = standing(i).filter((o) => o.is === 2 && o.seen && canGet(i, o, all[0].at)), poorly = all.some((m) => personOf(w, m).hurt > (careful ? 45 : 65) || i.bitten.includes(m.who));
@@ -41,6 +43,41 @@ export class Own {
     if (next) give(w, next);
     else this.leave(w);
   }
+  /** Whether they need telling what to do every single turn: only when there's somebody about who might turn round. */
+  watchful(w: World) {
+    return !!w.inside?.camp && this.manner === "careful";
+  }
+  /** Over somebody's wall: the two lightest on their feet go in, and the rest keep out of the light. */
+  private thieve(w: World): void {
+    const i = w.inside!, all = about(i), team = all.slice().sort((a, b) => lightness(w, personOf(w, b)) - lightness(w, personOf(w, a))).slice(0, 2);
+    if (i.spotted.length || i.turn > 260 || all.some((m) => personOf(w, m).hurt > 45)) return this.leave(w, i.spotted.length > 0);
+    const l = lanterns(i), taken = new Set<string>(), steps = new Set<number>(), soon = (m: Mate) => l.lit.findIndex((q, k) => k > 0 && q[m.at] === 1) >>> 0;
+    let going = false;
+    for (const m of all.slice().sort((a, b) => soon(a) - soon(b))) {
+      const done = roomIn(w, m) < 1.5 || this.idle > 30, after = !team.includes(m) || (done && outdoors(i, m.at) && i.room[m.at] === 0) ? "hide" : done ? "out" : "take", next = creepOn(w, m, l, after, taken, this.over, this.idle, steps);
+      steps.add(next.way[0] ?? m.at);
+      m.pace = "creep";
+      m.way = next.way;
+      if (!next.job || !m.job || m.job.do !== next.job.do || m.job.on !== next.job.on) m.job = next.job;
+      // a gate comes open in plain sight of whoever's stood behind it: not till they've turned round
+      if (m.job?.do === "pick" && m.job.turns <= 1 && !opensSafely(i, m)) m.job = null;
+      if (next.on) taken.add(next.on);
+      if (after !== "hide" && next.on && next.on !== "out") {
+        going = true;
+        // not the same thing for ever
+        const n = (this.goesAt.get(next.on) ?? 0) + 1;
+        this.goesAt.set(next.on, n);
+        if (n > 70) this.over.add(next.on);
+      }
+    }
+    this.idle = going ? 0 : this.idle + 1;
+    if (this.idle > 30 && all.every((m) => outdoors(i, m.at))) this.leave(w);
+    else if (this.idle > 3 && all.every((m) => outdoors(i, m.at)) && team.every((m) => roomIn(w, m) < 1.5)) this.leave(w);
+    else if (this.idle > 80) this.leave(w);
+  }
+  private over = new Set<string>();
+  private goesAt = new Map<string, number>();
+  private idle = 0;
   private waits = 0;
   private stood = 0;
   private wait() {
@@ -115,6 +152,14 @@ export class Own {
     }
   }
 }
+/** With that door open, would anybody be looking at whoever's stood at it, for as long as it takes to step out of the way? */
+function opensSafely(i: Inside, m: Mate): boolean {
+  const d = i.doors[m.job!.on], { lock, open } = d;
+  Object.assign(d, { lock: 0, open: true });
+  const { lit } = lanterns(i);
+  Object.assign(d, { lock, open });
+  return about(i).every((q) => !lit[1][q.at] && !lit[2][q.at] && (q !== m || (!lit[3][q.at] && !lit[4][q.at])));
+}
 /** The whole visit, start to finish. Always ends. */
 export function playOut(w: World, own = new Own(), each?: (beats: Beat[]) => void, most = 700): number {
   const i = w.inside!;
@@ -124,7 +169,7 @@ export function playOut(w: World, own = new Own(), each?: (beats: Beat[]) => voi
     const beats = turn(w);
     each?.(beats);
     if (i.over) break;
-    if (!busy(i) || beats.some((b) => STOPS.has(b.is))) own.think(w);
+    if (own.watchful(w) || !busy(i) || beats.some((b) => STOPS.has(b.is))) own.think(w);
   }
   return k;
 }

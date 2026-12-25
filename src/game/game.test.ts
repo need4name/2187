@@ -6,9 +6,13 @@ import { actsIn, actsOn, plainWords } from "../tell/blocks";
 import { page } from "../tell/pages";
 import { view, type View } from "../tell/view";
 import { EVENTS } from "../world/calls";
+import { PLACE } from "../world/content";
+import { athome, canGo } from "../world/people";
 import { newWorld } from "../world/start";
+import { arrive, send } from "../world/trips";
 import { GOODS, type Call } from "../world/types";
 import { act, newGame, pass } from "./acts";
+import { floorOf, indoorsBeat } from "./indoors";
 import type { Game } from "./types";
 
 /** Everything somebody could touch right now. */
@@ -93,12 +97,19 @@ describe("pressing whatever's there", () => {
       const g = newGame(newWorld({ seed, hard: 1, chipped: seed % 2 === 0 })), r = makeRng(seed * 77), used = new Set<string>();
       let same = 0;
       for (let i = 0; i < 2600 && !g.w.over; i++) {
-        const v = check(g), l = touchable(v).filter((a) => !/^(save|load|export|title)/.test(a));
+        const v = check(g), l = touchable(v).filter((a) => !/^(save|load|export|title)/.test(a)), f = g.w.inside;
+        // indoors most of what you touch is the floor
+        if (f) for (let k = 0; k < 6; k++) l.push(`in:tap:${r.int(0, f.w * f.h - 1)}${r.chance(0.3) ? `:${r.int(0, f.doors.length - 1)}` : ""}`);
         expect(l.length, `nothing to touch on ${v.sheet?.id ?? v.mode}`).toBeGreaterThan(0);
         const a = l[Math.floor(r.next() * l.length)], was = g.w.t;
         used.add(a.split(":")[0]);
         act(g, a);
         for (let k = 0; k < 14 && g.ui.run; k++) pass(g, 0.5);
+        for (let k = 0; k < 60 && g.w.inside && g.ui.indoors?.run; k++) {
+          indoorsBeat(g, 0.4);
+          if (g.w.inside) floorOf(g);
+          check(g);
+        }
         same = g.w.t === was ? same + 1 : 0;
       }
       expect(g.w.t).toBeGreaterThan(24);
@@ -111,6 +122,79 @@ const sensible = (c: Call) => {
   const can = c.tags.map((t, i) => ({ t, i })).filter(({ t }) => t.do !== "board" && t.do !== "takewall");
   return (can.find(({ t }) => t.best) ?? can[0]).i;
 };
+describe("taking them in yourself", () => {
+  const atTheDoor = (seed: number, id: string, n = 3) => {
+    const g = lived(3, seed), { w } = g;
+    w.calls = [];
+    w.parties = [];
+    w.siege = null;
+    const p = send(w, { to: { kind: "place", id, at: PLACE[id].stand }, people: athome(w).filter((q) => canGo(w, q)).slice(0, n).map((q) => q.id), why: "medicine", how: "quietly", trouble: "call" })!;
+    arrive(w, p, true);
+    return { g, w, p };
+  };
+  const wait = (g: Game, most = 4000) => {
+    let k = 0;
+    while (g.w.inside && g.ui.indoors?.run && k++ < most) indoorsBeat(g, 0.4);
+    return k;
+  };
+  it("always asks when you've walked there with them, and in they go", () => {
+    const { g, w, p } = atTheDoor(3, "hospital"), t = view(g).tags.find((q) => q.act.startsWith("inside:"))!;
+    expect(t).toBeTruthy();
+    act(g, t.act);
+    const v = check(g);
+    expect(v.mode).toBe("inside");
+    expect(v.faces.map((f) => f.who)).toEqual(p.people);
+    expect(floorOf(g)!.mates).toHaveLength(p.people.length);
+    // time stands still for everybody else, and nothing else can be done meanwhile
+    const was = w.t;
+    act(g, "sun");
+    act(g, "open:home");
+    pass(g, 3);
+    expect(w.t).toBe(was);
+    expect(check(g).mode).toBe("inside");
+  });
+  it("can be left to them, and comes out in the bags they walk home with", () => {
+    let brought = 0;
+    for (const id of ["hospital", "surgery_perry", "food_hanover", "pub_high"]) {
+      const { g, w, p } = atTheDoor(5, id), t = view(g).tags.find((q) => q.act.startsWith("inside:"));
+      if (!t) continue;
+      const before = GOODS.map((k) => (w.places[id].left[k] ?? 0) + (p.got[k] ?? 0)).reduce((a, b) => a + b, 0);
+      act(g, t.act);
+      act(g, "in:out");
+      act(g, check(g).tags.find((q) => q.act === "in:leave")!.act);
+      expect(wait(g)).toBeLessThan(4000);
+      expect(w.inside).toBeNull();
+      expect(g.ui.indoors).toBeNull();
+      expect(check(g).mode).not.toBe("inside");
+      expect(Math.round(GOODS.map((k) => (w.places[id].left[k] ?? 0) + (p.got[k] ?? 0)).reduce((a, b) => a + b, 0))).toBe(Math.round(before));
+      brought += GOODS.reduce((n, k) => n + (p.got[k] ?? 0), 0);
+      // and home they come, by the same clock as anybody else
+      for (let k = 0; k < 200 && w.parties.includes(p); k++) {
+        for (const c of [...w.calls]) act(g, `answer:${c.id}:${sensible(c)}`);
+        if (w.table) act(g, "table:leave");
+        act(g, "sun");
+        pass(g, 3);
+      }
+      expect(w.parties).not.toContain(p);
+    }
+    expect(brought).toBeGreaterThan(0);
+  });
+  it("goes on from where it was after being put away half way through", () => {
+    const { g, w } = atTheDoor(8, "hospital"), t = view(g).tags.find((q) => q.act.startsWith("inside:"))!;
+    act(g, t.act);
+    act(g, "in:out");
+    act(g, "in:leave");
+    for (let k = 0; k < 30; k++) indoorsBeat(g, 0.4);
+    expect(w.inside).toBeTruthy();
+    const again = newGame(JSON.parse(JSON.stringify(w)));
+    expect(check(again).mode).toBe("inside");
+    expect(floorOf(again)!.mates.map((m) => m.trail[m.trail.length - 1])).toEqual(floorOf(g)!.mates.map((m) => m.trail[m.trail.length - 1]));
+    act(again, "in:out");
+    act(again, "in:leave");
+    expect(wait(again)).toBeLessThan(4000);
+    expect(again.w.inside).toBeNull();
+  });
+});
 describe("letting the days go by", () => {
   it("goes for days at a time once things are steady, and says what happened", () => {
     const g = lived(60, 8);

@@ -3,6 +3,7 @@
 import type { Scenery, Tint } from "../camp/look";
 import type { Look } from "../people/portrait";
 import type { Pace } from "../street/rules";
+import type { Beat, Doing, Inside, Pile } from "../inside/types";
 import type { View } from "../tell/view";
 
 export type ToGame =
@@ -96,6 +97,29 @@ export interface Sign {
   done?: boolean;
   own?: boolean;
 }
+/** The floor of a building you're taking them through, as far as they've seen it. */
+export interface Floor extends Pick<Inside, "w" | "h" | "room" | "rooms" | "doors" | "things" | "glass" | "dark" | "kind"> {
+  /** which visit this is, and how far into it: a turn more means there's something to be walked through */
+  id: string;
+  turn: number;
+  /** how long a turn takes on screen just now, and whether another's on its way */
+  secs: number;
+  running: boolean;
+  piles: Pile[];
+  /** each of them where they were, then every tile they came through this turn */
+  mates: { who: string; trail: number[]; left: boolean; low: boolean; does: Doing | null; pack: boolean; on: boolean }[];
+  lost: { who: string; at: number; left: boolean }[];
+  others: { id: number; trail: number[]; is: 0 | 1 | 2 | 3 | "down"; kind: string; cold: boolean; left: boolean; rags: number; hair: number; clear: boolean; next: number[] }[];
+  /** for each tile: 2 in sight, 1 seen before, 0 never */
+  seen: number[];
+  beats: Beat[];
+  /** what you've touched, the way they'd go, and who'd hear each way of doing it */
+  mark: { at: number | null; door: number | null; ways: number[][]; heard: { tiles: number[]; bad: boolean }[] };
+  /** in somebody else's yard: wherever the ones on guard would see you */
+  watched: number[];
+  /** the tiles to keep in sight: whoever's in front, and what you've touched */
+  middle: number[];
+}
 /** Where the map should look. A new number means: go there now. */
 export interface Aim {
   n: number;
@@ -113,6 +137,8 @@ export type FromGame =
   /** each group's way there, from the gate */
   | { type: "routes"; routes: Record<string, number[]>; plan: number[] | null }
   | { type: "moment"; moment: Moment }
+  /** indoors, or out again */
+  | { type: "inside"; floor: Floor | null }
   /** a game to keep in a file */
   | { type: "file"; name: string; text: string }
   | { type: "sound"; what: string };

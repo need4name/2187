@@ -5,6 +5,7 @@ import { listen } from "../map/gestures";
 import type { Look } from "../people/portrait";
 import { R } from "../street/rules";
 import type { View } from "../tell/view";
+import { Board } from "./board";
 import type { Aim, FromGame, ToGame } from "./messages";
 import { Painter } from "./paint";
 import { Playback, type Between } from "./playback";
@@ -28,6 +29,8 @@ export class GameEngine {
   private tiles: TileStore;
   private worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
   private painter: Painter;
+  private board = new Board();
+  private ink: CanvasRenderingContext2D;
   private looks: Record<string, Look> = {};
   private pointer: [number, number] | null = null;
   private aim: Aim | null = null;
@@ -56,7 +59,8 @@ export class GameEngine {
       tile: () => this.wake(),
       error: (message) => tell.error(`The map didn't load: ${message}`),
     });
-    this.painter = new Painter(canvas.getContext("2d", { alpha: false })!, this.tiles);
+    this.ink = canvas.getContext("2d", { alpha: false })!;
+    this.painter = new Painter(this.ink, this.tiles);
     this.worker.onmessage = (e: MessageEvent<FromGame>) => this.hear(e.data);
     this.send({ type: "load", nav: new URL(urls.nav, location.href).href, map: new URL(urls.map, location.href).href });
 
@@ -69,6 +73,10 @@ export class GameEngine {
       () => document.removeEventListener("visibilitychange", away),
       listen(canvas, {
         drag: (dx, dy) => {
+          if (this.board.on) {
+            this.board.drag(dx, dy, cam);
+            return this.wake();
+          }
           this.holding = false;
           this.speed = { x: 0, y: 0 };
           cam.look(cam.x - dx * cam.unitsPerPoint, cam.y - dy * cam.unitsPerPoint);
@@ -76,6 +84,7 @@ export class GameEngine {
         },
         dragged: () => this.wake(),
         zoom: (closer, x, y) => {
+          if (this.board.on) return;
           const to = cam.level + (closer ? -1 : 1);
           if (to < 1 || to > 5) return;
           cam.jump(to as LevelN, x, y);
@@ -127,6 +136,9 @@ export class GameEngine {
         return this.tell.sound(m.what);
       case "file":
         return this.tell.file(m.name, m.text);
+      case "inside":
+        this.board.show(m.floor);
+        break;
       case "scenery":
         scene.scenery = m.scenery;
         scene.signs = m.signs;
@@ -141,7 +153,7 @@ export class GameEngine {
         break;
       case "view": {
         const v = m.view;
-        this.looks = scene.looks = { ...this.looks, ...m.looks };
+        this.looks = scene.looks = this.board.looks = { ...this.looks, ...m.looks };
         this.mode = v.mode;
         scene.night = v.dark;
         scene.dawn = v.dawn;
@@ -173,6 +185,11 @@ export class GameEngine {
 
   private touch(px: number, py: number, ask: boolean) {
     const { cam } = this, d = cam.dpr;
+    if (this.board.on) {
+      const on = this.board.hit(px, py, cam);
+      if (on) this.act(`in:tap:${on.tile}${on.door === null ? "" : `:${on.door}`}`);
+      return;
+    }
     if (this.pointer && Math.hypot(px * d - this.pointer[0], py * d - this.pointer[1]) < NEAR_POINTER * d) {
       this.holding = true;
       if (this.aim) this.look(this.aim, false);
@@ -201,6 +218,12 @@ export class GameEngine {
     const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000)), { cam } = this;
     this.last = now;
     this.frame = 0;
+    if (this.board.on) {
+      this.play.now(dt);
+      if (this.board.draw(this.ink, cam, dt)) this.frame = requestAnimationFrame(this.draw);
+      this.canvas.dataset.board = this.board.where; // so an automatic player knows where to touch
+      return;
+    }
     const p = this.play.now(dt);
     let more = p?.more ?? false;
     if (p && this.holding && this.keepUp(p.show, dt)) more = true;

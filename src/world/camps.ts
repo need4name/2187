@@ -247,7 +247,7 @@ atCamp.go = (w, g) => {
   }
   talkAt(w, c.id, g);
 };
-const fillFrom = (s: Stores, room: number) => {
+export const fillFrom = (s: Stores, room: number) => {
   const out: Partial<Stores> = {};
   for (const g of ["medicine", "food", "rounds", "parts", "charge", "filters", "water", "timber"] as Good[]) {
     const n = Math.min(Math.floor(s[g]), Math.floor(room / N.heavy[g]));

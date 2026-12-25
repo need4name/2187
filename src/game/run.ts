@@ -22,10 +22,11 @@ import { partyPeople } from "../world/places";
 import { home as cameHome } from "../world/trips";
 import { POSTS, type P, type Party, type World } from "../world/types";
 import { act, pass, slip } from "./acts";
+import { floorOf, indoorsBeat } from "./indoors";
 import { Crowd, Outside, type Lying } from "./crowd";
 import { Folk } from "./folk";
 import { Foot, STEP_HOURS } from "./foot";
-import type { Aim, Body, Moment, OnFoot, Out, Sign, Zed } from "./messages";
+import type { Aim, Body, Floor, Moment, OnFoot, Out, Sign, Zed } from "./messages";
 import { Rim } from "./rim";
 import { sceneryOf, signsOf, tintOf, type Yards } from "./scenery";
 import type { Town } from "./town";
@@ -33,7 +34,7 @@ import { cutAt, placeAt, Tracks } from "./tracks";
 import type { Game } from "./types";
 
 /** Hours of the day that go by in a second on screen. */
-export const PACES_OF_TIME = { idle: 0.5, night: 0.9, out: 0.2, siege: 0.42, inside: 0.4, days: [12, 48] as [number, number] };
+export const PACES_OF_TIME = { idle: 0.5, night: 0.9, out: 0.2, siege: 0.42, inside: 0.4, after: 1.6, days: [12, 48] as [number, number] };
 const APART = 11, OUT_SIGHT = R.sight, NIGHT = 0.62;
 const byPiece = new Map<number, { id: string; place: boolean }>();
 for (const l of LOTS) for (const i of l.pieces) byPiece.set(i, { id: l.id, place: false });
@@ -116,19 +117,27 @@ export class Running {
 
   // ------------------------------------------------------------------------------ what you do
   act(a: string): void {
-    const { g } = this, [verb, x = ""] = a.split(":"), was = g.w.home.tally.killed, asked = !!asking(g.w);
+    const { g } = this, [verb, x = ""] = a.split(":"), was = g.w.home.tally.killed, asked = !!asking(g.w), indoors = !!g.w.inside;
+    if (indoors && verb !== "in") return;
     if (verb === "foot") this.onFoot(x);
     else {
       if (verb === "walk" && this.foot?.party.id !== x) this.letGo();
       act(g, a);
       if (verb === "sun" && this.foot) g.ui.run = null; // on foot the clock goes at walking pace, and only while they walk
     }
+    if (indoors && !g.w.inside) this.outside_();
     if (asked && verb === "answer" && this.foot) this.answered(g.w.home.tally.killed - was);
     if (g.ui.walking && !this.foot) this.takeUp(g.ui.walking);
     if (!g.ui.walking && this.foot) this.letGo();
     if (verb === "plan" && x === "send") this.heard.push("gate");
     this.settle();
   }
+  /** Back out on the pavement: what they did in there took hours, and those go by now. */
+  private outside_() {
+    this.hurry = this.foot?.mode === "there";
+    this.g.ui.run = this.hurry ? { kind: "part", from: this.w.t, till: this.w.t + 24 } : null;
+  }
+  private hurry = false;
   private onFoot(what: string) {
     const f = this.foot;
     if (!f || asking(this.w)) return;
@@ -191,6 +200,7 @@ export class Running {
   }
   private out(f: Foot) {
     f.comeOut();
+    this.hurry = false;
     this.g.ui.run = null;
     this.g.ui.look = { n: this.g.ui.look.n + 1, at: "party", id: f.party.id, near: true };
   }
@@ -230,7 +240,7 @@ export class Running {
   }
   private meant(x: number, y: number, level: number, reach: number, near: (p: readonly number[], d?: number) => boolean): string | null {
     const { g, w } = this, h = w.home, ui = g.ui, piece = this.map ? pieceAt(this.map, x, y) : null, at = piece ? byPiece.get(piece.index) : undefined;
-    if (w.over) return null;
+    if (w.over || w.inside) return null;
     if (ui.stakes) return at && !h.taken.some((t) => t.id === at.id) ? `stake:${at.id}` : inside(h.ring, x, y) ? null : `stake:spot:${Math.round(x)}:${Math.round(y)}`;
     if (w.siege?.played) {
       if (w.siege.done) return null;
@@ -277,6 +287,14 @@ export class Running {
   beat(seconds: number): { moved: boolean; changed: boolean } {
     const { g, w } = this, f = this.foot, was = asking(w)?.id ?? null, run = g.ui.run;
     let changed = false, moved = false;
+    if (w.inside) {
+      changed = indoorsBeat(g, seconds);
+      if (!w.inside) {
+        this.outside_();
+        this.settle();
+      }
+      return { moved: !w.inside, changed };
+    }
     if (f && f.going && !stopped(w)) {
       moved = true;
       for (let k = Math.max(1, Math.round((seconds * R.screenSpeed) / R.tick)) * (this.eye.level > 3 ? R.sun.fast : 1); k > 0 && f.going && !stopped(w); k--) {
@@ -293,7 +311,7 @@ export class Running {
     } else if (run) {
       moved = true;
       this.ranFor += seconds;
-      const t = PACES_OF_TIME, pace = run.kind === "days" ? Math.min(t.days[1], t.days[0] + Math.max(0, this.ranFor - 3) * 6) : w.siege?.played ? t.siege : f ? t.inside : w.parties.length ? t.out : this.dark ? t.night : t.idle;
+      const t = PACES_OF_TIME, pace = run.kind === "days" ? Math.min(t.days[1], t.days[0] + Math.max(0, this.ranFor - 3) * 6) : w.siege?.played ? t.siege : f ? (this.hurry ? t.after : t.inside) : w.parties.length ? t.out : this.dark ? t.night : t.idle;
       // never more than a day or so at once: each half hour has to happen
       if (pass(g, Math.min(pace * seconds, 6))) changed = true;
       if (f && f.mode === "there" && f.party.state === "back" && !asking(w)) {
@@ -414,6 +432,10 @@ export class Running {
   }
   signs(): Sign[] {
     return signsOf(this.w);
+  }
+  /** The floor of the building they're in, if they're in one with you. */
+  floor(): Floor | null {
+    return floorOf(this.g);
   }
   view(): View {
     return view(this.g, this.kept, this.foot);

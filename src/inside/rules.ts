@@ -12,7 +12,7 @@ import { noStores } from "../world/home";
 import { able, against, hasMark, learn, skill, stat, strainOn } from "../world/people";
 import { canCarry, emptied, partyPeople, type Search } from "../world/places";
 import { GOODS, type Good, type Party, type Person, type Place, type World } from "../world/types";
-import { beside, between, doorAt, doorIs, gridOf, inReach, OPEN, reach, sees, SHUT, sides, sound, steps, straight, wayBack, type Grid } from "./floor";
+import { beside, between, doorAt, doorIs, gridOf, inReach, OPEN, reach, sees, SHUT, sides, sound, steps, straight, WALL, wayBack, type Grid } from "./floor";
 import { layOut, spots, type Layout } from "./plans";
 import type { Bag, Beat, Door, Inside, Job, Mate, Other, Pace, Pile, PileOf } from "./types";
 
@@ -56,7 +56,8 @@ export function sight(i: Inside): Uint8Array {
     if (i.room[t] < 0) continue;
     for (const a of eyes) {
       const d = straight(i.w, a, t);
-      if (d <= (lit(i, t) ? I.far : i.dark ? I.lamp : I.dayDark) && sees(g, a, t)) {
+      // a camp's wall is one you can get your eyes over
+      if ((d <= (lit(i, t) ? I.far : i.dark ? I.lamp : I.dayDark) && sees(g, a, t)) || (i.camp && d < I.guards.over && i.rooms[i.room[t]].name === "their yard" && outdoors(i, a) && i.rooms[i.room[a]].name !== "their yard")) {
         out[t] = 1;
         break;
       }
@@ -65,7 +66,7 @@ export function sight(i: Inside): Uint8Array {
   return out;
 }
 /** Anybody new come into sight? */
-function look(i: Inside, quiet = false) {
+export function look(i: Inside, quiet = false) {
   const now = sight(i);
   for (let t = 0; t < now.length; t++) if (now[t]) i.seen[t] = 1;
   for (const o of standing(i)) if (now[o.at] && !o.seen) {
@@ -353,6 +354,8 @@ function work(w: World, i: Inside, m: Mate) {
       if (!d || doorIs(d) || (m.at !== d.a && m.at !== d.b)) return void done();
       noise(i, m.at, j.do === "pick" ? I.pickHeard : j.do === "kick" ? I.kickHeard : I.drillHeard);
       m.loud = j.do !== "pick";
+      // a lock that's half done stays half done
+      if (j.do === "pick" && j.turns > 1) d.lock = Math.max(0.4, d.lock - d.lock / j.turns);
       if (--j.turns > 0) return;
       learn(p, j.do === "pick" ? "lockwork" : "building", 0.25);
       d.lock = 0;
@@ -417,11 +420,24 @@ export function canGet(i: Inside, o: Other, to: number): boolean {
   return reach(g, [o.at], (a, b, what) => (what === OPEN || (what === SHUT && (doorAt(i, a, b)?.lock ?? 0) < 90) ? (g.solid[b] ? Infinity : 1) : Infinity)).far[to] < Infinity;
 }
 const FACES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-/** Whether somebody on guard can see one of yours: ahead of them, and near enough. */
-export function guardSees(i: Inside, g: Grid, o: Other, t: number): boolean {
+/** Whether somebody on guard can see one of yours: ahead of them, near enough, and not down behind something. */
+export function guardSees(i: Inside, g: Grid, o: Pick<Other, "at" | "face">, t: number, low = false): boolean {
   const dx = (t % i.w) - (o.at % i.w), dy = ((t / i.w) | 0) - ((o.at / i.w) | 0), d = Math.hypot(dx, dy), [fx, fy] = FACES[o.face];
-  if (d > (i.dark ? I.guards.seeDark : I.guards.see)) return false;
-  return (d < 1.6 || (dx * fx + dy * fy) / d > 0.5) && sees(g, o.at, t);
+  if (d > (i.dark ? I.guards.seeDark : I.guards.see) || !(d < 1.6 || (dx * fx + dy * fy) / d > 0.5) || !sees(g, o.at, t)) return false;
+  return !(low && d > 1.6 && behindCover(i, g, t, -dx, -dy));
+}
+/** Keeping low, with something between you and whoever's looking from that way. */
+function behindCover(i: Inside, g: Grid, t: number, dx: number, dy: number): boolean {
+  const x = t % i.w, y = (t / i.w) | 0, sx = Math.sign(dx), sy = Math.sign(dy), there = (a: number, b: number) => a >= 0 && b >= 0 && a < i.w && b < i.h && !!g.solid[b * i.w + a] && between(g, t, a === x || b === y ? b * i.w + a : t) !== WALL;
+  if (Math.abs(dx) >= Math.abs(dy) * 1.5) return there(x + sx, y);
+  if (Math.abs(dy) >= Math.abs(dx) * 1.5) return there(x, y + sy);
+  return there(x + sx, y) || there(x, y + sy);
+}
+/** Every tile somebody of theirs that you know about would see you creeping over, as they're stood now. */
+export function watched(i: Inside): number[] {
+  const g = gridOf(i), l = standing(i).filter((o) => o.kind === "guard" && o.is > 0 && o.seen), out: number[] = [];
+  if (l.length) for (let t = 0; t < i.w * i.h; t++) if (!g.solid[t] && i.room[t] >= 0 && l.some((o) => guardSees(i, g, o, t, true))) out.push(t);
+  return out;
 }
 const faceTo = (w: number, a: number, b: number) => {
   const dx = (b % w) - (a % w), dy = ((b / w) | 0) - ((a / w) | 0);
@@ -588,10 +604,44 @@ function theyGo(w: World, i: Inside, o: Other) {
   }
   shuffle(i, o, prey ? m.at : (o.goal ?? m.at), o.kind === "quick" ? I.theirs.quick : o.kind === "big" ? I.theirs.big : I.theirs.after, false);
 }
+/** Where somebody on their round will be over the next few turns, if nothing puts them off it. */
+export function roundAhead(i: Inside, o: Other, n: number): { at: number; face: number }[] {
+  const out: { at: number; face: number }[] = [], g = gridOf(i);
+  if (o.is !== 1 || !o.round.length) return out;
+  let { at, face, leg, calm } = o, way: number[] = [];
+  for (let k = 0; k < n; k++) {
+    const to = o.round[leg % o.round.length];
+    if (at !== to) {
+      if (!way.length) {
+        const { far, via } = reach(g, [at], (a, b, what) => ((what !== OPEN && (what !== SHUT || (doorAt(i, a, b)?.lock ?? 0) >= 90)) || g.solid[b] || (outdoors(i, b) && !outdoors(i, a) && !outdoors(i, to)) ? Infinity : what === SHUT ? 6 : 1));
+        if (far[to] === Infinity) return out;
+        way = wayBack(via, at, to);
+      }
+      const next = way.shift()!;
+      face = faceTo(i.w, at, next);
+      at = next;
+      calm = I.guards.stands;
+    } else if (--calm <= 0) {
+      leg++;
+      face = faceTo(i.w, at, o.round[leg % o.round.length]);
+    }
+    out.push({ at, face });
+  }
+  return out;
+}
 function guardGoes(w: World, i: Inside, o: Other) {
-  const g = gridOf(i), r = dice(w), seen = about(i).filter((m) => guardSees(i, g, o, m.at) && !(o.is < 2 && outdoors(i, m.at) && i.dark)).sort((a, b) => straight(i.w, o.at, a.at) - straight(i.w, o.at, b.at))[0];
+  const g = gridOf(i), r = dice(w), seen = about(i).filter((m) => guardSees(i, g, o, m.at, m.pace === "creep" && !m.loud)).sort((a, b) => straight(i.w, o.at, a.at) - straight(i.w, o.at, b.at))[0];
   if (o.is === 0) return; // asleep in their bunk
   if (seen) {
+    if (o.is < 2 && straight(i.w, o.at, seen.at) > (i.dark ? 1.6 : 2.3)) {
+      // a shape in the corner of their eye. They turn and look, and then they're sure
+      o.is = 2;
+      o.goal = seen.at;
+      o.calm = I.awakeFor;
+      o.face = faceTo(i.w, o.at, seen.at);
+      say(i, { is: "wary", at: o.at, id: o.id });
+      return;
+    }
     if (o.is < 3) {
       rouse(i, o, seen);
       noise(i, o.at, I.guards.shout, true);
@@ -622,10 +672,15 @@ function guardGoes(w: World, i: Inside, o: Other) {
     return;
   }
   const to = o.round[o.leg % o.round.length];
-  if (o.at === to) {
-    if (r.chance(0.45)) o.leg++;
-    else o.face = r.int(0, 3);
-  } else if (shuffle(i, o, to, 1, true) === "stuck") o.leg++;
+  if (o.at !== to) {
+    if (shuffle(i, o, to, 1, true) === "stuck") o.leg++;
+    o.calm = I.guards.stands;
+    return;
+  }
+  // the same every time, so anybody who watches for a minute can tell what comes next: stand, look back, and off again
+  if (--o.calm > 0) return;
+  o.leg++;
+  o.face = faceTo(i.w, o.at, o.round[o.leg % o.round.length]);
 }
 
 // ------------------------------------------------------------------------------------------ a turn
@@ -675,7 +730,7 @@ export function turn(w: World): Beat[] {
   for (const o of standing(i).sort((a, b) => b.is - a.is || a.id - b.id)) if (!o.down) theyGo(w, i, o);
   if (i.coming > 0 && i.stairs !== null && i.turn % 2 === 0 && !taken(i, i.stairs)) {
     i.coming--;
-    const o = anOther(w, i, i.stairs, 2);
+    const o = anOther(w, i, i.stairs, 2, i.camp ? "guard" : undefined);
     o.goal = nearestTo(i, o.at)?.at ?? null;
     say(i, { is: "arrive", at: o.at, id: o.id });
   }
@@ -785,9 +840,25 @@ export function goInside(w: World, g: Party): Inside {
   if (at.kind === "police") for (const o of i.others) if (r.chance(0.6)) toCell(i, l, o, r.next());
   // somebody had a proper look round before
   if (w.flags[`scouted:${id}`]) for (let t = 0; t < floor; t++) i.seen[t] = 1;
+  if (!i.dark) throughTheWindows(i);
   look(i, true);
   w.inside = i;
   return i;
+}
+/** By day there's a good deal to be seen from the pavement, as far back as the first thing that's in the way. */
+function throughTheWindows(i: Inside) {
+  const g = gridOf(i);
+  for (let x = 0; x < i.w; x++) {
+    let t = (i.h - 1) * i.w + x;
+    while (t >= 0 && i.room[t] === 0) t -= i.w;
+    const front = i.room[t];
+    if (t < 0 || !i.rooms[front]?.lit || i.rooms[front].out) continue;
+    for (let k = 0; k < 5 && t >= 0 && i.room[t] === front; k++, t -= i.w) {
+      i.seen[t] = 1;
+      if (g.tall[t]) break;
+    }
+  }
+  for (const o of standing(i)) if (i.seen[o.at]) o.seen = true;
 }
 /** The far end of it, where the rest of the building would come in. */
 function endOf(l: Layout): number {
@@ -846,6 +917,8 @@ export interface Told {
   comes: number;
   /** asleep, and passed close enough to feel */
   close: number;
+  /** they'd be walking through somebody's lantern light */
+  watched: boolean;
   /** every tile it would be heard on */
   heard: number[];
 }
@@ -859,10 +932,10 @@ export function foretell(w: World, who: readonly { m: Mate; way: number[]; job: 
     q.c.pace = pace;
     q.c.job = q.job && { ...q.job };
   }
-  let turns = 0;
-  const close = new Set<number>(), heard = new Set<number>();
+  let turns = 0, looked = false;
+  const close = new Set<number>(), heard = new Set<number>(), eyes = standing(i).filter((o) => o.kind === "guard" && o.is > 0 && o.is < 3 && o.seen).map((o) => [{ at: o.at, face: o.face }, ...roundAhead(i, o, 40)]);
   marking = heard;
-  for (; turns < 40 && movers.some((q) => q.c.way.length || q.c.job); turns++)
+  for (; turns < 40 && movers.some((q) => q.c.way.length || q.c.job); turns++) {
     for (const q of movers.slice().sort((a, b) => a.c.way.length - b.c.way.length)) {
       if (turns) for (const o of copy.others) if (!o.down && o.is < 2 && straight(copy.w, o.at, q.c.at) < 1.6) close.add(o.id);
       if (q.c.way.length) walk(w2, copy, q.c);
@@ -885,8 +958,14 @@ export function foretell(w: World, who: readonly { m: Mate; way: number[]; job: 
         }
       }
     }
+    // going by the round they're on, would any of them be looking?
+    if (eyes.length && !looked) {
+      const g = gridOf(copy);
+      looked = about(copy).some((m) => eyes.some((l) => guardSees(copy, g, l[Math.min(turns, l.length - 1)], m.at, m.pace === "creep" && !m.loud)));
+    }
+  }
   marking = null;
-  const out: Told = { turns, stirs: 0, wakes: 0, comes: 0, close: 0, heard: [...heard] }, target = who.map((q) => (q.job && (q.job.do === "strike" || q.job.do === "shoot") ? q.job.on : -1));
+  const out: Told = { turns, stirs: 0, wakes: 0, comes: 0, close: 0, watched: looked, heard: [...heard] }, target = who.map((q) => (q.job && (q.job.do === "strike" || q.job.do === "shoot") ? q.job.on : -1));
   for (const o of i.others) {
     if (o.down || !known.has(o.id) || target.includes(o.id)) continue;
     const now = copy.others.find((q) => q.id === o.id)!;

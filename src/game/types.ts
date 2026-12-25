@@ -1,4 +1,5 @@
 // The game somebody's playing: the world, and what they're in the middle of doing to it. Only the world is saved.
+import type { Indoors } from "./indoors";
 import type { For, How, P, Post, Stores, Trouble, World } from "../world/types";
 
 /** The sentence that sends people out, while it's being put together. */
@@ -39,6 +40,8 @@ export interface Ui {
   look: { n: number; at: "home" | "wall" | "party" | "spot"; id?: string; x?: number; y?: number; near?: boolean };
   /** the group you're walking with */
   walking: string | null;
+  /** and what you're in the middle of, while they're indoors */
+  indoors: Indoors | null;
 }
 export interface Game {
   w: World;

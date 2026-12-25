@@ -191,7 +191,7 @@ export function GroupTile({ tile }: { tile: Tile }) {
 }
 
 // ---------------------------------------------------------------------------------------------- the two buttons
-const BIG: Record<BigIs["what"], string> = { sun: "sun", lamp: "lantern", stop: "stop", send: "send", build: "build" };
+const BIG: Record<BigIs["what"], string> = { sun: "sun", lamp: "lantern", stop: "stop", send: "send", build: "build", step: "step" };
 export function Big({ big, off }: { big: BigIs; off: boolean }) {
   const { theme, act, side } = useStage(), dead = off || !!big.off, ink = dead ? theme.offInk : col("ink:2"), what = big.word === "Stopped" ? "sun" : big.what;
   const art = useMemo(() => {

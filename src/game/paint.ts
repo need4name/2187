@@ -95,7 +95,7 @@ function inDark(f: Figure, how: Shade, yours: boolean): Figure {
 }
 const CLOTHS = ["dust:3", "sand:3", "wood:3", "denim:3", "olive:3", "rust:2", "brick:3", "sea:3"], SKINS = ["skinA", "skinB", "skinC", "skinAB"], HAIRS = Object.keys(HAIR);
 /** Somebody nobody's introduced: the same every time for the same number. */
-function anyDress(who: string): Dress {
+export function anyDress(who: string): Dress {
   if (who.startsWith("machine")) return { shape: who.split(":").slice(0, 2).join(":"), cloth: "dust:3", hair: "ink:1", skin: "skinA" };
   const n = Number(who.split(":")[1] ?? 0) * 7919 + 13, [ramp, i] = HAIR[HAIRS[n % HAIRS.length]];
   return { shape: n % 5 === 0 ? "hood" : n % 7 === 0 ? "pack" : "plain", cloth: CLOTHS[(n >> 3) % CLOTHS.length], hair: `${ramp}:${i}`, skin: SKINS[(n >> 5) % SKINS.length] };

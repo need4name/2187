@@ -29,6 +29,7 @@ const SAYS = data.offers;
 const n = inWords, turns = (k: number) => (k <= 1 ? "a moment" : `${n(k)} turns`);
 /** Who'd hear, of the ones they know about. */
 export function hearing(i: Inside, t: Told, r: number): string {
+  if (t.watched) return "in plain sight of them";
   if (t.wakes) return t.wakes === 1 ? "wakes one" : `wakes ${n(t.wakes)}`;
   if (t.comes) return t.comes === 1 ? "one comes to it" : `${n(t.comes)} come to it`;
   if (t.stirs) return t.stirs === 1 ? "one stirs" : `${n(t.stirs)} stir`;
@@ -104,7 +105,7 @@ function doorOffers(w: World, i: Inside, all: Mate[], d: Door): Offer[] {
   if (!can.length) return out;
   const from = (q: { m: Mate; way: number[] }) => (q.way.length ? q.way[q.way.length - 1] : q.m.at), add = (id: string, q: { m: Mate; way: number[] }, job: Job, pace: Pace, note: (t: Told) => string, r: number) => {
     const orders: Order[] = [{ m: q.m, way: q.way, job }, ...behind(i, all, [q.m], from(q))], told = foretell(w, orders, pace);
-    out.push({ id, says: SAYS[id as keyof typeof SAYS].replace("{who}", personOf(w, q.m).name), note: note(told), bad: r > 5 || told.wakes > 0, pace, orders, told });
+    out.push({ id, says: SAYS[id as keyof typeof SAYS].replace("{who}", personOf(w, q.m).name), note: note(told), bad: r > 5 || told.wakes > 0 || told.watched, pace, orders, told });
   };
   if (doorIs(d)) {
     if (!d.gone && d.kind !== "gap") add("shut", can.sort((a, b) => a.way.length - b.way.length)[0], { do: "shut", on, turns: 1 }, "creep", (t) => hearing(i, t, 1), 1);
@@ -145,7 +146,7 @@ function pileOffers(w: World, i: Inside, all: Mate[], p: Pile): Offer[] {
     orders.push(...behind(i, all, orders.map((o) => o.m), p.at));
     const pace: Pace = how === "fill" ? "creep" : "walk", told = foretell(w, orders, pace), r = how === "fill" ? 1 : I.grabHeard, some = one ? 1 : p.much - Math.max(0, left);
     const what = p.of === "key" ? "what's in there" : p.of === "implant" ? "the implant" : p.of === "paper" ? "the papers" : `${some < p.much ? `${some} of the ${p.much}` : some} ${CALLED[p.of]}`;
-    out.push({ id: how, says: (one ? SAYS.take : SAYS[how]).replace("{what}", what), note: `${turns(one ? 1 : most)}, ${hearing(i, told, r)}`, bad: told.wakes > 0, pace, orders, told });
+    out.push({ id: how, says: (one ? SAYS.take : SAYS[how]).replace("{what}", what), note: `${turns(one ? 1 : most)}, ${hearing(i, told, r)}`, bad: told.wakes > 0 || told.watched, pace, orders, told });
   }
   return out;
 }
@@ -158,7 +159,7 @@ function otherOffers(w: World, i: Inside, all: Mate[], o: Other): Offer[] {
       const way = toReach(i, more.m, o.at, new Set([q.way.length ? q.way[q.way.length - 1] : q.m.at]));
       if (way && way.length < 6) orders.push({ m: more.m, way, job: { do: "strike", on: o.id, turns: 1 } });
     }
-    out.push({ id: "strike", says: (guard ? SAYS.guard : SAYS.strike).replace("{who}", personOf(w, q.m).name), note: `${oddsWords(q.p)}${o.is < 2 ? `, ${hearing(i, told, 1)}` : ""}`, bad: q.p < 0.7, pace, orders, told });
+    out.push({ id: "strike", says: (guard ? SAYS.guard : SAYS.strike).replace("{who}", personOf(w, q.m).name), note: `${oddsWords(q.p)}${o.is < 2 ? `, ${hearing(i, told, 1)}` : ""}`, bad: q.p < 0.7 || told.watched, pace, orders, told });
   }
   if (w.home.stores.rounds >= 1) {
     const [q] = all.filter((m) => sees(g, m.at, o.at) && straight(i.w, m.at, o.at) <= 11).map((m) => ({ m, p: shotOdds(w, personOf(w, m), i, m.at, o) })).sort((a, b) => b.p - a.p);
@@ -174,7 +175,7 @@ function groundOffers(w: World, i: Inside, all: Mate[], at: number): Offer[] {
   if (outdoors(i, at) && all.some((m) => !outdoors(i, m.at))) return [getOut(w, "walk"), getOut(w, "creep"), getOut(w, "run")].filter((q): q is Offer => !!q);
   if (i.round && outdoors(i, at) && all.every((m) => outdoors(i, m.at)) && i.room[at] !== i.room[all[0].at]) {
     const to = i.room[at] === i.room[i.round.back] ? i.round.back : i.round.front;
-    return [{ id: "round", says: SAYS.round, note: `${turns(I.round)}, out in the open`, bad: false, pace: "walk", orders: all.map((m) => ({ m, way: [], job: { do: "round" as const, on: to, turns: 1 } })), told: { turns: I.round, stirs: 0, wakes: 0, comes: 0, close: 0, heard: [] } }];
+    return [{ id: "round", says: SAYS.round, note: `${turns(I.round)}, out in the open`, bad: false, pace: "walk", orders: all.map((m) => ({ m, way: [], job: { do: "round" as const, on: to, turns: 1 } })), told: { turns: I.round, stirs: 0, wakes: 0, comes: 0, close: 0, watched: false, heard: [] } }];
   }
   const spots = spread(i, all.slice().sort((a, b) => steps(i.w, a.at, at) - steps(i.w, b.at, at)), at), orders: Order[] = [];
   for (const m of all) {
@@ -183,7 +184,7 @@ function groundOffers(w: World, i: Inside, all: Mate[], at: number): Offer[] {
   }
   if (orders.length) for (const pace of ["creep", "walk", "run"] as Pace[]) {
     const told = foretell(w, orders, pace);
-    out.push({ id: pace, says: SAYS[pace], note: `${turns(told.turns)}, ${hearing(i, told, loudest[pace])}`, bad: told.wakes > 0 || (pace === "run" && told.stirs > 0), pace, orders, told });
+    out.push({ id: pace, says: SAYS[pace], note: `${turns(told.turns)}, ${hearing(i, told, loudest[pace])}`, bad: told.wakes > 0 || told.watched || (pace === "run" && told.stirs > 0), pace, orders, told });
   }
   if (i.throws > 0) {
     const thrower = all.filter((m) => straight(i.w, m.at, at) <= I.throwFar && straight(i.w, m.at, at) > 1.5 && sees(g, m.at, at)).sort((a, b) => able(w, personOf(w, b), "hands", "scouting") - able(w, personOf(w, a), "hands", "scouting"))[0];

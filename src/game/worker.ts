@@ -31,7 +31,7 @@ let beats = 0;
 let resting = false;
 let timer = 0;
 let last = 0;
-const sent = { view: "", scenery: "", looks: new Map<string, string>(), routes: "", viewAt: 0, sceneryAt: 0 };
+const sent = { view: "", floor: "", scenery: "", looks: new Map<string, string>(), routes: "", viewAt: 0, sceneryAt: 0 };
 let keptAt = -1;
 let due = false; // something changed that hasn't been sent yet
 
@@ -52,7 +52,7 @@ function begin(w: World, yards: Yards = {}) {
   const rings = [w.home.ring, ...Object.values(GROUNDS).map((g) => g.ring)];
   const crowd = new Crowd(town!.theirs, w.seed, town!.areaAt(w.home.gate[0], w.home.gate[1]), offTheirGround(rings));
   game = new Running(newGame(w), town!, crowd, map, yards);
-  sent.view = sent.scenery = sent.routes = "";
+  sent.view = sent.scenery = sent.routes = sent.floor = "";
   sent.looks.clear();
   keptAt = w.t;
 }
@@ -90,6 +90,11 @@ function show(force = false) {
   if (sign !== sent.view || Object.keys(looks).length) {
     sent.view = sign;
     post({ type: "view", view: v, looks: looks as never, aim });
+  }
+  const floor = setup ? null : game.floor(), fs = JSON.stringify(floor);
+  if (fs !== sent.floor) {
+    sent.floor = fs;
+    post({ type: "inside", floor });
   }
   const { routes, plan } = game.routes(), rs = JSON.stringify([Object.keys(routes), game.tracks.changes, plan?.length, plan?.[plan.length - 1], plan?.[plan.length - 2]]);
   if (rs !== sent.routes) {

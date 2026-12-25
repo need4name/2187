@@ -477,7 +477,7 @@ export class Foot {
     this.quieten();
     g.street = false;
     g.far = Math.max(0.1, w.t - g.since);
-    arrive(w, g);
+    arrive(w, g, true);
   }
   /** They've come out again, and turned for home: back to walking them. */
   comeOut() {
