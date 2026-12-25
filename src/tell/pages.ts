@@ -45,6 +45,7 @@ export function overPage(g: Game): Sheet {
   const times = `${cap(inWords(r.days))} ${plural(r.days, "day")}, ${inWords(r.raids)} ${plural(r.raids, "trip")} out, and ${t.born ? `${inWords(t.born)} born` : "nobody born"}.`;
   blocks.push(words(times));
   if (still.length) blocks.push({ is: "head", words: "Everybody who went in" }, { is: "faces", faces: still.map((p) => ({ who: p.id, name: p.name, says: "" })) });
+  if (still.length && w.home.settlers > 0) blocks.push(words(`And ${inWords(w.home.settlers)} more, and every one of them had a name.`, { soft: true }));
   if (were.length) blocks.push({ is: "head", words: still.length ? "And who didn't get that far" : "Everybody who was here" }, { is: "faces", faces: were.map((p) => ({ who: p.id, name: p.name, says: `${WENT[p.dead!.how] ?? "gone"}, ${dateOf(dayOf(p.dead!.at)).month}` })) });
   if (strangers) blocks.push(words(`And ${inWords(strangers)} more whose names we never wrote down.`, { soft: true }));
   blocks.push({ is: "choices", items: [{ icon: "home", word: "Go back to a save", says: "if you kept one", act: "open:saves" }] });

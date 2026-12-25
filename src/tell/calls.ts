@@ -29,6 +29,8 @@ export interface Idea {
   says: Words;
   /** how badly it's wanted, 0 to 10 */
   much: number;
+  /** it means somebody going out: said while there's still time to be back before dark */
+  out?: boolean;
 }
 const by = (l: Person[], f: (p: Person) => number) => (l.length ? l.reduce((a, b) => (f(b) > f(a) ? b : a)) : null);
 /** The nearest place we know of that might still have some, with not too many asleep in it. */
@@ -46,13 +48,13 @@ export function ideas(w: World): Idea[] {
   const cook = by(here, (p) => p.nature.generous + p.nature.kind + (p.past === "cook" ? 5 : 0) + (p.id === "bea" ? 2 : 0)), eyes = by(here, (p) => stat(w, p, "senses") + (p.job === "watch" ? 3 : 0)), nurse = by(here, (p) => p.skills.medicine), hands = by(here, (p) => p.skills.building), nosy = by(here, (p) => stat(w, p, "wits") + (p.job === "study" ? 5 : 0));
   const going = (g: Good) => w.parties.some((p) => p.why === g || p.why === "anything");
   const fetch = (g: Good, who: Person | null, much: number, say: (at: string, it: string) => Words) => {
-    if (much <= 0 || going(g)) return;
+    if (much <= 0 || going(g) || (!early && much < 7.5)) return;
     const id = nearest(w, g);
-    out.push({ who: who?.id ?? null, much, says: id ? say(tie(`${PLACE[id].called} ${PLACE[id].where}`, `go:place:${id}:${g}`), tie(cap(PLACE[id].called), `go:place:${id}:${g}`)) : `We want ${CALLED[g]}, and there's nowhere left we know of. ${tie("Somebody should have a look round", "go:look")}.` });
+    out.push({ who: who?.id ?? null, much, out: true, says: id ? say(tie(`${PLACE[id].called} ${PLACE[id].where}`, `go:place:${id}:${g}`), tie(cap(PLACE[id].called), `go:place:${id}:${g}`)) : `We want ${CALLED[g]}, and there's nowhere left we know of. ${tie("Somebody should have a look round", "go:look")}.` });
   };
-  const food = lasts(w, "food"), water = lasts(w, "water");
-  // said a different way every day, till every way's been used
-  const way = (what: string, ...l: string[]) => nextOf(l, hashSeed(w.seed, what), day);
+  const food = lasts(w, "food"), water = lasts(w, "water"), early = hourOf(w.t) < 15 && !dark;
+  // said a different way every morning and every afternoon, till every way's been used
+  const way = (what: string, ...l: string[]) => nextOf(l, hashSeed(w.seed, what), day * 2 + (hourOf(w.t) < 10 ? 0 : 1));
   if (!dark) {
     fetch("water", cook, 9.5 - water * 2.4, (at, it) => way("water", `Water ${forDays(water)}. There's ${at}, and there'll be ${PLACE[nearest(w, "water")!].kind === "pub" ? "something in the cellar" : "some in there"}.`, `I've had the lid off the tank. Water ${forDays(water)}. ${it} might still have some.`, `Water ${forDays(water)}, and that's with nobody washing. There's ${at}.`, `Water ${forDays(water)}. I'd sooner not get to the end of it and then start looking. There's ${at}.`));
     fetch("food", cook, 9 - food * 1.6, (at, it) => way("food", `Food ${forDays(food)}, if nobody has seconds. There's ${at}.`, `Food ${forDays(food)}. I counted it twice, in case that helped. There's ${at}.`, `I can do a lot with a tin of beans, but I do need the tin. ${it} might have one.`, `Food ${forDays(food)}, and one of those is mostly turnip. There's ${at}.`));
@@ -69,11 +71,13 @@ export function ideas(w: World): Idea[] {
   }
   if (bedsOf(w) < heads(w)) out.push({ who: cook?.id ?? null, much: 3.4, says: `${way("beds", "There's people sleeping in the pews.", "Somebody slept on the altar last night, and they were glad of it.", "It's three to a pew, and one of them kicks.")} ${tie("We need more room", "open:works")}.` });
   const smoke = Object.values(w.camps).find((c) => c.met === 1 && !c.gone && (c.last.looked == null || w.t - c.last.looked > 24 * 6));
-  if (smoke && day > 1 && !dark) out.push({ who: eyes?.id ?? null, much: 3.2, says: `${GROUNDS[smoke.id].smoke} ${tie("Somebody ought to go and say hello", `go:camp:${smoke.id}:talk`)}.` });
+  if (smoke && day > 1 && early) out.push({ who: eyes?.id ?? null, much: 3.2, out: true, says: `${GROUNDS[smoke.id].smoke} ${tie("Somebody ought to go and say hello", `go:camp:${smoke.id}:talk`)}.` });
   if (w.found.length >= 2 && !w.tied.length) out.push({ who: nosy?.id ?? null, much: 2.6, says: `Come and look at ${tie("what's on the table", "open:found")}. It's probably nothing.` });
-  if (day < 3 && !dark && !w.parties.length) out.push({ who: eyes?.id ?? null, much: 2.2, says: `We've never been past the end of the road. ${tie("Somebody should have a look round", "go:look")}.` });
+  if (day > 2 && day < 40 && early && !w.parties.length && !smoke && !Object.values(w.camps).some((c) => c.met)) out.push({ who: eyes?.id ?? null, much: 3.3, out: true, says: `${way("others", "We can't be the only ones who thought of building a wall.", "There's got to be somebody else. It's a big town.", "I heard a bell last night, and it wasn't ours.")} ${tie("Somebody should have a look round", "go:look")}.` });
+  if (day < 3 && early && !w.parties.length) out.push({ who: eyes?.id ?? null, much: 2.2, out: true, says: `We've never been past the end of the road. ${tie("Somebody should have a look round", "go:look")}.` });
   return out.filter((x) => x.much > 1).sort((a, b) => b.much - a.much);
 }
+const PRESSING = 4.4;
 /** Whose face goes on the note when nothing's being asked, and what they say. */
 export function idle(w: World): Note | null {
   if (w.passing && w.t - w.passing.at < 4 && w.passing.says) {
@@ -84,8 +88,11 @@ export function idle(w: World): Note | null {
   const dark = isDark(w.t), part = partOf(w.t).at, all = ideas(w), gone = afterwards(w);
   // the day somebody's gone nobody talks about water tanks
   if (gone && !(all[0]?.much > 8.5)) return gone;
-  // what's most pressing, first thing and again in the afternoon; and in between the next thing down, or only talk
-  const between = part === 11 || part === 17, x = between ? (all[1]?.much > 4.4 ? all[1] : null) : part === 14 && !(all[0]?.much > 4.4) ? null : all[0], watch = dark ? athome(w).filter((p) => p.job === "watch") : [];
+  // first thing, whatever's most pressing. By day the next thing down if that's pressing too, and otherwise mostly talk.
+  // What can wait gets its turn as well, a different one each day: going somewhere before noon, and things to do about
+  // the place towards evening, so that nothing's never brought up
+  const day = dayOf(w.t), low = all.slice(1).filter((i) => i.much <= PRESSING), away = low.filter((i) => i.out), about = low.filter((i) => !i.out), hot = (i?: Idea) => (i && i.much > PRESSING ? i : null);
+  const x = part === 11 ? (hot(all[1]) ?? (away.length && day % 2 ? away[(day >> 1) % away.length] : null)) : part === 14 ? hot(all[0]) : part === 17 ? (hot(all[0]) ?? (about.length ? about[day % about.length] : null)) : (all[0] ?? null), watch = dark ? athome(w).filter((p) => p.job === "watch") : [];
   // after dark it's whoever's on the wall that has something to say, unless something's urgent
   if (watch.length && (!x || x.much < 6.5)) {
     const n = outsideNow(w), k = hashSeed(w.seed, `night${dayOf(w.t)}/${part}`) >>> 0, p = watch[k % watch.length];
