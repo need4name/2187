@@ -10,6 +10,7 @@ import { battle, scuffle, wears } from "./fights";
 import { foreman, mood, settlersWatching, worst } from "./home";
 import { stretches } from "./land";
 import { die, tell } from "./lives";
+import { discover } from "./story";
 import { able, ageOf, athome, hasMark, heads, isChild, learn, mark, ours, skill, stat, strainOn } from "./people";
 import { teach } from "./script";
 import { together } from "./ties";
@@ -17,6 +18,9 @@ import { POSTS, type Person, type Post, type Siege, type World } from "./types";
 import { called, cap, inWords, listed, roughly } from "./words";
 
 export const SIDE: Record<Post, string> = { gate: "at the gate", north: "on the north side", east: "on the east side", south: "on the south side", west: "on the west side" };
+const OFF: Record<Post, string> = { gate: "out past the gate", north: "off to the north", east: "off to the east", south: "off to the south", west: "off to the west" };
+const BIG_ONE = ["One of them that used to lift things for a living.", "Arms like something off a crane. They are off a crane.", "It isn't climbing. It's knocking.", "It's not after us. It's after the wall."];
+const OVER = ["One's over the top, {side}.", "There's one in the yard. It came over {side}, up the backs of the others.", "One got its hands over the edge {side}. Then the rest of it.", "Something's just gone past me, {side}. Behind you!"];
 const every = (n: number): Record<Post, number> => ({ gate: n, north: n, east: n, south: n, west: n });
 /** Everyone who could hold something tonight. */
 export const hands = (w: World) => athome(w).filter((p) => !isChild(w, p) && ageOf(w, p) >= 14 && p.hurt < 72 && p.sick < 45);
@@ -41,7 +45,7 @@ export const outsideNow = (w: World) => prowling(w) + (w.siege && !w.siege.done 
 /** Where everyone stands when nobody's said otherwise: the weak side and the side they're coming from get the most. */
 export function placeGuards(w: World, s: Siege) {
   const fit = hands(w).sort((a, b) => fights(w, b) - fights(w, a)), said = fit.filter((p) => p.job === "watch" || s.all), long = stretches(w.home);
-  const need = Object.fromEntries(POSTS.map((p) => [p, 0.5 + s.on[p] + (p === s.from ? s.coming * 0.16 : s.coming * 0.03) + (100 - w.home.wall[p].health) * 0.05 + long[p] * 0.004])) as Record<Post, number>;
+  const need = Object.fromEntries(POSTS.map((p) => [p, 0.5 + s.on[p] + s.bigs.filter((b) => b.at === p).length * 9 + (p === s.from ? s.coming * 0.16 : s.coming * 0.03) + (100 - w.home.wall[p].health) * 0.05 + long[p] * 0.004])) as Record<Post, number>;
   s.guards = {};
   // if nobody's been told to, the two who are best at it are up there anyway
   for (const p of said.length ? said : fit.slice(0, 2)) {
@@ -62,9 +66,11 @@ const fights = (w: World, p: Person) => Math.max(able(w, p, "strength", "fightin
 
 export function begin(w: World, n: number, how: { from?: Post; played?: boolean; till?: number } = {}): Siege {
   const r = dice(w), day = dayOf(w.t), { dawn } = light(hourOf(w.t) > 12 ? day + 1 : day), late = (hourOf(w.t) > 12 ? day + 1 : day) * 24 + dawn, heat = weatherOf(w, dayOf(late)).heat;
+  // on the nights they come in numbers: some that used to lift for a living, and now and then one that only stands and listens
+  const ph = w.below.phase, bigs = n >= 30 && day >= N.bigOnesFrom ? Math.min(4, whole(r, ((n - 18) / N.bigOnes) * (0.7 + ph * 0.12))) : 0, ear = n >= N.standsOff && r.chance(ph ? 0.75 : 0.3) ? r.pick(POSTS) : null;
   const s: Siege = {
     t: w.t, till: how.till ?? late + (heat < 4 ? 2.5 : 0), who: "dead", coming: n, first: n, on: every(0), from: how.from ?? r.pick(POSTS), sharp: [0.04, 0.1, 0.3, 0.55, 0.7, 0.95][w.below.phase],
-    guards: {}, mates: every(0), inside: 0, killed: 0, guns: n > 16, lure: null, helps: 0, all: false, hidden: false, hurt: [], lost: [], settlers: 0, broke: [], says: [], played: how.played ?? false, done: null,
+    bigs: [], bigCome: bigs, over: 0, ear, heard: false, tried: 0, guards: {}, mates: every(0), inside: 0, killed: 0, guns: n > 16, lure: null, helps: 0, all: false, hidden: false, hurt: [], lost: [], settlers: 0, broke: [], says: [], played: how.played ?? false, done: null,
   };
   placeGuards(w, s);
   return s;
@@ -82,12 +88,13 @@ export function beat(w: World): Siege {
   const folk = hands(w), lit = h.lit && h.yard.lamps > 0 && h.stores.charge > 0;
 
   // --- more of them come in out of the dark
-  const want = s.first * (u < 0.35 ? 0.4 + (u / 0.35) * 1.4 : Math.max(0.25, 1.8 - (u - 0.35) * 3.2)) / beats, come = Math.min(s.coming, u > 0.8 ? 0 : whole(r, want * (0.6 + r.next() * 0.8)));
+  const sharp = Math.min(1, s.sharp + (s.ear ? 0.22 : 0)); // the one that's listening tells the rest
+  const want = (s.ear ? 1.12 : 1) * s.first * (u < 0.35 ? 0.4 + (u / 0.35) * 1.4 : Math.max(0.25, 1.8 - (u - 0.35) * 3.2)) / beats, come = Math.min(s.coming, u > 0.8 ? 0 : whole(r, want * (0.6 + r.next() * 0.8)));
   s.coming -= come;
   const weak = worst(w).post, had = { ...s.on };
   for (let i = 0; i < come; i++) {
-    const at = r.weighted(POSTS, POSTS.map((p) => (p === s.from ? 3.2 : 0.55) + (p === "gate" ? 0.5 : 0) + (p === weak ? s.sharp * 7 : 0) + (p === s.lure ? 6 : 0)));
-    if (h.yard.traps && r.chance(Math.min(0.42, h.yard.traps * 0.075))) {
+    const at = r.weighted(POSTS, POSTS.map((p) => (p === s.from ? 3.2 : 0.55) + (p === "gate" ? 0.5 : 0) + (p === weak ? sharp * 7 : 0) + (p === s.lure ? 6 : 0)));
+    if (h.yard.traps && r.chance(Math.min(N.spikes[1], h.yard.traps * N.spikes[0]))) {
       s.killed++;
       if (r.chance(1 / 24)) {
         h.yard.traps--; // there's one of them in it, and it won't come out till somebody sees to it
@@ -99,12 +106,23 @@ export function beat(w: World): Siege {
   }
   // the clever ones, and the ones somebody's shouting at, move along
   for (const p of POSTS) {
-    const to = s.lure && s.lure !== p ? s.lure : s.sharp > 0.25 && p !== weak ? weak : null;
+    const to = s.lure && s.lure !== p ? s.lure : sharp > 0.25 && p !== weak ? weak : null;
     if (to && s.on[p] > 0) {
-      const go = whole(r, s.on[p] * (s.lure ? 0.4 : s.sharp * 0.22));
+      const go = whole(r, s.on[p] * (s.lure ? 0.4 : sharp * 0.22));
       s.on[p] -= Math.min(go, s.on[p]);
       s.on[to] += Math.min(go, s.on[p] + go);
     }
+  }
+  if (s.bigCome > 0 && u > 0.1 && u < 0.78 && r.chance(0.28)) {
+    const at = s.lure ?? r.weighted(POSTS, POSTS.map((p) => (p === s.from ? 3 : 0.4) + (p === weak ? sharp * 5 : 0)));
+    s.bigCome--;
+    s.bigs.push({ at, left: r.int(N.bigOneTakes[0], N.bigOneTakes[1]) });
+    say(w, s, `There's a big one ${SIDE[at]}. ${r.pick(BIG_ONE)}`, true);
+  }
+  for (const b of s.bigs) if (s.lure && b.at !== s.lure && r.chance(0.35)) b.at = s.lure;
+  if (s.ear && !s.heard && u > 0.16 && folk.some((p) => s.guards[p.id]) && r.chance(lit ? 0.4 : 0.22)) {
+    s.heard = true;
+    say(w, s, `There's one ${OFF[s.ear]} that isn't coming. It's just standing there, with its head on one side.`);
   }
   const most = POSTS.reduce((a, b) => (s.on[b] > s.on[a] ? b : a));
   if (s.on[most] >= 8 && s.on[most] > had[most] + 3) say(w, s, `${cap(roughly(s.on[most]))} of them ${SIDE[most]}.`);
@@ -114,8 +132,23 @@ export function beat(w: World): Siege {
     const at = s.guards[p.id];
     if (!at) continue;
     p.tired = clamp(p.tired + N.tiredWatch / 26);
-    if (s.on[at] <= 0) continue;
+    const big = s.bigs.find((b) => b.at === at);
+    if (s.on[at] <= 0 && !big) continue;
     const sees = lit ? 1.22 : wears(p, "eyes") ? 1.15 : 0.78, tower = 1 + h.yard.towers * 0.09;
+    if (big && (s.on[at] <= 0 || (s.guns && h.stores.rounds >= 1.5))) {
+      // it takes rounds; or, with nothing better, a very long time with whatever's to hand
+      if (s.guns && h.stores.rounds >= 1.5) {
+        big.left -= (0.35 + able(w, p, "senses", "shooting") * 0.1) * sees * tower;
+        h.stores.rounds = Math.max(0, h.stores.rounds - 1.5);
+        learn(p, "shooting", 0.02);
+      } else big.left -= 0.12 + able(w, p, "strength", "fighting") * 0.03;
+      if (big.left <= 0) {
+        s.bigs.splice(s.bigs.indexOf(big), 1);
+        s.killed++;
+        say(w, s, `That's the big one down, ${SIDE[at]}. ${p.name} got it.`);
+      }
+      continue;
+    }
     let does = (0.16 + able(w, p, "strength", "fighting") * N.overTheWall) * sees;
     if (s.guns && h.stores.rounds >= 1.5 && (s.on[at] > 2 || skill(w, p, "shooting") > 3)) {
       const shot = (0.5 + able(w, p, "senses", "shooting") * 0.105) * sees * tower;
@@ -143,7 +176,29 @@ export function beat(w: World): Siege {
     s.killed += down;
   }
 
+  // --- over the top of it
+  for (const p of POSTS) if (s.on[p] >= 5 && h.wall[p].health > 0 && r.chance(Math.min(0.5, s.on[p] * N.climbs * (1 + w.below.phase * 0.2)) * (1 - Math.min(0.5, h.yard.towers * 0.12)) * (lit ? 0.75 : 1) * [1, 0.9, 0.7, 0.6][h.wall[p].tier])) {
+    s.on[p]--;
+    s.inside++;
+    s.over++;
+    say(w, s, r.pick(OVER).replace("{side}", SIDE[p]), true);
+  }
   // --- the wall
+  for (const b of [...s.bigs]) {
+    const at = h.wall[b.at], was = at.health;
+    if (was <= 0) {
+      s.bigs.splice(s.bigs.indexOf(b), 1);
+      s.inside += 3;
+      say(w, s, "The big one's in the yard.", true);
+      continue;
+    }
+    at.health = clamp(was - (N.bigOneHits * [0.8, 1, 1.2][w.hard]) / TIERS[at.tier].strong ** 0.75);
+    if (at.health <= 0) {
+      at.gaveWay = w.t;
+      s.broke.push(b.at);
+      say(w, s, b.at === "gate" ? "It's had the gate off." : `It's gone straight through ${SIDE[b.at].replace("on ", "")}.`, true);
+    }
+  }
   for (const p of POSTS) {
     const at = h.wall[p], n = s.on[p];
     if (n <= 0) continue;
@@ -162,12 +217,12 @@ export function beat(w: World): Siege {
   }
   if (s.inside > 0) inTheYard(w, s, folk);
   // a hole with nobody in it can be stopped up
-  for (const p of POSTS) if (h.wall[p].health <= 0 && s.on[p] < 4 && s.inside <= 0 && folk.length) {
+  for (const p of POSTS) if (h.wall[p].health <= 0 && s.on[p] < 4 && s.inside <= 0 && folk.length && !s.bigs.some((b) => b.at === p)) {
     h.wall[p].health = h.stores.timber >= 3 ? 18 : 9;
     h.stores.timber = Math.max(0, h.stores.timber - 3);
     say(w, s, `That's the hole stopped up ${SIDE[p]}. With a door, mostly.`);
   }
-  const left = sum(POSTS.map((p) => s.on[p])) + s.inside;
+  const left = sum(POSTS.map((p) => s.on[p])) + s.inside + s.bigs.length;
   if (!s.done && left + s.coming <= 0) s.done = "clear";
   if (!s.done && w.t >= s.till - 1e-6) {
     s.done = "dawn";
@@ -229,6 +284,34 @@ function fell(w: World, s: Siege, shelter: number) {
   if (!athome(w).length && !ours(w).length && !h.settlers) w.over = { at: w.t, how: "The wall came down, and there was nobody to put it back." };
 }
 
+/** The one that's only listening: who'd stand the best chance of hitting it from here, and how good a chance. */
+export function farShot(w: World): { who: Person; odds: number } | null {
+  const l = hands(w).map((p) => ({ who: p, odds: clamp(able(w, p, "senses", "shooting") * 0.062 - 0.06 + w.home.yard.towers * 0.04 + (wears(p, "eyes") ? 0.14 : 0) - (weatherOf(w, dayOf(w.t)).rain > 0.3 ? 0.08 : 0), 0.06, 0.88) }));
+  return l.sort((a, b) => b.odds - a.odds)[0] ?? null;
+}
+/** Three rounds, and half an hour lying very still. If it goes down, the rest of them stop knowing what they're doing. */
+export function shootEar(w: World): boolean {
+  const s = w.siege!, r = dice(w), shot = farShot(w);
+  if (!s.ear || !shot || w.home.stores.rounds < 3 || w.t - s.tried < 0.45) return false;
+  s.tried = w.t;
+  w.home.stores.rounds -= 3;
+  learn(shot.who, "shooting", 0.12);
+  if (!r.chance(shot.odds)) {
+    say(w, s, `${shot.who.name} missed the quiet one. It didn't even look round.`);
+    return false;
+  }
+  s.ear = null;
+  s.killed++;
+  s.sharp = 0;
+  s.coming = Math.round(s.coming * 0.35);
+  for (const p of POSTS) s.on[p] = Math.ceil(s.on[p] * 0.45);
+  w.flags.nextBig = (w.flags.nextBig ?? dayOf(w.t)) + 3;
+  w.below.slowed += 2;
+  say(w, s, `The quiet one's down. ${shot.who.name} got it. And the rest have stopped. All of them, at once. Half of them are walking off.`);
+  discover(w, "listener", shot.who.id);
+  return true;
+}
+
 /** What whoever's in charge does when it isn't you: sensible things, a little late. */
 export function captain(w: World, s: Siege) {
   const on = sum(POSTS.map((p) => s.on[p])), up = Object.keys(s.guards).length;
@@ -237,7 +320,8 @@ export function captain(w: World, s: Siege) {
     say(w, s, "Everyone's up.");
   }
   if (s.inside > 0) s.hidden = true;
-  s.guns = w.home.stores.rounds > 6 && on > 5;
+  s.guns = w.home.stores.rounds > 6 && (on > 5 || s.bigs.length > 0);
+  if (s.ear && s.heard && w.home.stores.rounds >= 12 && (farShot(w)?.odds ?? 0) > 0.4 && dice(w).chance(0.2)) shootEar(w);
   placeGuards(w, s);
 }
 

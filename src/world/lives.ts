@@ -3,13 +3,13 @@ import { dayOf } from "./calendar";
 import { put } from "./calls";
 import { IMPLANTS, MARKS, N, WOUNDS } from "./content";
 import { clamp, dice, sum } from "./dice";
-import { biteLeft, cut, scuffle } from "./fights";
+import { biteLeft, cut, cutOdds, cutting, scuffle } from "./fights";
 import { mood, roomsOf } from "./home";
 import { able, against, ageOf, athome, canGo, hasMark, isChild, learn, looksFor, makeChild, makePerson, mark, ours, skill, stat, strainOn } from "./people";
 import { teach } from "./script";
 import { bond, bondKey, closest, partnerOf, together } from "./ties";
 import type { Implant, Person, World } from "./types";
-import { called, cap as big, listed } from "./words";
+import { called, cap as big, likely, listed } from "./words";
 
 export const tell = (w: World, kind: World["news"][number]["kind"], says: string, who: string | null = null) => w.news.push({ at: w.t, kind, says, who });
 
@@ -152,12 +152,17 @@ function bites(w: World, p: Person, doctor: Person | undefined, clinic: number) 
     const near = partnerOf(w, p), sees = 0.16 + (doctor && doctor.id !== p.id ? 0.14 + clinic * 0.12 : 0) + (near ? 0.2 : 0) + (left < 1.5 ? 0.35 : 0);
     if (r.chance(sees)) {
       p.bite.known = true;
-      put(w, "bite_hidden", { who: { b: p.id } });
+      put(w, "bite_hidden", { who: { b: p.id, ...chances(w, p) } });
     }
   } else if (!w.calls.some((c) => c.who.b === p.id) && (p.last.bitecall == null || w.t - p.last.bitecall > 22)) {
     p.last.bitecall = w.t;
-    put(w, "bitten", { who: { b: p.id, days: String(Math.max(1, Math.round(left))) } });
+    put(w, "bitten", { who: { b: p.id, days: String(Math.max(1, Math.round(left))), ...chances(w, p) } });
   }
+}
+/** What the person holding the knife would tell you about it. */
+function chances(w: World, p: Person): Record<string, string> {
+  const base = cutOdds(w, p, doctorFor(w, p), roomsOf(w, "clinic")), off = p.bite!.where !== "shoulder";
+  return { cut: likely(cutting(base, false)), limb: off ? likely(cutting(base, true)) : "it's the shoulder. There's nothing to take" };
 }
 /** Nobody did anything in time. */
 export function turns(w: World, p: Person) {

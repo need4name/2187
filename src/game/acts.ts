@@ -11,7 +11,7 @@ import { dealFor, errands, inGame, isSmall, seeToIt, unseen } from "../world/err
 import { buildingOf, costOf, foreman, noStores, start, stopWork, weigh } from "../world/home";
 import { apart, around, inside, onRing, ringRound } from "../world/land";
 import { doctorFor, fit } from "../world/lives";
-import { hands, over } from "../world/night";
+import { hands, over, shootEar } from "../world/night";
 import { able, athome, canGo, stat } from "../world/people";
 import { tieUp, thinker } from "../world/story";
 import { streetAt } from "../world/streets";
@@ -481,6 +481,9 @@ function siege(g: Game, what: string, which: string) {
     case "guns":
       s.guns = !s.guns;
       return;
+    case "back":
+      shootEar(w);
+      return;
     case "lamps":
       w.home.lit = !w.home.lit;
       w.flags.relight = w.home.lit ? 0 : 1;
@@ -517,7 +520,7 @@ function siege(g: Game, what: string, which: string) {
 /** Which stretch wants somebody most. */
 function need(w: World, p: Post) {
   const s = w.siege!, up = Object.values(s.guards).filter((q) => q === p).length + s.mates[p] * 0.4;
-  return (0.6 + s.on[p] + (p === s.from ? s.coming * 0.1 : 0) + (100 - w.home.wall[p].health) * 0.05) / (1 + up * 1.4);
+  return (0.6 + s.on[p] + s.bigs.filter((b) => b.at === p).length * 9 + (p === s.from ? s.coming * 0.1 : 0) + (100 - w.home.wall[p].health) * 0.05) / (1 + up * 1.4);
 }
 
 // ------------------------------------------------------------------------------------------ time passing

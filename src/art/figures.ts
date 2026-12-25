@@ -30,6 +30,11 @@ const SHAMBLE = ["............", "...zzz......", "..zzzzx.....", "..zezex.....",
 const HUNT = [".......zzz..", "......zzzzx.", "......zezex.", "....CCxzmmx.", "...CCCdxzzzZ", "..CCCdcc....", "..CdCCczzzzZ", "...CCdccc...", "..llzlLLL...", ".lllz..zLLL.", "lll......LLL", "bb........bb"];
 /** folded over at the waist, head and arms hanging: the back of a coat, and a bald crown below it */
 const BOWED = ["............", "............", "....CCc.....", "...CCCcc....", "..CCdccxzz..", "..CCCc.zzzx.", "..CdCc.zzzx.", "..CCcc.xzx..", "...ll.z..z..", "...lL.z..z..", "...lL.Z.....", "...bbb......"];
+/** one that used to lift for a living: twice as broad, and the arms aren't arms. Drawn back, and coming down */
+const BIG_UP = ["...........sSs....", "....zzz...sSSs....", "...zzzzx..sSs.....", "...zezex.sSs......", "..CCxzmxCsS.......", ".CCCCCCCCks.......", "CCCdCCCCcc........", "sCCdCCCCcc........", "SsCCCCCccc........", "Ss.CdCCccd........", "sS.CCCCccd........", ".s.CCCcccd........", "...lll.LLL........", "...lll..LLL.......", "...lll...LL.......", "..bbbb..bbbb......"];
+const BIG_DOWN = ["..................", "....zzz...........", "...zzzzx..........", "...zezex..........", "..CCxzmxC.........", ".CCCCCCCCks.......", "CCCdCCCCcsSs......", "sCCdCCCCc.sSSsss..", "SsCCCCCccc..sSSSS.", "Ss.CdCCccd....sS..", "sS.CCCCccd........", ".s.CCCcccd........", "...lll.LLL........", "..lll...LLL.......", "..lll....LL.......", ".bbbb...bbbb......"];
+/** one that isn't coming: bolt upright, arms down, head over on one side */
+const LISTENING = [".....zzz..", "....zzzzz.", "....zzzez.", "....zezzx.", "....xxx...", "...CCCc...", "..CCCCcc..", "..zCCCcz..", "..zCdCcz..", "..zCdCcz..", "..xCCCcx..", "...CCCc...", "...ll.L...", "...ll.L...", "...bb.bb.."];
 const step = (rows: string[], legs: string[]) => [...rows.slice(0, rows.length - legs.length), ...legs];
 /** in the order of WALKS in src/street/opening.ts, then the one that's after you, then one asleep; which way each picture faces */
 const DEAD: { rows: [string[], string[]]; left: boolean }[] = [
@@ -38,8 +43,10 @@ const DEAD: { rows: [string[], string[]]; left: boolean }[] = [
   { rows: [LURCH, step(LURCH, [".x..zllz....", "....l.zL....", "...bb..bb..."])], left: false },
   { rows: [HUNT, step(HUNT, ["..zzlLLL....", "...lz.LLL...", "...ll..LL...", "...bb...bb.."])], left: false },
   { rows: [BOWED, BOWED], left: false },
+  { rows: [BIG_UP, BIG_DOWN], left: false },
+  { rows: [LISTENING, LISTENING], left: false },
 ];
-export const HUNTING = 3, ASLEEP = 4;
+export const HUNTING = 3, ASLEEP = 4, BIG = 5, STILL = 6;
 /** killed, and lying where they fell: on their backs, and on their sides */
 const FALLEN: Record<string, string[]> = {
   back: ["..zz........", ".zzzzCCCc...", ".xezzCdCcclL", "..xxCCCcclLb", ".zz..z......"],
@@ -83,7 +90,7 @@ export function personFigure(who: string, low: boolean, stride: boolean, left: b
 
 /** One of the dead. `walks` = which way it walks (HUNTING when it's after you, with the red edge; ASLEEP on its feet). */
 export function deadFigure(walks: number, stride: boolean, rags: number, hair: number, left: boolean): Figure {
-  const pose = DEAD[walks], r = RAGS[rags % RAGS.length], h = walks === ASLEEP ? null : HAIR[hair % HAIR.length];
+  const pose = DEAD[walks], r = RAGS[rags % RAGS.length], h = walks >= ASLEEP ? null : HAIR[hair % HAIR.length];
   let rows = pose.rows[stride ? 1 : 0];
   if (h) {
     // the crown, and a strand down the back of the head
@@ -93,9 +100,9 @@ export function deadFigure(walks: number, stride: boolean, rags: number, hair: n
   }
   const p = figure(rows, {
     z: col("ash:3"), Z: col("ash:2"), x: col("ash:1"), d: col("ash:2"), e: col("ink:0"), m: col("red:0"), C: col(r[0]), c: col(r[1]),
-    l: col("dust:0"), L: col("ink:3"), b: col("ash:1"), h: h ? col(h) : 0,
-  }, walks === HUNTING ? col("red:3") : 0);
-  return { ...(left !== pose.left ? mirror(p) : p), fx: 7, fy: p.h - 3 };
+    l: col("dust:0"), L: col("ink:3"), b: col("ash:1"), h: h ? col(h) : 0, s: col("dust:4"), S: col("dust:2"), k: col("cyan:2"),
+  }, walks === HUNTING || walks === BIG ? col("red:3") : 0);
+  return { ...(left !== pose.left ? mirror(p) : p), fx: walks === BIG ? (left ? p.w - 9 : 8) : 7, fy: p.h - 3 };
 }
 
 /** One of the dead that won't get up again. */

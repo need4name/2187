@@ -140,11 +140,13 @@ export function battle(w: World, people: Person[], theirs: { n: number; good: nu
 export const cutOdds = (w: World, p: Person, doctor: Person | null, clinic: number) => {
   if (!p.bite) return 0;
   const gone = (w.t - p.bite.at) / 24 / p.bite.days;
-  return clamp(0.3 + (doctor ? able(w, doctor, "hands", "medicine") * 0.055 : 0) + clinic * 0.14 - gone * 0.55 + (w.home.stores.medicine >= 2 ? 0.1 : -0.15), 0.04, 0.97);
+  return clamp(0.2 + (doctor ? able(w, doctor, "hands", "medicine") * 0.05 : 0) + clinic * 0.12 - gone * 0.6 + (w.home.stores.medicine >= 2 ? 0.08 : -0.15) - (p.bite.tries ?? 0) * 0.2, 0.04, 0.97);
 };
+/** The same, for cutting it out, and for taking the limb off. */
+export const cutting = (base: number, limb: boolean) => clamp(base * (limb ? 1.22 : 0.78), 0.03, 0.98);
 /** Whether a limb would have to go to be sure of it: always, except early on with good hands. */
 export function cut(w: World, p: Person, doctor: Person | null, clinic: number, limb: boolean): { worked: boolean; died: boolean } {
-  const r = dice(w), base = cutOdds(w, p, doctor, clinic), can = p.bite!.where !== "shoulder", worked = r.chance(clamp(base * (limb && can ? 1.22 : 0.78), 0.03, 0.98));
+  const r = dice(w), base = cutOdds(w, p, doctor, clinic), can = p.bite!.where !== "shoulder", worked = r.chance(cutting(base, limb && can));
   w.home.stores.medicine = Math.max(0, w.home.stores.medicine - 2);
   if (doctor) learn(doctor, "medicine", 0.5);
   if (limb && can) {
@@ -153,6 +155,7 @@ export function cut(w: World, p: Person, doctor: Person | null, clinic: number, 
     if (died && r.chance(0.7)) p.hurt = 94;
     if (p.hurt >= 100) return { worked, died: true };
   } else wound(w, p, "cut", 1.3);
+  if (!worked) p.bite!.tries = (p.bite!.tries ?? 0) + 1; // it's gone deeper, and there's less left to cut
   if (worked) {
     p.bite!.gone = true;
     mark(w, p, "survivor");

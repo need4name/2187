@@ -145,6 +145,8 @@ export interface Agent {
   hair: number;
   left: boolean;
   walked: number;
+  /** a big one, or the one that only stands there */
+  kind?: "big" | "still";
 }
 export interface Lying {
   x: number;
@@ -182,7 +184,7 @@ export class Outside {
   }
   /** Match what's on the map to what the rules say; `about` = how many are only hanging round. `quick`: no time to walk. */
   match(rim: Rim, s: Siege | null, about: number, quick = false) {
-    const dead = s?.who === "dead" && !s.done ? s : null, want = (is: Agent["is"], post: Post | null = null) => this.list.filter((a) => a.is === is && (post === null || a.post === post));
+    const dead = s?.who === "dead" && !s.done ? s : null, want = (is: Agent["is"], post: Post | null = null) => this.list.filter((a) => a.is === is && !a.kind && (post === null || a.post === post)), odd = (kind: Agent["kind"]) => this.list.filter((a) => a.kind === kind && a.is !== "off");
     if (dead) {
       for (const p of POSTS) {
         const have = want("at", p), n = Math.min(MOST_AT, dead.on[p]);
@@ -193,6 +195,16 @@ export class Outside {
         }
         for (const a of have.slice(n)) this.fall(a);
       }
+      // the big ones, each at its own bit of wall, and the one that stands off and never comes nearer
+      const bigs = odd("big");
+      for (const [k, b] of dead.bigs.entries()) {
+        const slot = 5 * Math.floor(this.die.next() * 60), a = bigs[k] ?? Object.assign(this.make(b.at, "at", ...(this.fresh || quick ? rim.spot(b.at, slot, 6) : this.farOut(rim, b.at))), { kind: "big" as const, slot });
+        a.post = b.at;
+      }
+      for (const a of bigs.slice(dead.bigs.length)) this.fall(a);
+      const still = odd("still")[0];
+      if (dead.ear && !still) Object.assign(this.make(dead.ear, "at", ...(this.fresh || quick ? rim.spot(dead.ear, 7, 62) : this.farOut(rim, dead.ear))), { kind: "still" as const, slot: 7 });
+      else if (!dead.ear && still) this.fall(still);
       const inside = want("in"), n = Math.min(MOST_IN, dead.inside);
       for (let k = inside.length; k < n; k++) {
         const from = dead.broke[dead.broke.length - 1] ?? dead.from, near = want("at", from)[0] ?? this.make(from, "in", ...rim.spot(from, k, 4));
@@ -229,7 +241,7 @@ export class Outside {
     let moved = false;
     for (const a of this.list) {
       let to: P, speed = 7;
-      if (a.is === "at") to = rim.spot(a.post, a.slot, 6 + (a.slot % 5) * 3.4);
+      if (a.is === "at") to = rim.spot(a.post, a.slot, a.kind === "still" ? 62 : 6 + (a.slot % 5) * 3.4);
       else if (a.is === "in") to = [middle[0] + Math.cos(a.slot) * 34, middle[1] - 26 + Math.sin(a.slot) * 24];
       else if (a.is === "coming") to = rim.spot(a.post, a.slot, 40 + (a.slot % 9) * 9);
       else if (a.is === "off") {
@@ -255,7 +267,7 @@ export class Outside {
       if (long < 1.2) {
         if (a.is === "off") a.is = "gone";
         else if (a.is === "about" && this.die.next() < seconds * 0.12) a.slot = Math.floor(this.die.next() * 997);
-        else if (a.is === "at") a.walked += seconds * (this.die.next() < 0.5 ? 1.4 : 0);
+        else if (a.is === "at" && a.kind !== "still") a.walked += seconds * (a.kind ? 1.1 : this.die.next() < 0.5 ? 1.4 : 0);
         continue;
       }
       a.x += (dx / long) * go;

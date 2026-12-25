@@ -21,6 +21,7 @@
   "deadFirst": [5200, 6400, 8000],
   "crowdFirst": 10, "crowdEach": 0.62, "crowdSmoke": 5, "crowdLoud": 0.25,
   "bigNight": [6, 9, 15], "bigFirst": 40, "bigGrows": 20,
+  "bigOnes": 75, "bigOnesFrom": 12, "bigOneHits": 4.6, "bigOneTakes": [5, 8], "climbs": 0.0075, "standsOff": 45, "spikes": [0.055, 0.33],
   "wallWears": 0.62, "overTheWall": 0.044, "settlerFights": 0.17, "wallHurts": 0.016,
   "road": 0.55, "roadDay": 0.36, "wake": 0.26, "wakeEach": 0.011, "fever": 0.005,
   "loudFades": 14,

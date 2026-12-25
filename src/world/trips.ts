@@ -126,6 +126,11 @@ export function turnBack(w: World, g: Party) {
 /** Some of the dead have noticed them (`sure`: they're nearly on them). Ask, or let them see to it. */
 export function meet(w: World, g: Party, n: number, sure: boolean) {
   const people = partyPeople(w, g), lead = people[0];
+  // told to go quietly, and good at it: they go to ground without asking, and you only hear if it doesn't work
+  if (!sure && g.how === "quietly" && hideOdds(w, people) >= 0.7) {
+    if (dice(w).chance(hideOdds(w, people))) return;
+    sure = true;
+  }
   if (g.trouble === "call" && put(w, sure ? "caught" : "followed", { party: g.id, where: placeName(g), who: { a: lead.id, n: String(n), ...roadOdds(w, g, n) } })) return;
   if (!sure && dice(w).chance(hideOdds(w, people))) return;
   if (g.trouble === "home" || n > people.length * 1.5) runFor(w, g, n);

@@ -337,8 +337,8 @@
     "who": { "a": "most medicine" }, "where": "{a}, with {b}",
     "says": ["{b}'s bitten. You can see the teeth. {days} days, if it goes with {b} the way it goes with everyone. The sooner I start the better I like it."],
     "tags": [
-      { "icon": "blade", "word": "Cut it out", "says": "it works, sometimes", "do": "treat b", "best": true },
-      { "icon": "saw", "word": "Take the limb", "says": "surer", "do": "treat b limb" },
+      { "icon": "blade", "word": "Cut it out", "says": "{cut}", "do": "treat b", "best": true },
+      { "icon": "saw", "word": "Take the limb", "says": "{limb}", "do": "treat b limb" },
       { "icon": "wait", "word": "Wait a day", "says": "some people are slow", "do": "strain b 8" },
       { "icon": "gun", "word": "Make it quick", "says": "", "do": "mercy b; strain a 14; mood -6 'What we did for {b}'", "bad": true }
     ]
@@ -347,8 +347,8 @@
     "who": { "a": "other" }, "where": "{a}, shutting the door behind them",
     "says": ["It's {b}. When the sleeve went up I saw it. {b} knows I saw. Been walking round with that since they got back, passing people plates."],
     "tags": [
-      { "icon": "blade", "word": "Cut it out", "says": "it's late for that", "do": "treat b", "best": true },
-      { "icon": "saw", "word": "Take the limb", "says": "surer", "do": "treat b limb" },
+      { "icon": "blade", "word": "Cut it out", "says": "it's late for that. {cut}", "do": "treat b", "best": true },
+      { "icon": "saw", "word": "Take the limb", "says": "{limb}", "do": "treat b limb" },
       { "icon": "talk", "word": "Talk to {b} first", "says": "", "do": "strain b -8; loyal b 8; say 'I was going to say. After supper, I thought. Then after breakfast.' b" },
       { "icon": "gun", "word": "Make it quick", "says": "", "do": "mercy b; strain a 18; mood -8 'What we did to {b}'", "bad": true }
     ]

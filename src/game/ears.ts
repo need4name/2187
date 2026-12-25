@@ -66,6 +66,7 @@ export class Ears {
     if (!was || was.t === now.t) return out;
     const side = (p: Siege["from"]) => ({ west: -0.7, east: 0.7, north: 0, south: 0.1, gate: 0.25 })[p], much = (n: number, most: number) => Math.min(most, Math.ceil(n));
     if (now.broke > was.broke) out.push({ what: "broke", pan: side(s.broke[s.broke.length - 1]) });
+    for (const b of s.bigs.slice(0, 2)) out.push({ what: "bang", loud: 1.25, wait: 0.15 + this.r.next() * 0.5, pan: side(b.at) });
     for (let k = 0; k < much(Math.max(0, was.rounds - now.rounds), 5); k++) out.push({ what: "shot", loud: 0.7, wait: 0.12 + k * 0.17 + this.r.next() * 0.09, pan: side(s.from) * 0.8 });
     if (now.on > 0) for (const p of POSTS) if (s.on[p] > 0) for (let k = 0; k < much(s.on[p] / 5, 2); k++) out.push({ what: "bang", loud: 0.5 + Math.min(0.5, s.on[p] / 16), wait: this.r.next() * 0.9, pan: side(p), far: 0.2 });
     for (let k = 0; k < much((now.killed - was.killed) / 2, 3); k++) out.push({ what: "down", loud: 0.7, wait: 0.2 + this.r.next() * 0.8, pan: this.r.next() - 0.5, far: 0.3 });

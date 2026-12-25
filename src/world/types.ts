@@ -66,7 +66,7 @@ export interface Person {
   implants: Implant[];
   hurt: number; // 0 well, 100 dead
   wounds: Wound[];
-  bite: { at: number; where: string; days: number; known: boolean; gone: boolean } | null; // days: until it takes them; gone: it was cut out in time
+  bite: { at: number; where: string; days: number; known: boolean; gone: boolean; tries?: number } | null; // days: until it takes them; gone: it was cut out in time; tries: how often somebody's cut and missed some
   sick: number; // fever, 0 to 100
   tired: number; // 0 to 100
   strain: number; // 0 to 100
@@ -293,6 +293,12 @@ export interface Siege {
   sharp: number; // how well they find the weakest stretch, 0 to 1
   guards: Record<string, Post>;
   mates: Record<Post, number>; // settlers on each stretch
+  bigs: { at: Post; left: number }[]; // the ones that break walls down, and how much more each of them will take
+  bigCome: number; // how many of those are still on their way
+  over: number; // how many have come over the top
+  ear: Post | null; // one that stands off by itself, and the side it stands on
+  heard: boolean; // somebody's noticed it
+  tried: number; // when somebody last had a go at it
   inside: number;
   killed: number;
   guns: boolean;

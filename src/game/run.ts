@@ -406,7 +406,7 @@ export class Running {
       dead.push(zed(d));
     }
     const siege = w.siege && !w.siege.done && w.siege.who === "dead";
-    for (const a of this.outside.list) if (eyes.some((e) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 < e.r ** 2)) dead.push({ ...zed(a), after: !!siege && a.is !== "about" && a.is !== "off" });
+    for (const a of this.outside.list) if (eyes.some((e) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 < e.r ** 2)) dead.push({ ...zed(a), after: !!siege && a.is !== "about" && a.is !== "off" && a.kind !== "still", ...(a.kind ? { kind: a.kind } : {}) });
     if (!w.over && this.shows(h.middle, 180)) bodies.push(...this.folk.list);
     if (f?.lead && f.mode !== "there") for (const p of f.street.people) bodies.push({ who: p.who, x: p.x, y: p.y, walked: p.walked, left: p.left, moving: p.moving && f.mode === "walking", low: f.order?.going.pace === "creep", yours: true, ...(atHome(f.street.home, p.x, p.y) ? { tint: "blue" as const } : {}) });
     const out: Out[] = [], lights: Moment["lights"] = [];

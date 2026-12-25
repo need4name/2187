@@ -496,8 +496,8 @@ function visits(w: World) {
       if (put(w, `comes_${c.id}`, { camp: c.id, who: { b: by } })) meetCamp(w, c.id);
       return;
     }
-    if (c.met === 2 && c.pacts.some((p) => p.kind === "trade" || p.kind === "together") && w.t - (c.last.cart ?? c.pacts[0].since) > 24 * 7 && !w.calls.length && !w.table) {
-      c.last.cart = w.t;
+    if (c.met === 2 && c.pacts.some((p) => p.kind === "trade" || p.kind === "together") && w.t - (c.last.cart ?? c.pacts[0].since) > 24 * 7 && w.t - (w.last.cart ?? -999) > 24 * 4.5 && !w.calls.length && !w.table) {
+      c.last.cart = w.last.cart = w.t;
       put(w, "cart", { camp: c.id, who: { b: r.pick(c.seconds) ?? c.leader } });
       return;
     }

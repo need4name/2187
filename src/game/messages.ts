@@ -44,6 +44,7 @@ export interface Zed {
   hair: number;
   asleep: boolean;
   after: boolean;
+  kind?: "big" | "still";
 }
 /** A group that's out, seen from above: its leader's head on the string. */
 export interface Out {

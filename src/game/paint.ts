@@ -3,7 +3,7 @@
 // as plain as day. Over that go the string, the boards on places, the gates and everyone about, the furthest first. From
 // far above, a group is its leader's head on the string and the dead are small bald heads. The ground is put together
 // small, in art pixels, then blown up whole, so nothing ever falls between two pixels.
-import { ASLEEP, deadFigure, fallenFigure, HUNTING, type Figure } from "../art/figures";
+import { ASLEEP, BIG, deadFigure, fallenFigure, HUNTING, STILL, type Figure } from "../art/figures";
 import { deadHeadPixels } from "../art/heads";
 import { toCanvas, type Pixels } from "../art/pixels";
 import { pointerPixels } from "../art/pointer";
@@ -174,7 +174,7 @@ export class Painter {
     }
     const before = new Map(a.dead.map((d) => [d.id, d]));
     for (const d of b.dead) {
-      const old = before.get(d.id), was: Zed = old && Math.hypot(old.x - d.x, old.y - d.y) < 30 ? old : d, step = Math.floor(mid(was.walked, d.walked) / (d.after ? STRIDE.hunting : STRIDE.dead)) % 2 === 1, walks = d.after ? HUNTING : d.asleep ? ASLEEP : d.walks, how = shade(d.x, d.y), edge: Shade = how && d.after ? "red" : how;
+      const old = before.get(d.id), was: Zed = old && Math.hypot(old.x - d.x, old.y - d.y) < 30 ? old : d, step = Math.floor(mid(was.walked, d.walked) / (d.after ? STRIDE.hunting : STRIDE.dead)) % 2 === 1, walks = d.kind === "big" ? BIG : d.kind === "still" ? STILL : d.after ? HUNTING : d.asleep ? ASLEEP : d.walks, how = shade(d.x, d.y), edge: Shade = how && d.after ? "red" : how;
       out.push({ ...feet(was, d), figure: this.figure(`z${walks}/${step}/${d.rags}/${d.hair}/${d.left}/${edge}`, () => inDark(deadFigure(walks, step, d.rags, d.hair, d.left), edge, false)) });
     }
     for (const l of b.lying) {
