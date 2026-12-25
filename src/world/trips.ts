@@ -118,6 +118,7 @@ export function turnBack(w: World, g: Party) {
   if (!people.length || g.state === "back") return;
   const done = g.state === "out" ? clamp((w.t - g.since) / Math.max(0.1, g.far), 0.05, 1) : 1;
   g.state = "back";
+  g.turned = done;
   g.since = w.t;
   g.far = hoursTo(w, wayTo(w, g.to) * done, people, g.how) * (people.some((p) => p.hurt > 65) ? 1.3 : 1);
   g.orders = "home";

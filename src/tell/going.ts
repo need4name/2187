@@ -138,6 +138,6 @@ export function partyPage(w: World, id: string): Sheet | null {
 /** How far along they are, 0 to 1, from the gate to where they're going (and back). */
 export function along(w: World, g: Party, ahead = 0): number {
   const u = Math.max(0, Math.min(1, (w.t + ahead - g.since) / Math.max(0.05, g.far)));
-  return g.state === "out" ? u : g.state === "there" ? 1 : 1 - u;
+  return g.state === "out" ? u : g.state === "there" ? 1 : (1 - u) * (g.turned ?? 1);
 }
 export { hoursTo, wayTo, light, hours, likeOf };

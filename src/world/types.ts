@@ -226,6 +226,7 @@ export interface Party {
   state: "out" | "there" | "back";
   since: number; // when that began
   far: number; // how long the way is
+  turned?: number; // how much of the way there they'd done when they turned for home, 0 to 1
   got: Stores;
   keys: Key[];
   implants: Implant[];
