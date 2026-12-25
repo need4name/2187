@@ -58,7 +58,7 @@ export type Block =
   /** something found, laid on the table */
   | { is: "cards"; cards: { id: string; name: string; says: string; act: string; on?: boolean }[] };
 export interface Pile {
-  good: Good | "key";
+  good: Good | "key" | "talk";
   name: string;
   n: number;
   act: string;
@@ -104,4 +104,27 @@ export function actsOn(s: Sheet): string[] {
     else if (b.is === "cards") out.push(...b.cards.map((c) => c.act));
   }
   return out;
+}
+
+/** What has to wait while somebody's waiting for an answer: anything that sends people off, or lets time go by. Who does
+ *  what at home, what's being built and what's on the table can all be seen to meanwhile. */
+const WAITS = new Set(["go", "plan", "party", "walk", "talk", "table", "stake", "fit", "sun", "siege"]);
+export const waits = (act: string) => WAITS.has(act.split(":")[0]);
+/** A page read while somebody's waiting: what has to wait is there to be seen, and can't be pressed; and it says why. */
+export function meanwhile(s: Sheet, who: string): Sheet {
+  let some = false;
+  const loose = (w: Words) => w.replace(/\[([^\]|]*)\|([^\]]*)\]/g, (all, word: string, act: string) => (waits(act) ? word : all));
+  const blocks = s.blocks.map((b): Block => {
+    if (b.is === "words" || b.is === "head" || b.is === "news") return { ...b, words: loose(b.words) };
+    if (b.is === "choices" && b.items.some((c) => !c.off && waits(c.act))) {
+      some = true;
+      return { ...b, items: b.items.map((c) => (waits(c.act) ? { ...c, off: true } : c)) };
+    }
+    if (b.is === "goods" && b.rows.some((r) => r.act && waits(r.act))) {
+      some = true;
+      return { ...b, rows: b.rows.map((r) => (r.act && waits(r.act) ? { ...r, act: undefined } : r)) };
+    }
+    return b;
+  });
+  return some ? { ...s, blocks: [words(`${who} waiting for an answer first.`, { soft: true }), ...blocks] } : { ...s, blocks };
 }

@@ -92,6 +92,36 @@ describe("every link", () => {
   });
 });
 
+describe("nothing that can be pressed does nothing", () => {
+  for (const [days, seed] of [[0, 3], [40, 5], [160, 2]])
+    for (const waiting of [false, true])
+      it(`on any page, ${days} days in${waiting ? ", with somebody waiting for an answer" : ""}`, () => {
+        const start = lived(days, seed), dull: string[] = [], seen = new Set<string>(), kinds = new Set<string>();
+        start.w.calls = [];
+        const asked = () => Object.keys(EVENTS).map((id) => situation(start.w, id).w).find((w) => w.calls.length === 1 && !w.table && !w.siege && !w.inside)!;
+        const g: Game = waiting ? { ...start, w: asked() } : start, todo: Game[] = [];
+        const first = structuredClone(g);
+        act(first, "open:home");
+        todo.push(first);
+        while (todo.length) {
+          const at = todo.pop()!, v = view(at), was = JSON.stringify([at.w, at.ui]);
+          for (const a of new Set(v.sheet ? actsOn(v.sheet) : [])) {
+            // one of each kind of thing on each kind of page is enough, but every page is opened once
+            const kind = `${v.sheet!.id.split(":")[0]} ${a.split(":").slice(0, 2).join(":")}`;
+            if (a.startsWith("open:") ? seen.has(a) : kinds.has(kind)) continue;
+            (a.startsWith("open:") ? seen : kinds).add(a.startsWith("open:") ? a : kind);
+            const h = structuredClone(at);
+            act(h, a);
+            if (JSON.stringify([h.w, h.ui]) === was && !/^(save|load|export|import|title|sound)/.test(a)) dull.push(`${a} on ${v.sheet!.id}`);
+            check(h);
+            if (a.startsWith("open:") && seen.size < 90) todo.push(h);
+          }
+        }
+        expect(dull).toEqual([]);
+        expect(seen.size).toBeGreaterThan(20);
+      });
+});
+
 describe("pressing whatever's there", () => {
   for (const seed of [1, 2, 3, 4])
     it(`never breaks (${seed})`, () => {

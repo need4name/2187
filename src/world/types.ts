@@ -280,7 +280,11 @@ export interface Table {
   give: Partial<Stores>;
   take: Partial<Stores>;
   keys: string[]; // ids of keys you'd part with
+  told?: Tell[]; // and what you'd tell them, to anybody who'd sooner have that
+  says?: string; // what they've just said, when it isn't about what's on the table
 }
+/** What only you could tell somebody: how many you are, who you are, and when the watch changes. */
+export type Tell = "heads" | "names" | "watch";
 
 /** A night at the wall, half an hour at a time. */
 export interface Siege {

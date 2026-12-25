@@ -429,6 +429,11 @@ export function steal(w: World, id: string, share: number): string {
   return listed(took);
 }
 teach({
+  /** the worst of the wall takes a knock */
+  batter: (w, _, [n]) => {
+    const at = w.home.wall[worst(w).post];
+    at.health = Math.max(Math.min(at.health, 4), at.health - Number(n));
+  },
   /** Drop everything and mend: every pair of hands, till it's dark. */
   ready: (w) => {
     const all = hands(w), go = sum(all.map((p) => 0.5 + able(w, p, "strength", "building") * 0.06)) * 0.5 + w.home.settlers * 0.18;

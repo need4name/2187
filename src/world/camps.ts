@@ -13,8 +13,8 @@ import { best, canCarry, partyPeople, quiet, whereIs } from "./places";
 import { teach } from "./script";
 import { bond } from "./ties";
 import { atCamp, smoke, turnBack } from "./trips";
-import { GOODS, NATURES, type Camp, type Good, type Pact, type Party, type Person, type Stores, type Table, type Temper, type World } from "./types";
-import { amounts, cap, inWords, isAre, likely, roughly } from "./words";
+import { GOODS, NATURES, type Camp, type Good, type Pact, type Party, type Person, type Stores, type Table, type Tell, type Temper, type World } from "./types";
+import { CALLED, amounts, cap, inWords, isAre, likely, roughly } from "./words";
 import voices from "../content/world/voices.json";
 
 interface Sort {
@@ -89,6 +89,13 @@ export function because(w: World, id: string, why: string, worth: number, fades 
 // ------------------------------------------------------------------------------------------ what things are worth
 const WORTH: Record<Good, number> = { food: 1, water: 1, medicine: 4.2, timber: 0.7, charge: 1.5, rounds: 1.1, parts: 1.6, filters: 1.8, plm: 4, papers: 6 };
 export const KEY_WORTH = 60;
+/** Some neighbours would sooner have an answer than anything in a bag. Each can be given once, and it's kept. */
+export const TELLS: Record<Tell, { name: string; worth: number; seen: number; helped: number }> = {
+  heads: { name: "How many we are", worth: 12, seen: 8, helped: 4 },
+  names: { name: "Everybody's names", worth: 24, seen: 10, helped: 5 },
+  watch: { name: "When the watch changes", worth: 40, seen: 14, helped: 8 },
+};
+export const tellable = (w: World, id: string): Tell[] => (w.camps[id].temper === "machines" ? (Object.keys(TELLS) as Tell[]).filter((k) => !w.flags[`gave${k}`]) : []);
 const NEEDS: Record<Good, number> = { food: 5, water: 5, medicine: 0.5, timber: 1.2, charge: 1, rounds: 1.5, parts: 1, filters: 0.6, plm: 0.4, papers: 0.15 };
 /** What one of something is worth to them today: what it is, how much they need it, and how little of it they have. */
 export function worthTo(w: World, id: string, g: Good): number {
@@ -108,7 +115,7 @@ export interface Weighed {
 export function weighTable(w: World, t: Table): Weighed {
   const c = w.camps[t.camp], like = likeOf(w, t.camp), who = t.party ? partyPeople(w, w.parties.find((g) => g.id === t.party)!) : athome(w).filter((p) => ageOf(w, p) > 14);
   const talker = who.length ? best(who, (p) => able(w, p, "charm", "bargaining")) : null, tongue = talker ? able(w, talker, "charm", "bargaining") : 3;
-  const give = sum(GOODS.map((g) => (t.give[g] ?? 0) * worthTo(w, t.camp, g))) + t.keys.length * KEY_WORTH * (c.temper === "machines" ? 1.7 : 0.6);
+  const give = sum(GOODS.map((g) => (t.give[g] ?? 0) * worthTo(w, t.camp, g))) + t.keys.length * KEY_WORTH * (c.temper === "machines" ? 1.7 : 0.6) + sum((t.told ?? []).map((k) => TELLS[k].worth));
   const ask = SORTS[c.temper].asks * clamp(1.3 - like * 0.005 - (tongue - 5) * 0.022 - (c.pacts.some((p) => p.kind === "trade" || p.kind === "together") ? 0.12 : 0), 0.68, 1.7);
   const take = sum(GOODS.map((g) => (t.take[g] ?? 0) * worthTo(w, t.camp, g))) * ask, ratio = take > 0 ? give / take : give > 0 ? 9 : 0;
   const is = give <= 0 && take <= 0 ? "nothing" : ratio < 0.55 ? "insult" : ratio < 0.86 ? "more" : ratio < 1 ? "nearly" : ratio < 1.45 ? "yes" : "over";
@@ -120,6 +127,12 @@ const say = (temper: Temper, is: string, r: ReturnType<typeof dice>) => r.pick((
 export function voice(w: World, id: string, what: string): string {
   const c = w.camps[id], l = V[c.temper][what] as string[] | undefined;
   return l ? dice(w).pick(l) : "";
+}
+/** There's nothing here they'd take for it. What they'd take instead, in their own words. */
+export function wouldDo(w: World, t: Table): string {
+  const l = V[w.camps[t.camp].temper].table as Said, left = tellable(w, t.camp).length > (t.told?.length ?? 0);
+  const want = GOODS.filter((g) => g !== "plm").sort((a, b) => worthTo(w, t.camp, b) / WORTH[b] - worthTo(w, t.camp, a) / WORTH[a])[0];
+  return dice({ dice: Math.floor(w.t * 3 + 11) }).pick(left ? l.tell : l.empty).replace("{good}", CALLED[want]).replace("{Good}", cap(CALLED[want]));
 }
 /** What would tip it: more of something you've got that they want, or less of what you're after. */
 export function fillGap(w: World, t: Table, mine: Partial<Stores>): Table {
@@ -143,7 +156,7 @@ export function strike(w: World, t: Table): boolean {
   if (x.ratio < 1 || (t.party && !g)) return false;
   const mine = g ? (g.with ?? {}) : w.home.stores, to = g ? g.got : w.home.stores;
   if (GOODS.some((k) => (t.give[k] ?? 0) > ((mine as Partial<Stores>)[k] ?? 0) + 0.5 || (t.take[k] ?? 0) > spare(w, t.camp, k) + 0.5) || weigh(t.take) > t.room + 0.5) return false;
-  const giving = weigh(t.give) + t.keys.length > 0, taking = weigh(t.take) > 0;
+  const giving = weigh(t.give) + t.keys.length + (t.told?.length ?? 0) > 0, taking = weigh(t.take) > 0;
   addStores(mine as Stores, t.give, -1);
   addStores(c.stores, t.give);
   addStores(c.stores, t.take, -1);
@@ -169,6 +182,11 @@ export function strike(w: World, t: Table): boolean {
       w.below.helped += 9;
       w.below.keys = clamp(w.below.keys + 14);
     }
+  }
+  for (const k of t.told ?? []) {
+    w.flags[`gave${k}`] = w.t;
+    w.below.helped += TELLS[k].helped;
+    w.below.seen = clamp(w.below.seen + TELLS[k].seen);
   }
   if (c.temper === "machines") {
     w.below.helped += (t.give.papers ?? 0) * 0.8 + (t.give.parts ?? 0) * 0.02;

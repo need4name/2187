@@ -23,12 +23,13 @@ function Knots({ n, of, bad = false }: { n: number; of: number; bad?: boolean })
   return <PixelArt art={art} />;
 }
 function Choices({ items }: { items: Choice[] }) {
+  const { theme } = useStage();
   const long = items.some((c) => c.word.length + (c.says?.length ?? 0) > 62 || c.word.length > 30);
   return (
     <div className={`choices ${long || items.length === 1 ? "one" : ""}`}>
       {items.map((c, i) => (
         <Press key={`${c.act}/${i}`} look={c.off ? "off" : c.best ? "gold" : "plain"} act={c.act} off={c.off} label={c.says ? `${c.word}: ${c.says}` : c.word} className="choice">
-          <span className="choice-icon">{c.icon && <Icon name={c.icon} ink={c.best && !c.off ? col("ink:2") : undefined} />}</span>
+          <span className="choice-icon">{c.icon && <Icon name={c.icon} ink={c.off ? theme.offInk : c.best ? col("ink:2") : undefined} />}</span>
           <span className="choice-words">
             <b><Words words={c.word} /></b>
             {c.says && <span className={c.bad ? "says bad" : "says"}><Words words={c.says} /></span>}
@@ -41,7 +42,7 @@ function Choices({ items }: { items: Choice[] }) {
 const Token = ({ pile, onTable = false }: { pile: Pile; onTable?: boolean }) => (
   <Press look={pile.off ? "off" : onTable ? "gold" : "plain"} act={pile.act} off={pile.off} label={`${pile.n} ${pile.name}`} className="token">
     <Icon name={pile.good} ink={onTable ? col("ink:2") : undefined} />
-    <b>{pile.good === "key" ? "" : pile.n}</b>
+    <b>{pile.good === "key" || pile.good === "talk" ? "" : pile.n}</b>
     <span className="says">{pile.name}</span>
   </Press>
 );

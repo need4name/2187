@@ -4,7 +4,7 @@ import said from "../content/world/said.json";
 import { STEP, step, stopped } from "../world/advance";
 import { dayOf, hourOf, isDark, light, nextPart } from "../world/calendar";
 import { answer } from "../world/calls";
-import { fillGap, spare as spareOf, strike, talkAt } from "../world/camps";
+import { fillGap, spare as spareOf, strike, talkAt, tellable, wouldDo } from "../world/camps";
 import { GROUNDS, N, NEARBY, PLACE, PLACES } from "../world/content";
 import { inTurn, sum } from "../world/dice";
 import { dealFor, errands, inGame, isSmall, seeToIt, unseen } from "../world/errands";
@@ -17,10 +17,11 @@ import { tieUp, thinker } from "../world/story";
 import { streetAt } from "../world/streets";
 import { reckon, send, standAt, turnBack } from "../world/trips";
 import { partyPeople } from "../world/places";
-import { GOODS, POSTS, type For, type Good, type How, type Job, type Person, type Post, type Trouble, type World } from "../world/types";
+import { GOODS, POSTS, type For, type Good, type How, type Job, type Person, type Post, type Tell, type Trouble, type World } from "../world/types";
 import { cap, capitals } from "../world/words";
 import { clock } from "../tell/home";
 import { HOWS, TROUBLES, whys, wouldGo } from "../tell/going";
+import { waits } from "../tell/blocks";
 import { ourSide } from "../tell/camps";
 import { enter, indoorsAct } from "./indoors";
 import type { Game, Plan, Stakes, Ui } from "./types";
@@ -130,7 +131,7 @@ export function act(g: Game, a: string): void {
       if (ui.run) halt(g);
       return;
   }
-  if (asked) return; // one thing at a time: they're waiting for an answer
+  if (asked && waits(verb)) return; // they're waiting for an answer
 
   switch (verb) {
     // --- people
@@ -445,6 +446,7 @@ function table(g: Game, what: string, which: string) {
   const { w, ui } = g, t = w.table;
   if (!t) return;
   const mine = ourSide(w, t) as Record<Good, number>, k = which as Good, much = HANDFUL[k] ?? 1;
+  delete t.says;
   const some = (side: "give" | "take", n: number) => {
     const now = Math.max(0, (t[side][k] ?? 0) + n);
     if (now < 1) delete t[side][k];
@@ -464,14 +466,23 @@ function table(g: Game, what: string, which: string) {
     case "key":
       if (w.home.keys.some((q) => q.id === which)) t.keys = t.keys.includes(which) ? t.keys.filter((q) => q !== which) : [...t.keys, which];
       return;
-    case "fill":
-      w.table = fillGap(w, t, mine);
+    case "tell": {
+      const l = t.told ?? [], x = which as Tell;
+      if (tellable(w, t.camp).includes(x)) t.told = l.includes(x) ? l.filter((q) => q !== x) : [...l, x];
       return;
+    }
+    case "fill": {
+      // nothing we've brought would do: what we asked for stays where it is, and they say what would
+      const got = fillGap(w, t, mine);
+      if (weigh(got.take)) w.table = got;
+      else t.says = wouldDo(w, t);
+      return;
+    }
     case "strike":
       if (!strike(w, t)) return;
       w.table = null;
       ui.pages = [];
-      return say(g, t.party ? (w.parties.find((p) => p.id === t.party)?.people[0] ?? null) : null, "Done. Everybody shook on it.", t.party ?? undefined);
+      return say(g, t.party ? (w.parties.find((p) => p.id === t.party)?.people[0] ?? null) : null, w.camps[t.camp].temper === "machines" ? "Done. It thanked us. Then it thanked us again." : "Done. Everybody shook on it.", t.party ?? undefined);
     case "leave":
       w.table = null;
       ui.pages = [];
