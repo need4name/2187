@@ -87,11 +87,6 @@ export function Head({ who }: { who: string }) {
 export function Icon({ name, ink }: { name: string; ink?: number }) {
   const { theme } = useStage(), c = ink ?? theme.ink;
   const art = useMemo(() => {
-    if (name === "sun") {
-      const a = new Art(17, 17);
-      sun(a, 8, 8, 3, c);
-      return a;
-    }
     const rows = ICONS[SAME[name] ?? name] ?? ICONS.wait, a = new Art(Math.max(...rows.map((r) => r.length)), rows.length);
     a.rows(rows, 0, 0, c);
     return a;

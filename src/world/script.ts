@@ -180,6 +180,8 @@ export const DOES: Record<string, Does> = {
   rations: (w, _, [how]) => (w.home.rations = how as "full" | "short"),
   /** You go in with them: the board takes it from here (inside.ts). */
   board: () => undefined,
+  /** Somebody's to go and say it in person: who, and when, is for you to say next. */
+  envoy: () => undefined,
   /** So many of the hundred nobody really knows go and look for somewhere better. */
   thin: (w, _, [n]) => {
     const go = Math.min(w.home.settlers, Math.max(1, Math.round((w.home.settlers * Number(n)) / 100)));

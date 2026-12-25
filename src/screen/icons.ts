@@ -1,7 +1,6 @@
 // Every icon in the game, placed by hand, one ink. Never emoji (bible 14.2). The seven that stand for goods are the
 // same shapes as the boards on the map: a fork, waves, a cross, a bolt, crossed blades, a hammer, a key.
 import type { Art } from "../art/pixels";
-import { sun } from "../ui/look";
 
 export const ICONS: Record<string, string[]> = {
   sun: [
@@ -75,11 +74,10 @@ export const ICONS: Record<string, string[]> = {
   build: ["....#########.....", "..#############...", ".################.", "..#############...", "....####.#####....", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........", ".......###........"],
 };
 export const SAME: Record<string, string> = { home: "church", key: "keys" };
-export const hasIcon = (name: string) => name === "sun" || (SAME[name] ?? name) in ICONS;
+export const hasIcon = (name: string) => (SAME[name] ?? name) in ICONS;
 
 /** An icon with its middle at a place. */
 export function icon(art: Art, name: string, cx: number, cy: number, c: number) {
-  if (name === "sun") return sun(art, cx, cy, 3, c);
   const rows = ICONS[SAME[name] ?? name] ?? ICONS.wait, w = Math.max(...rows.map((r) => r.length));
   art.rows(rows, Math.floor(cx - w / 2), Math.floor(cy - rows.length / 2), c);
 }

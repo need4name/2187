@@ -94,7 +94,9 @@ export function act(g: Game, a: string): void {
       ui.pages = [];
       ui.saying = null;
       w.flags[`said:${c.what}`] = i;
+      const envoy = c.tags[i].do === "envoy" ? c.camp : null;
       answer(w, x, i);
+      if (envoy && !w.calls.length) return go(g, "camp", envoy, "talk");
       if (w.table) push(g, "table");
       if (w.siege?.played) {
         look(g, "wall");

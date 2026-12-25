@@ -140,7 +140,7 @@ function ask(g: Game, v: View): Partial<View> {
   return { mode: "asked", note: noteOf(w, c), tags: answersTo(c), dim: true, big: { ...v.big, what: "stop", word: "Stopped", act: "", off: true }, small: { icon: "home", word: "Home", act: "open:home" }, sheet, shut: sheet ? "shut" : null };
 }
 function withPage(g: Game, v: View, top: string | undefined, kept?: Kept): View {
-  if (g.w.table) return { ...v, sheet: page(g, "table"), shut: null, note: null, tags: [], big: { ...v.big, off: true } };
+  if (g.w.table) return { ...v, sheet: page(g, "table"), shut: null, note: null, tags: [], big: { ...v.big, off: true }, small: { icon: "back", word: "Leave it", act: "table:leave" } };
   const sheet = top ? page(g, top, kept) : null;
   return sheet ? { ...v, sheet, shut: g.ui.pages.length > 1 ? "back" : "shut" } : v;
 }

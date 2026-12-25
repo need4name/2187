@@ -8,7 +8,7 @@ import { battle } from "./fights";
 import { addStores, mood, weigh } from "./home";
 import { die, tell } from "./lives";
 import { GOOD, hands, raided } from "./night";
-import { able, against, ageOf, athome, heads, learn, makePerson, ours, stat } from "./people";
+import { able, against, ageOf, athome, canGo, heads, learn, makePerson, ours, stat } from "./people";
 import { best, canCarry, partyPeople, quiet, whereIs } from "./places";
 import { teach } from "./script";
 import { bond } from "./ties";
@@ -266,9 +266,12 @@ export function talkAt(w: World, id: string, g: Party | null) {
   x.from = c.leader;
   x.says = voice(w, id, c.war != null ? "war" : like < -15 ? "cold" : like < 30 ? "cool" : "warm");
   c.last.talk = w.t;
-  const keep = x.tags.filter((t) => t.do !== "gohome");
+  // over the radio you can ask, and you can lean on them. Anything that needs a hand shaken needs somebody there
+  const keep = x.tags.filter((t) => t.do !== "gohome" && (g || SAID.test(t.do)));
+  if (!g && canGoAt(w)) keep.push({ icon: "walk", word: "Send somebody over", says: "it's better said to their face", do: "envoy" });
   x.tags = [...keep.slice(0, 4), ...x.tags.filter((t) => t.do === "gohome")];
 }
+const SAID = /^(favour|gossip|leverage)$/, canGoAt = (w: World) => athome(w).some((p) => canGo(w, p) && p.id !== w.leader);
 
 // ------------------------------------------------------------------------------------------ taking it instead
 export const sneakOdds = (w: World, g: Party) => {

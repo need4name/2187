@@ -10,7 +10,7 @@ import type { Order } from "../street/state";
 import { ears, step, type Going, type Happened, type Nest, type Person, type Street } from "../street/street";
 import { inWords, roughly, say, type Said } from "../street/words";
 import type { Tag } from "../street/plan";
-import { alongRoute, findRoute } from "../walk/nav";
+import { alongRoute, findRoute, locate } from "../walk/nav";
 import { makeWalk } from "../walk/walker";
 import { isDark } from "../world/calendar";
 import { put } from "../world/calls";
@@ -27,7 +27,7 @@ import { cutAt, placeAt } from "./tracks";
 const STILL_SO = new Set<Said["line"]>(["asleep", "stirring", "woken", "close", "heard", "woke", "worse", "still"]);
 const STRAIGHTENS = 1.5, STAYS_LOW = 30, AT_THE_DOOR = 4, PASSING = 100;
 const GATHER = 260, AGAIN = 100; // how far round them the dead are looked after, and how far they go before that's looked at again
-const APART = 11;
+const APART = 11, ROOM = 30;
 /** An hour of the day, in one step of the street. */
 export const STEP_HOURS = (R.tick * R.dayRuns) / 3600;
 
@@ -63,6 +63,22 @@ export class Foot {
     this.street = { clock: 12, people: [], dead: [], away: [], sorted: null, nests: [], nextId: 5e6, home: { ring: h.ring, middle: h.middle, gate: h.gate, fire: h.fire } as Home };
     party.street = true;
     this.lay(line, at);
+    this.room();
+  }
+  /** They'd never have walked right into anybody: whoever's too near when you take hold of them is a bit further off. */
+  private room() {
+    const s = this.street, { people } = s, off = (x: number, y: number) => Math.min(...people.map((p) => Math.hypot(p.x - x, p.y - y)));
+    if (!people.length) return;
+    s.dead = s.dead.flatMap((d) => {
+      if (d.mood === "after" || off(d.x, d.y) >= ROOM) return [d];
+      const by = people.reduce((a, b) => (Math.hypot(b.x - d.x, b.y - d.y) < Math.hypot(a.x - d.x, a.y - d.y) ? b : a)), from = Math.atan2(d.y - by.y, d.x - by.x);
+      for (let k = 0; k < 26; k++) {
+        const a = from + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.42, r = ROOM + 3 + (k % 6) * 5, x = by.x + Math.cos(a) * r, y = by.y + Math.sin(a) * r;
+        if (locate(this.town.theirs, x, y) >= 0 && off(x, y) >= ROOM) return [{ ...d, x, y, spot: [x, y] as [number, number], path: [], goal: null, aim: null }];
+      }
+      this.crowd.taken.delete(d.id);
+      return [];
+    });
   }
   private get nav() {
     return this.town.nav;

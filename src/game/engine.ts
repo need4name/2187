@@ -163,7 +163,8 @@ export class GameEngine {
     this.aim = aim;
     this.speed = { x: 0, y: 0 };
     if (!this.mapped) return;
-    const wide = x1 - x0 > 4 || y1 - y0 > 4, level = wide ? cam.levelFor(x1 - x0, y1 - y0, SPARE, aim.nearest) : aim.nearest;
+    // somebody speaking up doesn't send the view higher: it only moves over to leave them room
+    const wide = x1 - x0 > 4 || y1 - y0 > 4, level = !wide ? aim.nearest : glide && this.mode === "asked" ? was : cam.levelFor(x1 - x0, y1 - y0, SPARE, aim.nearest);
     if (!glide || wide) cam.level = level;
     if (!glide || cam.level !== was) cam.look(...cam.centre((x0 + x1) / 2, (y0 + y1) / 2));
     if (cam.level !== was) this.tell.level(cam.level);

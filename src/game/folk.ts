@@ -117,7 +117,9 @@ export class Folk {
       if (job === "make") return put("make", by("stove") ?? by("crates") ?? h.fire);
       if (job === "train") return put("train", [h.middle[0] + 40, h.middle[1] - 6]);
       if (job === "doctor" || job === "study" || job === "teach") return put(job, by("cloth") ?? h.fire);
-      put("rest", [h.fire[0] + Math.cos(i * 2.4) * 13, h.fire[1] + Math.sin(i * 2.4) * 10]);
+      // nothing asked of them: some by the fire, the rest wherever they've made themselves at home
+      const mine = i % 3 ? null : ([by("tent", i), by("beds", i + 1), by("cloth"), by("tanks", i)][(i / 3) % 4 | 0] ?? null);
+      put("rest", mine ?? [h.fire[0] + Math.cos(i * 2.4) * (13 + i), h.fire[1] + Math.sin(i * 2.4) * (10 + i * 0.7)]);
     });
     // and the ones nobody's introduced
     const n = Math.min(12, h.settlers);
@@ -128,7 +130,7 @@ export class Folk {
       this.set(town, who, `post:${post}:${k}`, () => rim.spot(post, 31 + k * 7, -7), false, instant);
     }
     for (let k = mate + 1; k <= n; k++) {
-      const who = `any:${k}`, spots = [by("tent", k), by("beds", k), by("cloth"), by("crates"), h.fire, by("tanks", k)].filter((s): s is P => !!s);
+      const who = `any:${k}`, spots = [by("tent", k), by("beds", k), by("cloth"), by("crates"), h.fire, by("tanks", k), by("stove"), by("racks", k), by("wood")].filter((s): s is P => !!s);
       here.add(who);
       if (bed || siege) this.set(town, who, "in", () => door, true, instant);
       else this.set(town, who, "about", () => this.stand(yard, town, spots[k % spots.length], who), false, instant);

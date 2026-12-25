@@ -25,7 +25,7 @@ export function walkView(g: Game, f: Foot, v: View): View {
     const t = f.tags!.find((q) => q.pace === pace)!;
     return { icon: pace, word: WORD[pace], says: t.says, act: `foot:${pace}`, bad: t.bad, best: f.best === pace };
   }) : [];
-  if (f.mode === "choosing") tags.push({ icon: "wait", word: "Wait", says: "and see", act: "foot:wait" });
+  if (f.mode === "choosing" && !f.chased) tags.push({ icon: "wait", word: "Wait", says: "and see", act: "foot:wait" });
   const extra: Choice[] = f.mode === "still" && !f.chased ? [{ icon: "wait", word: "Wait here", says: "stay low", act: "foot:wait" }, { icon: "home", word: "Leave them to it", says: "go up, and look on", act: "above" }] : [];
   return {
     ...v, mode: "walk", line, faces, tiles: null, facts: [], sheet: v.sheet, shut: v.shut, tags: tags.length ? tags : f.mode === "still" ? extra : [],
