@@ -2,6 +2,16 @@
   "about": "Things the rules put to you when they happen: on the road, at a door, at the wall, at somebody else's gate, and in people's lives. `who` finds somebody for each part (src/world/calls.ts), `do` is what comes of an answer (src/world/script.ts). {n} is a number, in words.",
 
   "followed": {
+    "one": [
+      "There's one behind us. It's not seen us. It's heard something, though.",
+      "Don't turn round. One of them, back by the bus shelter, and it's going where we're going.",
+      "We've picked one up. It's not hurrying. They don't, do they, till they do.",
+      "Something's got its attention, and I think it's us. Just the one, over the road.",
+      "Stop. Stop walking. One behind us, and it's stopped as well. No, it hasn't.",
+      "One on our tail. It's in slippers. It's keeping up.",
+      "I thought that was our own feet. It isn't. It's one of them.",
+      "We kicked a tin. I kicked a tin. There's one of them coming to see about it."
+    ],
     "says": [
       "There's {n} behind us. They've not seen us. They've heard something, though.",
       "Don't turn round. {n} of them, back by the bus shelter, and they're going where we're going.",
@@ -15,13 +25,22 @@
       "Keep walking, keep talking. {n}, behind the van. Don't look at the van."
     ],
     "tags": [
-      { "icon": "creep", "word": "Go to ground", "says": "wait for them to pass: {hides}", "do": "hide", "best": true },
+      { "icon": "creep", "word": "Go to ground", "says": "and lie low: {hides}", "do": "hide", "best": true },
       { "icon": "run", "word": "Pick up the pace", "says": "{runs}", "do": "hurry" },
       { "icon": "blade", "word": "Turn and fight", "says": "{fights}", "do": "fight" },
       { "icon": "home", "word": "Come home", "says": "with what you've got", "do": "gohome" }
     ]
   },
   "caught": {
+    "one": [
+      "It's on us. Only the one, but it's on us.",
+      "Came round the corner and there it was. It's looking right at us.",
+      "Too close. It's too close. Where did it come from?",
+      "It was behind the fence the whole time. There isn't a fence any more.",
+      "One of them, and it's between us and the way home.",
+      "It had hold of my sleeve before I saw it. Quick.",
+      "It was lying down. We thought it was only lying down."
+    ],
     "says": [
       "They're on us. {n} of them.",
       "Came round the corner and there they were. {n}. They're looking right at us.",
@@ -40,6 +59,14 @@
     ]
   },
   "door": {
+    "one": [
+      "We're at the door. I can hear one of them in there. Only the one, I think.",
+      "Dark in there. There's one, just the other side of the door. I can hear its feet.",
+      "Put my ear to it. One of them. It sounds asleep. They always sound asleep.",
+      "I had a look through the letterbox. There's one, facing the wall, like it's been told off.",
+      "You can see it through the blinds. Just the one. It sways a bit. That's how you know it's asleep.",
+      "Something's knocking in there. Slowly. It's one of them, walking into a door."
+    ],
     "says": [
       "We're at the door. I can hear them. {about}, I'd say, all breathing at once.",
       "Dark in there. {about}. One's just the other side of the door, I can hear its feet.",
@@ -101,6 +128,12 @@
     ]
   },
   "woken": {
+    "one": [
+      "It's awake. We're in the back room with a table against the door.",
+      "Something went over and it got up. We can hear it in the front.",
+      "I trod on a crisp packet. One crisp packet. It's up, and it's looking for it.",
+      "It was going so well. It's awake, and it's between us and the way in."
+    ],
     "says": ["They're awake. {about} of them. We're in the back room with a table against the door.", "Something went over and they all got up. {about}. We can hear them in the front.", "That's them up. {about}. We're under the counter, and they're going round and round it.", "Somebody's alarm clock. Months, it's sat there, and it goes off now. {about}, all on their feet.", "I trod on a crisp packet. One crisp packet. {about}, and they're all looking for it.", "It was going so well. {about} awake, and they're between us and the way in."],
     "tags": [
       { "icon": "run", "word": "Out the back", "says": "{runs}, but not with everything", "do": "run", "best": true },

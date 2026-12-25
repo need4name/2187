@@ -31,6 +31,8 @@ export const R = {
   settles: data.settleAgain,
   /** this close, one of them notices you even if you make no sound */
   bumps: u(data.bumpsInto),
+  /** and one that's awake may sway this much nearer before anybody can do anything about it */
+  sways: u(data.sways),
   catches: u(data.catches),
   /** seconds between hearing you and coming */
   startles: data.startles,
@@ -55,6 +57,17 @@ export const R = {
   comesOut: data.comesOutEvery,
   /** the dead further off than this stand still until you're nearer: nobody can see them */
   awake: u(data.awakeWithin),
+  /** besides going round them */
+  tricks: { reach: u(data.tricks.reach), lands: data.tricks.lands.map(u) as [number, number], clear: u(data.tricks.clear), clatter: u(data.tricks.clatter), goes: u(data.tricks.goes), looks: data.tricks.looks },
+  /** the ones that aren't like the rest */
+  kinds: {
+    share: { quick: data.kinds.quick.share / 100, big: data.kinds.big.share / 100, ear: data.kinds.ear.share / 100 },
+    /** how many times as many of them there are, by the day and by how far things have got */
+    many: (day: number, phase: number) => Math.min(1, Math.max(0, (day - data.kinds.from + 1) / (data.kinds.full - data.kinds.from + 1))) * (1 + data.kinds.more * phase),
+    quick: { speed: data.kinds.quick.speed, afterDark: data.kinds.quick.afterDark, counts: data.kinds.quick.counts },
+    big: { speed: data.kinds.big.speed, counts: data.kinds.big.counts },
+    ear: { hears: data.kinds.ear.hears, most: u(data.kinds.ear.most), tells: u(data.kinds.ear.tells) },
+  },
   byDay: {
     wandering: {
       // per square map unit

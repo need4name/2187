@@ -23,6 +23,8 @@ export interface Written {
   camp?: string; // a camp's id, or a temper, or "any"
   where?: string;
   says: string[];
+  /** what's said when there's only one of them */
+  one?: string[];
   tags?: (Omit<Tag, "do" | "best"> & { do: string; if?: string; best?: boolean | string })[]; // `best`: what most people would do, always or only when something's so
   until?: number; // hours
   then?: string;
@@ -124,7 +126,7 @@ export function put(w: World, id: string, given: { who?: Record<string, string>;
   if (e.when?.includes("them") && camp && !holds(w, e.when.replace(/them/g, camp))) return null;
   c.where = fillIn(w, c, given.where ?? e.where ?? (who.a ? "{a}" : camp ? "{camp}" : ""));
   if (GAP.test(c.where)) return null; // whoever would have said it isn't here
-  c.says = fillIn(w, c, inTurn(w, id, e.says));
+  c.says = fillIn(w, c, e.one && who.n === "1" ? inTurn(w, `${id}:one`, e.one) : inTurn(w, id, e.says));
   w.last[id] = w.t;
   if (e.now) run(w, c, read(e.now));
   const so = (x: string) => holds(w, x.replace(/them/g, camp ?? "nobody"));

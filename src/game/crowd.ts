@@ -4,7 +4,7 @@
 // rest of the time what they do here is only to be looked at. Nights at the wall are settled by src/world/night.ts.
 import { hashSeed } from "../lineage/rng";
 import { scatter, type Placed } from "../street/scatter";
-import type { Dead } from "../street/street";
+import { kindOf, listensToday, type Dead } from "../street/street";
 import { straightWay, type Nav } from "../walk/nav";
 import { inside, onRing } from "../world/land";
 import { POSTS, type P, type Post, type Siege } from "../world/types";
@@ -45,6 +45,10 @@ export class Crowd {
   readonly byNight: Dead[];
   private grid = new Map<number, Dead[]>();
   private rank: Float32Array;
+  /** where each one falls between 0 and 1: which of them aren't like the rest */
+  private sort: Float32Array;
+  private more = -1;
+  private day = -1;
   private shade: Uint8Array;
   private die = new Quick(77);
   dark = false;
@@ -61,13 +65,24 @@ export class Crowd {
     this.byNight = night.map((p, i) => ({ ...standing(day.length + i, seed, p), mood: "wandering" as const }));
     this.rank = new Float32Array(day.length + night.length);
     this.shade = new Uint8Array(day.length + night.length);
+    this.sort = new Float32Array(day.length + night.length);
     for (const d of [...this.byDay, ...this.byNight]) {
+      this.sort[d.id] = (hashSeed(seed, `k${d.id}`) % 10007) / 10007;
       this.rank[d.id] = (hashSeed(seed, `r${d.id}`) % 10007) / 10007;
       this.shade[d.id] = d.mood === "asleep" ? 1 : 0;
       const k = Math.floor(d.spot[1] / CELL) * 4096 + Math.floor(d.spot[0] / CELL), l = this.grid.get(k);
       if (l) l.push(d);
       else this.grid.set(k, [d]);
     }
+    this.sorts(1, 0);
+  }
+  /** More of them turn out not to be like the rest, the further on things get. The ones that stand and listen take it in
+   *  turns, a day each; those that sleep in the shade never do. */
+  sorts(more: number, day: number) {
+    if (more === this.more && day === this.day) return;
+    this.more = more;
+    this.day = day;
+    for (const l of [this.byDay, this.byNight]) for (const d of l) d.kind = kindOf(this.sort[d.id], more) ?? (!this.shade[d.id] && listensToday(this.sort[d.id], day, more) ? "ear" : undefined);
   }
   /** Is this one out just now? */
   isOut = (d: Dead) => !d.inside && (d.id >= this.rank.length || this.rank[d.id] < this.left * (d.id < this.byDay.length ? 1 : this.dark ? 0.7 : this.cold * 0.5));
@@ -110,7 +125,7 @@ export class Crowd {
   /** A little shuffling about, near where they always are. */
   stir(list: readonly Dead[], seconds: number, nav: Nav, speed = 2.2) {
     for (const d of list) {
-      if (d.mood === "asleep" || this.taken.has(d.id)) continue;
+      if (d.mood === "asleep" || d.kind === "ear" || this.taken.has(d.id)) continue;
       if (d.path.length < 2) {
         d.wait -= seconds;
         if (d.wait > 0) continue;

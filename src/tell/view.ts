@@ -43,7 +43,7 @@ export interface Due {
   tomorrow: boolean;
 }
 export interface Big {
-  what: "sun" | "lamp" | "stop" | "send" | "build" | "step";
+  what: "sun" | "lamp" | "stop" | "send" | "build" | "step" | "wait";
   word: string;
   act: string;
   off?: boolean;

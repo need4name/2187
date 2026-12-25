@@ -9,6 +9,7 @@ import { pieceAt } from "../street/marks";
 import { atHome, lookout } from "../street/home";
 import { chased, inSight, near, sightOf } from "../street/plan";
 import { R, type Pace } from "../street/rules";
+import { clamp } from "../world/dice";
 import type { Kept } from "../tell/pages";
 import { asking } from "../tell/calls";
 import { airOf, openingAir, type Air, type Cue } from "../tell/heard";
@@ -112,6 +113,7 @@ export class Running {
     if (g.ui.run?.kind !== "days") this.crowd.turn(isDark(w.t));
     this.crowd.left = Math.max(0.05, Math.min(1.5, w.dead.town / Math.max(1, w.dead.first)));
     this.crowd.cold = coldDead(weatherOf(w, dayOf(w.t)).heat);
+    this.crowd.sorts(R.kinds.many(dayOf(w.t), w.below.phase), dayOf(w.t));
     this.tend(g.ui.run?.kind === "days");
     const s = w.siege;
     if (s && !s.done) this.lastSiege = { t: s.t, killed: s.killed };
@@ -157,6 +159,11 @@ export class Running {
     if (!f || asking(this.w)) return;
     if (what === "creep" || what === "walk" || what === "run") f.choose(what as Pace);
     else if (what === "wait") f.wait();
+    else if (what === "put" || what === "let") f.trying(what);
+    else if (what === "throw") {
+      if (f.trick?.is === "throw") this.heard.push({ what: "tin", pan: clamp((f.trick.at[0] - f.lead.x) / 40, -0.8, 0.8), far: 0.3 });
+      f.trying("throw");
+    }
     else if (what === "stop") f.stop();
     else if (what === "on") f.goOn();
     else if (what === "home") f.goHome();
@@ -321,6 +328,12 @@ export class Running {
       for (let k = Math.max(1, Math.round((seconds * R.screenSpeed) / R.tick)) * (this.eye.level > 3 ? R.sun.fast : 1); k > 0 && f.going && !stopped(w); k--) {
         const came = f.tick();
         if (slip(g, STEP_HOURS)) changed = true;
+        // somebody's put one down without a sound, or nearly
+        for (const d of f.felled.splice(0)) {
+          this.heard.push({ what: "blow", loud: 0.6 }, { what: "down", loud: 0.7, wait: 0.12 });
+          this.fallen.push({ ...d, how: d.left ? "back" : "side", till: w.t + 20 });
+          changed = true;
+        }
         if (came) {
           this.came(came);
           changed = true;
@@ -400,7 +413,12 @@ export class Running {
   }
   moment(n: number, made: number): Moment {
     const { w, g } = this, f = this.foot, h = w.home, close = this.eye.level <= 3, eyes = this.eyes(), dead: Zed[] = [], bodies: Body[] = [], have = new Set<number>();
-    const zed = (d: { id: number; x: number; y: number; walked: number; left: boolean; walks: number; rags: number; hair: number; mood?: string }): Zed => ({ id: d.id, x: d.x, y: d.y, walked: d.walked, left: d.left, walks: d.walks, rags: d.rags, hair: d.hair, asleep: d.mood === "asleep", after: d.mood === "after" });
+    // a quick one jerks its head round every second or so, even when it's got nowhere to go
+    const jerks = (id: number) => (n + id * 13) % 29 < 3;
+    const zed = (d: { id: number; x: number; y: number; walked: number; left: boolean; walks: number; rags: number; hair: number; mood?: string; kind?: string }): Zed => {
+      const after = d.mood === "after", kind = d.kind === "ear" ? (after ? undefined : "still") : (d.kind as Zed["kind"]);
+      return { id: d.id, x: d.x, y: d.y, walked: d.walked, left: kind === "quick" && !after && jerks(d.id) ? !d.left : d.left, walks: d.walks, rags: d.rags, hair: d.hair, asleep: d.mood === "asleep", after, ...(kind ? { kind } : {}) };
+    };
     if (f && f.lead) for (const d of near(f.street)) if (!d.inside && inSight(f.street, d) && !have.has(d.id)) {
       have.add(d.id);
       dead.push(zed(d));
@@ -410,7 +428,7 @@ export class Running {
       dead.push(zed(d));
     }
     const siege = w.siege && !w.siege.done && w.siege.who === "dead";
-    for (const a of this.outside.list) if (eyes.some((e) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 < e.r ** 2)) dead.push({ ...zed(a), after: !!siege && a.is !== "about" && a.is !== "off" && a.kind !== "still", ...(a.kind ? { kind: a.kind } : {}) });
+    for (const a of this.outside.list) if (eyes.some((e) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 < e.r ** 2)) dead.push({ ...zed(a), after: !!siege && a.is !== "about" && a.is !== "off" && a.kind !== "still", ...(a.kind === "big" && a.is === "at" ? { knocks: true } : {}) });
     if (!w.over && this.shows(h.middle, 180)) bodies.push(...this.folk.list);
     if (f?.lead && f.mode !== "there") for (const p of f.street.people) bodies.push({ who: p.who, x: p.x, y: p.y, walked: p.walked, left: p.left, moving: p.moving && f.mode === "walking", low: f.order?.going.pace === "creep", yours: true, ...(atHome(f.street.home, p.x, p.y) ? { tint: "blue" as const } : {}) });
     const out: Out[] = [], lights: Moment["lights"] = [];

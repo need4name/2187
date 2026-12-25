@@ -75,6 +75,16 @@ describe("what's written", () => {
   });
 });
 
+describe("what's said about just the one", () => {
+  it("never makes a crowd of it", () => {
+    for (const [id, e] of Object.entries(EVENTS)) if (e.one) for (const s of e.one) {
+      expect(s, id).not.toMatch(/\{n\}|\{about\}|\bThey(?:'re| were|'ve)\b|both sides/);
+      expect(s.length, id).toBeGreaterThan(8);
+    }
+    for (const id of ["followed", "caught", "door", "woken"]) expect(EVENTS[id].one?.length, id).toBeGreaterThan(3);
+  });
+});
+
 describe("every situation, and every answer to it", () => {
   const all = Object.entries(EVENTS), missed: Record<string, string[]> = {};
   for (const [name, w0] of [["mid", mid], ["late", late]] as const)

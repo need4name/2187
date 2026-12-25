@@ -11,6 +11,7 @@
   "heardAsleep": 0.4,
   "settleAgain": 60,
   "bumpsInto": 1.5,
+  "sways": 0.7,
   "catches": 0.9,
   "startles": 0.8,
   "wakes": 1.6,
@@ -26,6 +27,17 @@
   "apartRunning": 2,
   "comesOutEvery": 1.2,
   "awakeWithin": 70,
+  "kinds": {
+    "about": "Not all of them are alike out there (bible 7.3). share = how many in every hundred are one, going up by 'more' with every step things take; speed = how fast it comes, beside the others; counts = how many ordinary ones it's worth when it gets hold of somebody. One that listens stands where it is, hears so many times further than the rest (never past 'most' metres, so it can always be seen first), and sets every one within so many metres of it on you. None of them turn up before day 'from', and it takes till day 'full' before there are as many as this.",
+    "quick": { "share": 4, "speed": 1.28, "afterDark": 1.45, "counts": 1.5 },
+    "big": { "share": 2.2, "speed": 0.72, "counts": 3 },
+    "ear": { "share": 1.4, "hears": 2, "most": 13.5, "tells": 28 },
+    "more": 0.35, "from": 3, "full": 14
+  },
+  "tricks": {
+    "about": "Two things to do besides going round them. Put down one that's asleep in the way: whoever's best at it strikes from 'reach' metres off. Throw something: it lands so many metres away, at least 'clear' metres from the way they mean to go; everything awake within 'clatter' metres goes to see, at 'goes' metres a second, and stands looking for a while.",
+    "reach": 2, "lands": [8, 15], "clear": 8, "clatter": 13, "goes": 0.8, "looks": 10
+  },
   "byDay": {
     "about": "The dead on the streets by day (bible 7.7), all scattered from the seed. Some wander, a few together with room between them; more sleep on their feet in the shade of a wall, shoulder to shoulder. Thickest where the shops are. 'together' is drawn from for how many stand in one place.",
     "wandering": { "perThousandSquareMetres": 1.8, "inTheCentre": 5, "together": [1, 1, 2, 3, 5], "within": 4 },

@@ -33,6 +33,9 @@ const BOWED = ["............", "............", "....CCc.....", "...CCCcc....", "
 /** one that used to lift for a living: twice as broad, and the arms aren't arms. Drawn back, and coming down */
 const BIG_UP = ["...........sSs....", "....zzz...sSSs....", "...zzzzx..sSs.....", "...zezex.sSs......", "..CCxzmxCsS.......", ".CCCCCCCCks.......", "CCCdCCCCcc........", "sCCdCCCCcc........", "SsCCCCCccc........", "Ss.CdCCccd........", "sS.CCCCccd........", ".s.CCCcccd........", "...lll.LLL........", "...lll..LLL.......", "...lll...LL.......", "..bbbb..bbbb......"];
 const BIG_DOWN = ["..................", "....zzz...........", "...zzzzx..........", "...zezex..........", "..CCxzmxC.........", ".CCCCCCCCks.......", "CCCdCCCCcsSs......", "sCCdCCCCc.sSSsss..", "SsCCCCCccc..sSSSS.", "Ss.CdCCccd....sS..", "sS.CCCCccd........", ".s.CCCcccd........", "...lll.LLL........", "..lll...LLL.......", "..lll....LL.......", ".bbbb...bbbb......"];
+/** the same one going somewhere, or nowhere: the arms hang to its knees and swing */
+const BIG_WALKS = ["....zzz...........", "...zzzzx..........", "...zezex..........", "..CCxzmxC.........", ".CCCCCCCCk........", "CCCdCCCCcss.......", "sCCdCCCCcsSs......", "SsCCCCCcc.sSs.....", "Ss.CdCCcd..sSs....", "sS.CCCCcd..sSSs...", ".s.CCCccd...sss...", "...lll.LLL........", "...lll..LLL.......", "...lll...LL.......", "..bbbb..bbbb......"];
+const BIG_WALKS_ON = ["....zzz...........", "...zzzzx..........", "...zezex..........", "..CCxzmxC.........", ".CCCCCCCCk........", "sCCdCCCCcs........", "SsCdCCCCcsS.......", "sSCCCCCcc.sS......", ".SsCdCCcd.Ss......", ".sSsCCCcd.sSs.....", "..ssCCccd.sSs.....", "....lllLLL.s......", "....lllLL.........", "...lll.LLL........", "..bbbb.bbbb......."];
 /** one that isn't coming: bolt upright, arms down, head over on one side */
 const LISTENING = [".....zzz..", "....zzzzz.", "....zzzez.", "....zezzx.", "....xxx...", "...CCCc...", "..CCCCcc..", "..zCCCcz..", "..zCdCcz..", "..zCdCcz..", "..xCCCcx..", "...CCCc...", "...ll.L...", "...ll.L...", "...bb.bb.."];
 const step = (rows: string[], legs: string[]) => [...rows.slice(0, rows.length - legs.length), ...legs];
@@ -45,14 +48,17 @@ const DEAD: { rows: [string[], string[]]; left: boolean }[] = [
   { rows: [BOWED, BOWED], left: false },
   { rows: [BIG_UP, BIG_DOWN], left: false },
   { rows: [LISTENING, LISTENING], left: false },
+  { rows: [BIG_WALKS, BIG_WALKS_ON], left: false },
 ];
-export const HUNTING = 3, ASLEEP = 4, BIG = 5, STILL = 6;
+export const HUNTING = 3, ASLEEP = 4, BIG = 5, STILL = 6, BIG_WALK = 7;
 /** killed, and lying where they fell: on their backs, and on their sides */
 const FALLEN: Record<string, string[]> = {
   back: ["..zz........", ".zzzzCCCc...", ".xezzCdCcclL", "..xxCCCcclLb", ".zz..z......"],
   side: [".......zz...", "bl..CCCzzz..", "bLlCCdCzezx.", "..LlCCccxx..", "...zz..z...."],
 };
 const RAGS = [["dust:1", "dust:0"], ["dust:0", "ink:3"], ["sand:0", "dust:0"], ["ink:3", "ink:2"], ["dust:1", "ink:3"]];
+/** the quick ones have run out of everything they had on */
+const BARE = ["ash:2", "ash:1"];
 /** what's left of their hair: none on some */
 const HAIR = [null, "ink:2", null, "dust:1", "wood:0"];
 
@@ -88,9 +94,10 @@ export function personFigure(who: string, low: boolean, stride: boolean, left: b
   return { ...(left ? mirror(p) : p), fx: 5, fy: p.h - 2 };
 }
 
-/** One of the dead. `walks` = which way it walks (HUNTING when it's after you, with the red edge; ASLEEP on its feet). */
-export function deadFigure(walks: number, stride: boolean, rags: number, hair: number, left: boolean): Figure {
-  const pose = DEAD[walks], r = RAGS[rags % RAGS.length], h = walks >= ASLEEP ? null : HAIR[hair % HAIR.length];
+/** One of the dead. `walks` = which way it walks (HUNTING when it's after you; ASLEEP on its feet). `after`: the red edge.
+ *  `bare`: one of the quick ones. */
+export function deadFigure(walks: number, stride: boolean, rags: number, hair: number, left: boolean, after = walks === HUNTING || walks === BIG, bare = false): Figure {
+  const pose = DEAD[walks], r = bare ? BARE : RAGS[rags % RAGS.length], h = walks >= ASLEEP || bare ? null : HAIR[hair % HAIR.length];
   let rows = pose.rows[stride ? 1 : 0];
   if (h) {
     // the crown, and a strand down the back of the head
@@ -101,8 +108,8 @@ export function deadFigure(walks: number, stride: boolean, rags: number, hair: n
   const p = figure(rows, {
     z: col("ash:3"), Z: col("ash:2"), x: col("ash:1"), d: col("ash:2"), e: col("ink:0"), m: col("red:0"), C: col(r[0]), c: col(r[1]),
     l: col("dust:0"), L: col("ink:3"), b: col("ash:1"), h: h ? col(h) : 0, s: col("dust:4"), S: col("dust:2"), k: col("cyan:2"),
-  }, walks === HUNTING || walks === BIG ? col("red:3") : 0);
-  return { ...(left !== pose.left ? mirror(p) : p), fx: walks === BIG ? (left ? p.w - 9 : 8) : 7, fy: p.h - 3 };
+  }, after ? col("red:3") : 0);
+  return { ...(left !== pose.left ? mirror(p) : p), fx: walks === BIG || walks === BIG_WALK ? (left ? p.w - 9 : 8) : 7, fy: p.h - 3 };
 }
 
 /** One of the dead that won't get up again. */

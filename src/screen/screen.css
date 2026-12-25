@@ -264,13 +264,15 @@
 }
 
 .game .cell.church {
-  width: calc(31 * var(--u));
+  width: calc(35 * var(--u));
 }
 
-/* a group's four at the most: a bit closer together, all four fit on a phone */
-.people .cell:not(.group, .church):first-child:nth-last-child(4),
-.people .cell:not(.group, .church):first-child:nth-last-child(4) ~ .cell {
-  width: calc(35 * var(--u));
+/* a group's four at the most: a bit closer together, all four fit on a phone whose pixels come out bigger */
+@media (min-resolution: 2.5dppx) and (max-width: 500px) {
+  .people .cell:not(.group, .church):first-child:nth-last-child(4),
+  .people .cell:not(.group, .church):first-child:nth-last-child(4) ~ .cell {
+    width: calc(35 * var(--u));
+  }
 }
 
 .game .cell.group {
@@ -1033,13 +1035,14 @@ button.good .good-words b {
 
 .map-status {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  max-width: 80%;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 10%;
+  background: #1f1c1b;
   color: #cdbda6;
   font-size: 15px;
   text-align: center;
-  transform: translate(-50%, -50%);
 }
 
 /* ---- an iPad on its side: people down the left, the day along the bottom, answers by your right thumb */

@@ -377,6 +377,8 @@ export function home(w: World, g: Party) {
 
 // ------------------------------------------------------------------------------------------ what you tell them
 const of = (w: World, c: Call) => w.parties.find((g) => g.id === c.who.party);
+/** How many ordinary ones they're up against: a big one counts for more. */
+const facing = (c: Call) => Number(c.who.m ?? c.who.n ?? 1);
 const asTheyWere = (w: World, g: Party) => partyPeople(w, g).map((p) => ({ p, hurt: p.hurt }));
 /** It was you who said what to do, so whoever's leading (or `who` did it) says how it went. */
 function went(w: World, how: "hid" | "stood" | "ran" | "ran_dropped" | "hurried" | "drew" | "gutter", was: ReturnType<typeof asTheyWere>, who?: Person) {
@@ -413,18 +415,18 @@ teach({
     if (!g) return;
     g.orders = "on";
     const was = asTheyWere(w, g), had = weigh(g.got);
-    went(w, stand(w, g, Number(c.who.n ?? 1)) ? "stood" : weigh(g.got) < had ? "ran_dropped" : "ran", was);
+    went(w, stand(w, g, facing(c)) ? "stood" : weigh(g.got) < had ? "ran_dropped" : "ran", was);
   },
   run: (w, c) => {
     const g = of(w, c);
     if (!g) return;
     const was = asTheyWere(w, g), had = weigh(g.got);
-    runFor(w, g, Number(c.who.n ?? 1));
+    runFor(w, g, facing(c));
     went(w, weigh(g.got) < had ? "ran_dropped" : "ran", was);
   },
   /** One of them makes a noise and goes the other way, so the rest can walk. */
   drawoff: (w, c) => {
-    const g = of(w, c), n = Number(c.who.n ?? 1);
+    const g = of(w, c), n = facing(c);
     if (!g) return;
     const people = partyPeople(w, g), p = best(people, (x) => stat(w, x, "speed") + x.nature.brave), r = dice(w), was = asTheyWere(w, g);
     against(p, { brave: 2, kind: 1 }, 4);

@@ -6,15 +6,19 @@ import { keepClear } from "../street/clear";
 import { atHome, lookout, type Home } from "../street/home";
 import { extend, lengthOf, nearestOn, payOut, upTo } from "../street/lines";
 import { R, type Pace } from "../street/rules";
-import { ears, step, type Going, type Happened, type Nest, type Person, type Street } from "../street/street";
+import { ears, step, worth, type Going, type Happened, type Nest, type Person, type Street } from "../street/street";
+import { clatter, trickFor, type Trick } from "../street/tricks";
 import { inWords, roughly, say, type Said } from "../street/words";
 import type { Tag } from "../street/plan";
 import { alongRoute, findRoute, locate } from "../walk/nav";
 import { makeWalk } from "../walk/walker";
-import { isDark, outIn } from "../world/calendar";
+import { dayOf, isDark, outIn } from "../world/calendar";
 import { put } from "../world/calls";
 import { KINDS, LOTS, PLACE, PLACES } from "../world/content";
-import { clamp } from "../world/dice";
+import { learn } from "../world/people";
+import { clamp, dice, inTurn } from "../world/dice";
+import { strikeOdds } from "../inside/rules";
+import type { Other } from "../inside/types";
 import { partyPeople, quiet as quietness } from "../world/places";
 import { streetAt } from "../world/streets";
 import { arrive, hoursTo, roadOdds, standAt } from "../world/trips";
@@ -44,7 +48,14 @@ interface Order {
   insist: boolean;
   /** the step they last went quiet by themselves */
   low: number;
+  /** one asleep in the way that they're creeping up on, or one wandering at them that they're standing still for */
+  put?: number;
 }
+/** One of the dead that won't be getting up. */
+export type Down = { x: number; y: number; rags: number; left: boolean };
+/** the one they crept up on wasn't as fast asleep as it looked */
+const WOKE_ME = ["It was awake. I'd swear it was waiting. It's got my arm.", "It turned its head just as I swung. It's got hold of me."];
+const WOKE = ["It was awake. It's got hold of {b}.", "It turned its head just as {b} swung. Now it's got {b} by the coat."];
 export type FootMode = "still" | "choosing" | "walking" | "waiting" | "there" | "gone";
 /** What came of a step that the rest of the game has to deal with. */
 export type Came = "caught" | "there" | "home" | null;
@@ -59,6 +70,11 @@ export class Foot {
   order: Order | null = null;
   tags: Tag[] | null = null;
   best: Pace | null = null;
+  /** what could be done about whoever's in the way, when no way of going on is any good */
+  trick: Trick | null = null;
+  /** put down since anybody last asked: where they fell */
+  felled: Down[] = [];
+  private woke: string | null = null;
   said: Said | null = null;
   string: number[] = [];
   /** the place or gate they've been told to go to, if it's one with a name */
@@ -182,6 +198,7 @@ export class Foot {
     const { sees, heard } = outIn(this.w, this.w.t);
     this.street.loud = clamp(1.14 - quietness(this.w, people, this.party.how) * 0.045, 0.7, 1.16) * heard;
     this.street.sees = sees;
+    this.street.kinds = R.kinds.many(dayOf(this.w.t), this.w.below.phase);
     if (this.street.home) this.street.home.far = lookout(sees);
   }
 
@@ -189,6 +206,7 @@ export class Foot {
   private hangUp() {
     this.tags = null;
     this.best = null;
+    this.trick = null;
   }
   private quieten() {
     this.said = null;
@@ -218,7 +236,7 @@ export class Foot {
     if (best) return words;
     if (chased(s)) return { ...(words ?? say(s.people, "heard", { n: near(s).filter((d) => d.mood === "after").length })), and: say(s.people, "noGood").says };
     const by = whoHears(s, lineAhead(s, going), "creep").dead, n = by.length;
-    if (n === 0 || (words && words.line !== "ahead" && words.line !== "sleeping")) return words;
+    if (n === 0 || (words && !["ahead", "sleeping", "big", "quick"].includes(words.line))) return words;
     const no = words ?? say(s.people, "blocked", { n });
     return near(s).every((d) => d.mood === "asleep" || !by.includes(d.id)) ? no : { ...no, and: say(s.people, "mightMove", { n }).says };
   }
@@ -237,7 +255,10 @@ export class Foot {
     this.mode = "choosing";
     this.tags = three.tags;
     this.best = three.best;
+    this.trick = three.best ? null : trickFor(this.street, this.nav, o.going);
     this.said = this.whatNow(o.going, said, three.best);
+    // no need to say they might move on, when there's something to be done about them
+    if (this.trick && this.said) this.said = { ...this.said, and: undefined };
     return null;
   }
   private nextBit = (line: number[], ahead = R.looksAhead) => upTo(line, lengthOf(lineAhead(this.street, null)) + ahead);
@@ -302,6 +323,52 @@ export class Foot {
     this.hangUp();
     this.quieten();
   }
+  /** Whoever'd be best at seeing to one that's asleep, and how it would probably go. */
+  striker(id: number): { who: string; odds: number } | null {
+    const d = this.street.dead.find((q) => q.id === id), l = partyPeople(this.w, this.party).map((p) => ({ who: p.id, odds: strikeOdds(this.w, p, { is: d?.mood === "asleep" ? 0 : 1, kind: d?.kind === "big" || d?.kind === "quick" ? d.kind : "" } as Other) }));
+    return d && l.length ? l.sort((a, b) => b.odds - a.odds)[0] : null;
+  }
+  /** Do something about whoever's in the way. */
+  trying(is: Trick["is"]) {
+    const { trick: t, order: o, street: s } = this;
+    if (!t || t.is !== is || !o || (this.mode !== "choosing" && this.mode !== "waiting")) return;
+    if (t.is === "let") {
+      this.wait();
+      this.order = { ...o, put: t.id };
+      return;
+    }
+    if (t.is === "put") {
+      const going = { ...o.going, pace: "creep" as const };
+      this.order = { ...o, going, ok: whoHears(s, lineAhead(s, going), "creep"), told: null, put: t.id };
+      this.hush = true;
+      this.mode = "walking";
+      this.hangUp();
+      this.quieten();
+      return;
+    }
+    this.street = clatter(s, ...t.at);
+    this.tags = null;
+    this.trick = null;
+    this.wait();
+    this.pass(say(s.people, "threw", { n: t.ids.length }));
+  }
+  /** They're near enough. Whoever's best at it goes the last yard. */
+  private strike(id: number): boolean {
+    const { w } = this, d = this.street.dead.find((q) => q.id === id)!, by = this.striker(id)!, p = w.people[by.who], sure = dice(w).chance(by.odds);
+    learn(p, "fighting", 0.04);
+    if (!sure) {
+      this.woke = by.who;
+      this.street = { ...this.street, dead: this.street.dead.map((q) => (q === d ? { ...q, mood: "after" as const, heard: [this.lead.x, this.lead.y] as [number, number], quiet: 0, wait: 0 } : q)) };
+      return false;
+    }
+    const c = this.crowdOf(id);
+    if (c) c.inside = true;
+    this.street = { ...this.street, dead: this.street.dead.filter((q) => q !== d) };
+    this.felled.push({ x: d.x, y: d.y, rags: d.rags, left: d.left });
+    w.dead.town = Math.max(0, w.dead.town - 1);
+    w.home.tally.killed++;
+    return true;
+  }
   wait() {
     if (this.mode === "walking" || this.mode === "waiting" || this.mode === "there") return;
     this.mode = "waiting";
@@ -326,7 +393,7 @@ export class Foot {
   // ------------------------------------------------------------------------------ a step of the clock
   private closeBy(): number[] {
     const s = this.street, out = s.people.filter((p) => !atHome(s.home, p.x, p.y));
-    return near(s).filter((d) => (d.mood === "wandering" || d.mood === "back") && !d.inside && out.some((p) => Math.hypot(p.x - d.x, p.y - d.y) < R.tooClose)).map((d) => d.id);
+    return near(s).filter((d) => (d.mood === "wandering" || d.mood === "back" || d.mood === "drawn") && !d.inside && out.some((p) => Math.hypot(p.x - d.x, p.y - d.y) < R.tooClose)).map((d) => d.id);
   }
   /** The one who listens hears a houseful your people didn't know about. */
   private listen(): Said | null {
@@ -352,6 +419,23 @@ export class Foot {
     this.gather();
     const before = this.street, hunted = chased(before);
     let order = this.order, hushed = false;
+    // near enough to the one they're creeping up on, or it's near enough to them
+    const put = order?.put === undefined ? undefined : before.dead.find((d) => d.id === order!.put);
+    if (order && put && (put.mood === "asleep" || put.mood === "wandering") && before.people.some((p) => Math.hypot(put.x - p.x, put.y - p.y) <= R.tricks.reach)) {
+      if (!this.strike(put.id)) {
+        this.mode = "still";
+        this.order = null;
+        this.hangUp();
+        this.quieten();
+        return "caught";
+      }
+      this.order = { ...order, ok: { dead: [], nests: order.ok.nests }, put: undefined };
+      const on = this.mode === "waiting" ? choices(this.street, this.nav, order.going).best : null;
+      if (on) this.choose(on);
+      else if (this.mode === "waiting") this.hangUp();
+      this.pass(say(before.people, "put"));
+      return null;
+    }
     if (this.mode === "walking" && order) {
       let line = lineAhead(before, order.going);
       if (!hunted) {
@@ -362,7 +446,7 @@ export class Foot {
         }
         const ok = order.ok, soon = (l: number[], pace: Pace): Hearers => {
           const h = whoHears(before, this.nextBit(l), pace);
-          return { dead: h.dead.filter((id) => !ok.dead.includes(id)), nests: h.nests.filter((i) => !ok.nests.includes(i)) };
+          return { ...h, dead: h.dead.filter((id) => !ok.dead.includes(id)), nests: h.nests.filter((i) => !ok.nests.includes(i)) };
         };
         let h = soon(line, order.going.pace);
         if (!nobody(h)) {
@@ -375,13 +459,15 @@ export class Foot {
           }
           if (!nobody(h) && this.hush && !order.insist && order.going.pace !== "creep" && nobody(soon(line, "creep"))) {
             order = { ...order, going: { ...order.going, pace: "creep" }, low: this.steps };
-            h = { dead: [], nests: [] };
+            h = NONE;
             hushed = true;
           }
           this.order = order;
           if (h.dead.length > 0) {
-            const behind = lineAhead(before, null), loud = R.heard[order.going.pace] * (before.loud ?? 1), close = near(before).some((d) => d.mood !== "asleep" && h.dead.includes(d.id) && nearestOn(behind, d.x, d.y).d <= loud), asleep = near(before).every((d) => d.mood === "asleep" || !h.dead.includes(d.id));
-            return this.ask(close ? say(before.people, "close") : say(before.people, asleep ? "sleeping" : "ahead", { n: h.dead.length, count: inWords(h.dead.length) }));
+            const behind = lineAhead(before, null), loud = R.heard[order.going.pace] * (before.loud ?? 1), up = near(before).filter((d) => d.mood !== "asleep" && h.dead.includes(d.id)), n = h.dead.length;
+            // whatever matters most about them comes first
+            const line = h.told.length ? "listening" : up.some((d) => nearestOn(behind, d.x, d.y).d <= loud) ? "close" : !up.length ? "sleeping" : up.some((d) => d.kind === "quick") ? "quick" : up.some((d) => d.kind === "big") ? "big" : "ahead";
+            return this.ask(say(before.people, line, { n, count: inWords(n) }));
           }
           if (h.nests.length > 0) return this.ask(null);
         }
@@ -420,13 +506,14 @@ export class Foot {
       this.quieten();
       return "caught";
     }
-    const heard = of("heard"), [woken] = of("woken"), [stirred] = of("stirred"), lost = of("lost"), nest = woken ?? stirred, nestSaid = nest ? say(people, woken ? "woken" : "stirring", { in: street.nests[nest.nest].called }) : null;
+    const heard = of("heard"), [told] = of("told"), [woken] = of("woken"), [stirred] = of("stirred"), lost = of("lost"), nest = woken ?? stirred, nestSaid = nest ? say(people, woken ? "woken" : "stirring", { in: street.nests[nest.nest].called }) : null;
     if (!hunted) {
       if (woken) return this.ask(nestSaid);
-      if (heard.length > 0) return this.ask(say(people, heard.every((h) => h.woke) ? "woke" : "heard", { n: heard.length }));
+      if (heard.length > 0) return this.ask(say(people, told ? "told" : heard.every((h) => h.woke) ? "woke" : "heard", { n: heard.length }));
       if (stirred) return this.ask(nestSaid);
     } else {
       if (nestSaid) this.pass(nestSaid);
+      else if (told) this.pass(say(people, "told", { n: told.n }));
       if (lost.length > 0 && !chased(street)) this.pass(say(people, "lost", { n: lost.length }));
     }
     if (there) {
@@ -448,6 +535,7 @@ export class Foot {
         const three = choices(street, this.nav, this.order.going);
         this.tags = three.tags;
         this.best = three.best;
+        this.trick = three.best || chased(this.street) || this.street.dead.some((d) => d.mood === "drawn") ? null : trickFor(this.street, this.nav, this.order.going);
       }
     }
     return chased(street) ? null : this.hearThem();
@@ -509,12 +597,19 @@ export class Foot {
   }
   /** One of the dead has hold of somebody: the world asks what to do about it. */
   caught() {
-    const { w, party: g } = this, lead = this.lead, n = Math.max(1, near(this.street).filter((d) => d.mood === "after" && Math.hypot(d.x - lead.x, d.y - lead.y) < 46).length), on = streetAt(lead.x, lead.y)?.name;
-    put(w, "caught", { party: g.id, where: `{a}, ${on ? `on ${on}` : "out there"}`, who: { a: g.people[0], n: String(n), ...roadOdds(w, g, n) } });
+    const { w, party: g } = this, lead = this.lead, them = near(this.street).filter((d) => d.mood === "after" && Math.hypot(d.x - lead.x, d.y - lead.y) < 46), n = Math.max(1, them.length), on = streetAt(lead.x, lead.y)?.name;
+    // a big one's worth three of the others, whoever's counting
+    const m = Math.max(n, Math.round(them.reduce((k, d) => k + worth(d), 0))), bigs = them.filter((d) => d.kind === "big").length;
+    const c = put(w, "caught", { party: g.id, where: `{a}, ${on ? `on ${on}` : "out there"}`, who: { a: g.people[0], n: String(n), m: String(m), ...roadOdds(w, g, m) } });
+    if (c && this.woke) {
+      const by = this.w.people[this.woke], l = by.id === g.people[0] ? WOKE_ME : WOKE;
+      c.says = inTurn(w, by.id === g.people[0] ? "woke:me" : "woke", l).replaceAll("{b}", by.name);
+      this.woke = null;
+    } else if (c && bigs) c.says += n === 1 ? " And it's a big one." : bigs === 1 ? " And one's a big one." : ` And ${inWords(bigs)} of them are big ones.`;
   }
   /** It's been settled, one way or another: `down` of them won't be getting up. Returns where those fell. */
-  settle(down: number): { x: number; y: number; rags: number; left: boolean }[] {
-    const { w, party: g } = this, s = this.street, left = new Set(partyPeople(w, g).map((p) => p.id)), lead = this.lead, fell: { x: number; y: number; rags: number; left: boolean }[] = [];
+  settle(down: number): Down[] {
+    const { w, party: g } = this, s = this.street, left = new Set(partyPeople(w, g).map((p) => p.id)), lead = this.lead, fell: Down[] = [];
     const nearest = s.dead.filter((d) => d.mood === "after").sort((a, b) => Math.hypot(a.x - lead.x, a.y - lead.y) - Math.hypot(b.x - lead.x, b.y - lead.y)), gone = new Set(nearest.slice(0, down).map((d) => d.id));
     for (const d of nearest.slice(0, down)) {
       fell.push({ x: d.x, y: d.y, rags: d.rags, left: d.left });
@@ -548,4 +643,5 @@ export class Foot {
     return this.order && this.tags ? lineAhead(this.street, this.order.going) : [];
   }
 }
+const NONE: Hearers = { dead: [], told: [], nests: [] };
 const nobody = (h: Hearers) => h.dead.length === 0 && h.nests.length === 0;

@@ -6,7 +6,7 @@ import { restOf } from "../walk/walker";
 import { atHome, fromTheWall, outside } from "./home";
 import { extend, nearestOn } from "./lines";
 import { PACES, R, type Pace } from "./rules";
-import { ears, step, type Dead, type Going, type Street } from "./street";
+import { hearsAt, listens, step, type Dead, type Going, type Street } from "./street";
 import { hearing } from "./words";
 
 export interface Tag {
@@ -51,19 +51,25 @@ const worked = new WeakMap<Dead[], { lead: Street["people"][0] | undefined; home
 export const chased = (s: Street) => s.people.length > 0 && near(s).some((d) => d.mood === "after");
 
 export interface Hearers {
-  /** the ones out on the street, by id */
+  /** the ones out on the street, by id: every one that would come */
   dead: number[];
+  /** and any of the ones that listen, who'd do the telling */
+  told: number[];
   /** the nests your people know about, by place in the list */
   nests: number[];
 }
 
 /** Who your people can see, or know are asleep, near enough to the line to hear them walk it at a pace, or to be walked
- *  right into however quietly they go. Nothing they do inside their own walls can be heard. */
+ *  right into however quietly they go (and one that's awake doesn't keep still, so it's given a bit more room). Nothing they do inside their own walls can be heard. */
 export function whoHears(s: Street, line: number[], pace: Pace): Hearers {
   const loud = R.heard[pace] * (s.loud ?? 1), ways = outside(s.home, line), off = (x: number, y: number) => ways.reduce((d, way) => Math.min(d, nearestOn(way, x, y).d), Infinity);
-  if (ways.length === 0) return { dead: [], nests: [] };
+  if (ways.length === 0) return { dead: [], told: [], nests: [] };
+  const all = near(s), hear = all.filter((d) => d.mood !== "after" && off(d.x, d.y) <= Math.max(hearsAt(d, loud), R.bumps + (d.mood === "asleep" ? 0.2 : R.sways))), tell = hear.filter(listens);
+  const come = new Set(hear.map((d) => d.id));
+  for (const e of tell) for (const d of all) if (d.mood === "wandering" && Math.hypot(d.x - e.x, d.y - e.y) <= R.kinds.ear.tells) come.add(d.id);
   return {
-    dead: near(s).filter((d) => d.mood !== "after" && off(d.x, d.y) <= Math.max(loud * ears(d), R.bumps + 0.2)).map((d) => d.id),
+    dead: [...come],
+    told: tell.map((d) => d.id),
     nests: s.nests.flatMap((n, i) => (n.known && n.asleep > 0 && off(n.door[0], n.door[1]) <= loud * R.throughWalls ? [i] : [])),
   };
 }
@@ -113,7 +119,7 @@ export function choices(s: Street, nav: Nav, going: Going): { tags: Tag[]; best:
     const h = whoHears(s, line, pace);
     const wakes = h.nests.some((i) => s.nests[i].stirring > 0), stirs = h.nests.length > 0;
     if (h.dead.length === 0 && !stirs) best = pace; // the fastest that nobody hears
-    const says = wakes ? "wakes them all" : stirs && h.dead.length === 0 ? "they stir" : hearing(h.dead.length, all.length, h.dead.filter((id) => asleep.has(id)).length);
+    const says = h.told.length ? "calls the rest" : wakes ? "wakes them all" : stirs && h.dead.length === 0 ? "they stir" : hearing(h.dead.length, all.length, h.dead.filter((id) => asleep.has(id)).length);
     return { pace, says, bad: h.dead.length > 0 || stirs };
   });
   return { tags, best };

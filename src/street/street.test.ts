@@ -7,8 +7,9 @@ import { keepClear } from "./clear";
 import { goAlong, lengthOf, nearestOn, payOut } from "./lines";
 import { choices, foretell, inSight, whoHears } from "./plan";
 import { R, type Pace } from "./rules";
-import { ears, step, type Dead, type Going, type Nest, type Street } from "./street";
+import { ears, hearsAt, kindOf, listensToday, step, worth, type Dead, type Going, type Nest, type Street } from "./street";
 import scene from "./testing/on_foot.json";
+import { clatter, trickFor } from "./tricks";
 import { hearing, roughly } from "./words";
 
 // the real map the game plays on, and the agreed picture of being out on foot (art/ui/on_foot.png) laid out on it: these
@@ -105,6 +106,115 @@ describe("noise", () => {
     expect(twice.street.dead.every((d) => d.inside && d.mood === "after")).toBe(true);
     // creeping past the same door does neither
     expect(step(s, nav, going("creep")).happened).toEqual([]);
+  });
+});
+
+describe("the ones that aren't like the rest", () => {
+  const going = (pace: Pace): Going => ({ walk: makeWalk([lead.x, lead.y, lead.x + 1, lead.y - 1], []), at: 0, pace }), moods = (s: Street) => s.dead.map((d) => d.mood), ear = { kind: "ear" as const, x: lead.x, y: lead.y - R.heard.walk - 8 };
+  it("one that listens hears further than the rest, stays where it is, and sets the ones round it on you", () => {
+    const by = { x: ear.x + 8, y: ear.y - 12 }, off = { x: ear.x, y: ear.y - R.kinds.ear.tells - 2 }, asleep = { x: ear.x - 6, y: ear.y - 14, mood: "asleep" as const }, s = bare([ear, by, off, asleep]), next = step(s, nav, going("walk"));
+    expect(moods(next.street)).toEqual(["wandering", "after", "wandering", "asleep"]);
+    expect(next.happened).toEqual([{ is: "heard", id: 1, woke: false }, { is: "told", id: 0, n: 1 }]);
+    expect([next.street.dead[0].x, next.street.dead[0].y]).toEqual([ear.x, ear.y]);
+    expect(next.street.dead[1].heard).toEqual([next.street.people[0].x, next.street.people[0].y]);
+    // with nobody near to tell, nothing comes of it; and creeping, it hears nothing
+    expect(step(bare([ear]), nav, going("walk")).happened).toEqual([]);
+    expect(step(s, nav, going("creep")).happened).toEqual([]);
+  });
+  it("one that listens never stirs till somebody walks into it, and then it's like the rest", () => {
+    let s = bare([ear]);
+    for (let k = 0; k < 400; k++) s = step({ ...s, dead: s.dead.map((d) => ({ ...d, wait: 0 })) }, nav, null).street;
+    expect([s.dead[0].x, s.dead[0].y]).toEqual([ear.x, ear.y]);
+    expect(moods(step(bare([{ ...ear, y: lead.y - R.bumps + 1 }]), nav, null).street)).toEqual(["after"]);
+  });
+  it("is heard no further off than it could have been seen from, even in the dark", () => {
+    // the last of three is two strings' length behind the one who's looking
+    for (const pace of ["creep", "walk"] as const) expect(hearsAt({ kind: "ear", mood: "wandering" }, R.heard[pace] * 1.16)).toBeLessThan(R.sight * 0.62 - 2 * R.apart);
+    for (const pace of ["creep", "walk", "run"] as const) expect(hearsAt({ kind: "ear", mood: "wandering" }, R.heard[pace])).toBeGreaterThanOrEqual(R.heard[pace]);
+  });
+  it("the tags say so beforehand, and count the ones it would call", () => {
+    const s = bare([ear, { x: ear.x + 8, y: ear.y - 12 }]), { tags, best } = choices(s, nav, going("walk"));
+    expect(tags.map((t) => [t.pace, t.says])).toEqual([["creep", "nobody hears"], ["walk", "calls the rest"], ["run", "calls the rest"]]);
+    expect(best).toBe("creep");
+    expect(whoHears(s, [lead.x, lead.y, lead.x + 1, lead.y - 1], "walk")).toMatchObject({ dead: [0, 1], told: [0] });
+  });
+  it("a quick one gains on you, and faster still after dark; a big one never does", () => {
+    const gains = (kind: Dead["kind"], dark = false) => {
+      let s: Street = { ...bare([{ kind, x: lead.x, y: lead.y - 40, mood: "after", heard: [lead.x, lead.y], wait: 0 }]), dark };
+      for (let k = 0; k < 20; k++) s = step(s, nav, null).street;
+      return 40 - Math.hypot(s.dead[0].x - lead.x, s.dead[0].y - lead.y);
+    };
+    expect(gains("quick")).toBeGreaterThan(gains(undefined) * 1.15);
+    expect(gains("quick", true)).toBeGreaterThan(gains("quick") * 1.05);
+    expect(gains("big")).toBeLessThan(gains(undefined) * 0.85);
+    expect(gains(undefined, true)).toBeCloseTo(gains(undefined));
+    // the quickest pace there is still outruns one by daylight
+    expect(R.comes * R.kinds.quick.speed).toBeLessThan(R.speed.run);
+  });
+  it("are none of them about in the first days, and more of them the further on things get", () => {
+    expect([0, 2].map((d) => R.kinds.many(d, 0))).toEqual([0, 0]);
+    expect(R.kinds.many(8, 0)).toBeGreaterThan(0.3);
+    expect(R.kinds.many(30, 0)).toBe(1);
+    expect(R.kinds.many(300, 4)).toBeGreaterThan(2);
+    const all = Array.from({ length: 1000 }, (_, k) => k / 1000), count = (more: number) => (["quick", "big"] as const).map((k) => all.filter((f) => kindOf(f, more) === k).length);
+    expect(count(0)).toEqual([0, 0]);
+    expect(count(1)).toEqual([40, 22]);
+    // a different few of them listen each day, about as many as there should be
+    const ears = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((day) => all.filter((f) => listensToday(f, day)));
+    expect(ears.flat().length / 10).toBeGreaterThan(8);
+    expect(ears.flat().length / 10).toBeLessThan(22);
+    expect(ears[4].filter((f) => ears[5].includes(f) || ears[6].includes(f))).toEqual([]);
+    expect(all.filter((f) => listensToday(f, 3, 0))).toEqual([]);
+    expect([worth({ kind: "big" }), worth({ kind: undefined })]).toEqual([3, 1]);
+  });
+});
+
+describe("doing something about them", () => {
+  const to: [number, number] = [2700, 8960], along = (s: Street, u: number): [number, number] => {
+    const way = wayTo(s, to).walk.pts, at = goAlong(way[0], way[1], way.slice(2), u);
+    return [at.x, at.y];
+  };
+  it("is only offered when no way of going on is any good", () => {
+    const s = bare([]);
+    expect(trickFor(s, nav, wayTo(s, to))).toBe(null);
+    expect(trickFor(picture(), nav, wayTo(picture(), CHEMIST))).toBe(null);
+  });
+  it("offers to put down one that's asleep, if that's the first thing in the way", () => {
+    const [x, y] = along(bare([]), 22), s = bare([{ x, y, mood: "asleep" }]), straight: Going = { walk: makeWalk(findRoute(nav, lead.x, lead.y, ...to)!.pts, []), at: 0, pace: "walk" };
+    expect(choices(s, nav, straight).best).toBe(null);
+    expect(trickFor(s, nav, straight)).toEqual({ is: "put", id: 0 });
+  });
+  it("offers to throw something for one that's awake; it goes to look, clear of the way, and stays there", () => {
+    let tried = 0;
+    for (const u of [16, 22, 28, 34]) {
+      const [x, y] = along(bare([]), u), s = bare([{ x, y }]), straight: Going = { walk: makeWalk(findRoute(nav, lead.x, lead.y, ...to)!.pts, []), at: 0, pace: "creep" }, t = trickFor(s, nav, straight);
+      if (!t) continue;
+      tried++;
+      expect(t).toMatchObject({ is: "throw", ids: [0] });
+      let now = clatter(s, ...(t as { at: [number, number] }).at);
+      expect(now.dead[0].mood).toBe("drawn");
+      for (let k = 0; k < 400 && now.dead[0].mood === "drawn"; k++) now = step(now, nav, null).street;
+      expect(now.dead[0].mood).toBe("wandering");
+      const [ax, ay] = (t as { at: [number, number] }).at;
+      expect(Math.hypot(now.dead[0].x - ax, now.dead[0].y - ay)).toBeLessThan(6);
+      expect(choices(now, nav, straight).tags[0]).toMatchObject({ pace: "creep", says: "nobody hears", bad: false });
+    }
+    expect(tried).toBeGreaterThan(1);
+  });
+  it("offers to let one come when it's nearly on them and there's nowhere to throw anything", () => {
+    // shut in between the walls either side: every way to throw is over somebody's head or no way at all
+    const s = bare([{ x: lead.x + 6, y: lead.y - 5 }]), going: Going = { walk: makeWalk([lead.x, lead.y, lead.x + 12, lead.y - 10], []), at: 0, pace: "creep" }, t = trickFor(s, nav, going);
+    expect(t).not.toBe(null);
+    if (t!.is === "throw") expect(Math.hypot(t!.at[0] - lead.x, t!.at[1] - lead.y)).toBeGreaterThan(R.tricks.lands[0] - 1);
+    else expect(t).toEqual({ is: "let", id: 0 });
+  });
+  it("one that listens isn't taken in, but the rest are, and it passes the word", () => {
+    const s = bare([{ x: lead.x + 20, y: lead.y - 20, kind: "ear" }, { x: lead.x + 24, y: lead.y - 14 }, { x: lead.x + 20, y: lead.y - 20 - R.tricks.clatter - 6 }]), now = clatter(s, lead.x + 20, lead.y - 12);
+    expect(now.dead.map((d) => d.mood)).toEqual(["wandering", "drawn", "drawn"]);
+  });
+  it("on the way there, they still notice anybody who makes a noise", () => {
+    const s = clatter(bare([{ x: lead.x + 12, y: lead.y - 8 }]), lead.x + 20, lead.y - 16), going: Going = { walk: makeWalk([lead.x, lead.y, lead.x - 6, lead.y + 1], []), at: 0, pace: "walk" };
+    expect(step(s, nav, going).street.dead[0].mood).toBe("after");
   });
 });
 

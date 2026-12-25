@@ -21,11 +21,15 @@ export interface Person {
 }
 
 /** asleep: on its feet in the shade, folded over, and hard of hearing. wandering: hasn't noticed anyone. after: has
- *  noticed your people, and is coming. back: gave up, going back in to sleep */
-export type Mood = "asleep" | "wandering" | "after" | "back";
+ *  noticed your people, and is coming. back: gave up, going back in to sleep. drawn: gone to see what that noise was */
+export type Mood = "asleep" | "wandering" | "after" | "back" | "drawn";
 
+/** quick: it still has its legs. big: slow, and worth three when it gets hold of you. ear: it stands where it is, hears far
+ *  more than the rest, and sets them on you */
+export type Kind = "quick" | "big" | "ear";
 export interface Dead {
   id: number;
+  kind?: Kind;
   x: number;
   y: number;
   mood: Mood;
@@ -80,6 +84,8 @@ export interface Street {
   loud?: number;
   /** how much of the usual they can see, in this weather */
   sees?: number;
+  /** how many of the ones who come out of houses aren't like the rest: 0 is none, 1 the usual share */
+  kinds?: number;
 }
 
 /** What your people are doing: walking a way at a pace, from so far along it. */
@@ -94,7 +100,9 @@ export type Happened =
   | { is: "lost"; id: number }
   | { is: "stirred"; nest: number }
   | { is: "woken"; nest: number }
-  | { is: "caught"; who: number };
+  | { is: "caught"; who: number }
+  /** one that listens has set `n` more on them */
+  | { is: "told"; id: number; n: number };
 
 const far = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
 const facing = (was: boolean, dx: number) => (dx < -0.02 ? true : dx > 0.02 ? false : was);
@@ -168,8 +176,25 @@ function wander(d: Dead, nav: Nav): Dead {
 
 const hears = (d: Dead, p: Person): Dead => ({ ...d, mood: "after", heard: [p.x, p.y], quiet: 0, goal: null, path: [], aim: null, wait: d.mood === "asleep" ? R.wakes : R.startles, left: facing(d.left, p.x - d.x) });
 
+/** What sort one of them is, by where it falls between 0 and 1: that's for good. */
+export function kindOf(fall: number, more = 1): Kind | undefined {
+  const { quick, big } = R.kinds.share;
+  return fall < quick * more ? "quick" : fall < (quick + big) * more ? "big" : undefined;
+}
+/** Any of the rest might stand and listen, but only for a day at a time: so there's no street they hold for ever. */
+export const listensToday = (fall: number, day: number, more = 1) => (fall * 7919 + day * 0.6180339887) % 1 < R.kinds.share.ear * more;
+
 /** How much of a sound one of them takes in. */
-export const ears = (d: Pick<Dead, "mood">) => (d.mood === "asleep" ? R.asleepHears : 1);
+export const ears = (d: Pick<Dead, "mood" | "kind">) => (d.mood === "asleep" ? R.asleepHears : listens(d) ? R.kinds.ear.hears : 1);
+/** How near a sound has to be for this one to take it in. One that listens hears a long way, but never from where your
+ *  people couldn't have seen it first. */
+export const hearsAt = (d: Pick<Dead, "mood" | "kind">, loud: number) => (listens(d) ? Math.max(loud, Math.min(loud * R.kinds.ear.hears, R.kinds.ear.most)) : loud * ears(d));
+/** Is it one of the ones that stand and listen, and hasn't been walked into yet? */
+export const listens = (d: Pick<Dead, "mood" | "kind">) => d.kind === "ear" && d.mood === "wandering";
+/** How fast it comes. */
+const comes = (d: Dead, dark: boolean) => R.comes * (d.kind === "quick" ? (dark ? R.kinds.quick.afterDark : R.kinds.quick.speed) : d.kind === "big" ? R.kinds.big.speed : 1);
+/** How many ordinary ones it's worth in a fight. */
+export const worth = (d: Pick<Dead, "kind">) => (d.kind === "big" ? R.kinds.big.counts : d.kind === "quick" ? R.kinds.quick.counts : 1);
 
 /** Near enough to your people, or to your wall, for it to matter what they do. */
 function minded(s: Street): (d: Dead) => boolean {
@@ -198,13 +223,14 @@ export function step(s: Street, nav: Nav, going: Going | null): { street: Street
     }
     happened.push({ is: "woken", nest: i });
     for (let k = 0; k < n.asleep; k++) {
-      let dice = (nextId * 7919) >>> 0, a: number, b: number, c: number;
+      let dice = (nextId * 7919) >>> 0, a: number, b: number, c: number, e: number;
       [a, dice] = roll(dice);
       [b, dice] = roll(dice);
       [c, dice] = roll(dice);
+      [e, dice] = roll(dice);
       woken.push({
         id: nextId++, x: n.door[0], y: n.door[1], mood: "after", nest: i, inside: true, wait: R.startles + k * R.comesOut, spot: [n.door[0], n.door[1]], goal: null,
-        heard: [by.x, by.y], quiet: 0, path: [], aim: null, dice, walked: 0, left: by.x < n.door[0], walks: Math.floor(a * 3), rags: Math.floor(b * 5), hair: Math.floor(c * 5),
+        heard: [by.x, by.y], quiet: 0, path: [], aim: null, dice, walked: 0, left: by.x < n.door[0], walks: Math.floor(a * 3), rags: Math.floor(b * 5), hair: Math.floor(c * 5), kind: kindOf(e, s.kinds ?? 0),
       });
     }
     return { ...n, asleep: 0, stirring: 0 };
@@ -222,13 +248,33 @@ export function step(s: Street, nav: Nav, going: Going | null): { street: Street
       dead[i] = d.wait > dt ? { ...d, wait: d.wait - dt } : { ...d, wait: 0, inside: false };
       continue;
     }
-    const sound = (loud > 0 ? nearestOf(making, d.x, d.y, loud * ears(d)) : null) ?? nearestOf(out, d.x, d.y, R.bumps);
+    const sound = (loud > 0 ? nearestOf(making, d.x, d.y, hearsAt(d, loud)) : null) ?? nearestOf(out, d.x, d.y, R.bumps);
     if (d.mood !== "after") {
-      if (sound) {
+      if (sound && listens(d) && far(sound.x, sound.y, d.x, d.y) > R.bumps) {
+        // it doesn't come itself. It tells the ones round it, and goes on telling them for as long as it can hear you
+        let n = 0;
+        for (let j = 0; j < dead.length; j++) {
+          const o = dead[j];
+          if (j === i || o.inside || o.mood === "asleep" || listens(o) || far(o.x, o.y, d.x, d.y) > R.kinds.ear.tells) continue;
+          if (o.mood !== "after") {
+            happened.push({ is: "heard", id: o.id, woke: false });
+            n++;
+          }
+          dead[j] = o.mood === "after" ? { ...o, heard: [sound.x, sound.y], quiet: 0 } : hears(o, sound);
+        }
+        if (n) happened.push({ is: "told", id: d.id, n });
+      } else if (sound) {
         happened.push({ is: "heard", id: d.id, woke: d.mood === "asleep" });
         dead[i] = hears(d, sound);
-      } else if (d.mood === "wandering") dead[i] = wander(d, theirs);
-      else if (d.mood === "back") {
+      } else if (d.mood === "wandering") dead[i] = listens(d) ? d : wander(d, theirs);
+      else if (d.mood === "drawn") {
+        if (d.wait > 0) dead[i] = { ...d, wait: d.wait - dt };
+        else {
+          const to = towards(d, d.heard[0], d.heard[1], R.tricks.goes * dt, theirs);
+          // there's nothing there. It stands and looks at it all the same
+          dead[i] = far(to.x, to.y, d.heard[0], d.heard[1]) < 0.5 || to.path.length === 0 ? { ...to, mood: "wandering", spot: [to.x, to.y], goal: null, path: [], aim: null, wait: R.tricks.looks } : to;
+        }
+      } else if (d.mood === "back") {
         const door = nests[d.nest].door;
         dead[i] = d = towards(d, door[0], door[1], R.goesBack * dt, theirs);
         if (far(d.x, d.y, door[0], door[1]) < 0.5) wentIn.add(i);
@@ -242,7 +288,7 @@ export function step(s: Street, nav: Nav, going: Going | null): { street: Street
       continue;
     }
     const [hx, hy] = d.heard;
-    const to = towards(d, hx, hy, R.comes * dt, theirs);
+    const to = towards(d, hx, hy, comes(d, !!s.dark) * dt, theirs);
     // they don't stand inside one another: whoever is nearer goes first
     const mine = far(to.x, to.y, hx, hy);
     const inTheWay = dead.some((o, j) => j !== i && o.mood === "after" && !o.inside && far(o.x, o.y, to.x, to.y) < 1.7 && far(o.x, o.y, hx, hy) < mine);

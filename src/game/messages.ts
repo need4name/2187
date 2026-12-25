@@ -44,7 +44,9 @@ export interface Zed {
   hair: number;
   asleep: boolean;
   after: boolean;
-  kind?: "big" | "still";
+  /** big: twice the size (knocks: it's at your wall, hammering). still: only stands there, listening. quick: can't keep still */
+  kind?: "big" | "still" | "quick";
+  knocks?: boolean;
 }
 /** A group that's out, seen from above: its leader's head on the string. */
 export interface Out {

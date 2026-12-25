@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import palette from "../../art/palette.json";
 import { col } from "../map/palette";
 import crew from "../content/people/crew.json";
-import { ASLEEP, deadFigure, fallenFigure, HUNTING, personFigure } from "./figures";
+import { ASLEEP, BIG_WALK, deadFigure, fallenFigure, HUNTING, personFigure, STILL } from "./figures";
 import { deadHeadPixels, HEAD, headPixels } from "./heads";
 import { pointerPixels } from "./pointer";
 
@@ -38,6 +38,17 @@ describe("everyone on the map", () => {
     const red = new Set([col("red:3")]);
     for (const p of [0, 1, 2].flatMap(dead)) expect(some(used(p), red)).toBe(false);
     for (const p of dead(HUNTING)) expect(some(used(p), red)).toBe(true);
+  });
+
+  it("draws the quick, the big and the listening ones so they can't be taken for the rest", () => {
+    const rags = [0, 1, 2, 3, 4], plain = rags.flatMap((r) => rags.map((h) => deadFigure(0, false, r, h, false).px.join())), quick = deadFigure(0, false, 0, 0, false, false, true), big = deadFigure(BIG_WALK, false, 0, 0, false), still = deadFigure(STILL, false, 0, 0, false);
+    expect(plain).not.toContain(quick.px.join());
+    const high = (p: { px: Uint32Array; w: number; h: number }) => Array.from({ length: p.h }, (_, y) => [...p.px.slice(y * p.w, (y + 1) * p.w)].some((c) => c >>> 24)).filter(Boolean).length;
+    expect(high(big)).toBeGreaterThan(high(quick) + 1);
+    expect(high(still)).toBeGreaterThan(high(quick) + 1);
+    const red = new Set([col("red:3")]);
+    for (const p of [quick, big, still]) expect([some(used(p), red), some(used(p), shades("ash"))]).toEqual([false, true]);
+    expect(some(used(deadFigure(BIG_WALK, true, 0, 0, true, true)), red)).toBe(true);
   });
 
   it("stands its feet where it stands", () => {

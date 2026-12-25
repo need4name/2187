@@ -99,7 +99,7 @@ export function idle(w: World): Note | null {
   // after dark it's whoever's on the wall that has something to say, unless something's urgent
   if (watch.length && (!x || x.much < 6.5)) {
     const n = outsideNow(w), k = hashSeed(w.seed, `night${dayOf(w.t)}/${part}`) >>> 0, p = watch[k % watch.length];
-    return { who: p.id, where: p.name, words: n < 1 ? "Nothing. Not one of them. I don't know that I like it." : capitals(atNight(w, part).replace("{n}", roughly(n))) };
+    return { who: p.id, where: p.name, words: n < 1 ? "Nothing. Not one of them. I don't know that I like it." : n < 2 ? "Just the one out there. It's not doing anything. I'd like it more if it did." : capitals(atNight(w, part).replace("{n}", roughly(n))) };
   }
   const y = x ?? (dark ? null : byDay(w, part)) ?? all[0];
   return y ? { who: y.who, where: y.who ? w.people[y.who].name : "", words: y.says } : null;
