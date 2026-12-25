@@ -4,8 +4,9 @@
 import palette from "../../art/palette.json";
 import { blank, type Pixels } from "../art/pixels";
 import { col } from "../map/palette";
+import { bundle } from "./baby";
 
-export type Stage = "child" | "young" | "adult" | "elder";
+export type Stage = "baby" | "child" | "young" | "adult" | "elder";
 /** Everything that decides how somebody looks. */
 export interface Look {
   sex: "F" | "M";
@@ -42,7 +43,7 @@ const near = (x: number) => {
 const clamp3 = (n: number) => Math.max(0, Math.min(3, n));
 
 /** Skin shades K L M N, hair 1 2 3, cloth u v w x, a second cloth a b c d, and a few that never change. */
-class Sheet {
+export class Sheet {
   g: (string | null)[][] = Array.from({ length: S }, () => new Array(S).fill(null));
   set(x: number, y: number, ink: string | null) {
     if (x >= 0 && y >= 0 && x < S && y < S) this.g[y][x] = ink;
@@ -584,6 +585,11 @@ function facialHair(c: Sheet, kind: string, sp: Spans, chin: number) {
 const noseOf = (ph: Look["pheno"]) => String(ph.nose ?? (ph.noseHook === "hooked" ? "hooked" : (ph.noseWidth ?? "straight")));
 
 export function portrait(p: Look): Pixels {
+  if (p.stage === "baby") {
+    const b = new Sheet();
+    bundle(b, p);
+    return paint(b.g, p);
+  }
   const ph = p.pheno, c = new Sheet(), young = p.stage === "young" || p.stage === "child";
   const build = Number(ph.build ?? 0) - (p.sex === "F" ? 0.3 : 0), bw = p.stage === "child" ? -2 : build > 0.35 ? 2 : build < -0.35 ? -2 : 0;
   const nw = (p.stage === "child" ? -1 : build > 0.35 ? 1 : build < -0.35 || p.sex === "F" ? -1 : 0) - (young ? 1 : 0);

@@ -106,6 +106,12 @@ export function actsOn(s: Sheet): string[] {
   return out;
 }
 
+/** A gold string goes between two things: never two together, and never first or last on the page. */
+export const strung = (s: Sheet): Sheet => {
+  const l = s.blocks.filter((b, i, all) => b.is !== "string" || (i > 0 && all[i - 1].is !== "string"));
+  while (l.length && l[l.length - 1].is === "string") l.pop();
+  return l.length === s.blocks.length ? s : { ...s, blocks: l };
+};
 /** What has to wait while somebody's waiting for an answer: anything that sends people off, or lets time go by. Who does
  *  what at home, what's being built and what's on the table can all be seen to meanwhile. */
 const WAITS = new Set(["go", "plan", "party", "walk", "talk", "table", "stake", "fit", "sun", "siege"]);

@@ -7,7 +7,7 @@ import { hourOf, isDark } from "../world/calendar";
 import type { Grounds } from "../world/content";
 import { inside, onRing } from "../world/land";
 import { hands } from "../world/night";
-import { athome, isChild } from "../world/people";
+import { ageOf, athome, isChild } from "../world/people";
 import { POSTS, type Camp, type P, type World } from "../world/types";
 import { Quick } from "./crowd";
 import type { Body } from "./messages";
@@ -102,7 +102,7 @@ export class Folk {
       }
       const k = watch.indexOf(p);
       if (k >= 0) return this.set(town, p.id, `watch:${k}:${watch.length}`, () => rim.along(null, k, watch.length, -6), false, instant);
-      if (p.sick >= 35 || p.hurt >= 60 || bed) return this.set(town, p.id, "in", () => door, true, instant);
+      if (p.sick >= 35 || p.hurt >= 60 || bed || ageOf(w, p) < 1.6) return this.set(town, p.id, "in", () => door, true, instant);
       if (isChild(w, p)) return put("play", [h.fire[0] + 26, h.fire[1] - 18]);
       const job = p.job;
       if (job === "grow") return put("grow", by("beds", i) ?? h.fire);

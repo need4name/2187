@@ -6,6 +6,7 @@ import { pass } from "./advance";
 import { EVENTS, answer, put } from "./calls";
 import { athome, ours } from "./people";
 import { DOES, holds, read, type Step } from "./script";
+import { ICONS, SAME } from "../screen/icons";
 import { newWorld } from "./start";
 import type { World } from "./types";
 
@@ -48,6 +49,7 @@ describe("what's written", () => {
         }
       }
       for (const q of [e.when, ...(e.tags ?? []).flatMap((t) => [t.if, typeof t.best === "string" ? t.best : undefined])]) if (q) holds(mid, q.replace(/them/g, "pool"));
+      for (const t of e.tags ?? []) if (!ICONS[SAME[t.icon] ?? t.icon]) bad.push(`${id}: there's no picture called "${t.icon}"`);
       expect(e.says.length, id).toBeGreaterThan(0);
       if (id !== "talk") for (const s of e.says) expect(s.length, `${id} says nothing`).toBeGreaterThan(8);
     }

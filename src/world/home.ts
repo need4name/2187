@@ -343,7 +343,7 @@ export function foreman(w: World) {
     }
   };
   // nobody just out of bed, or past seventy, picks up a hammer or a night on the wall while there's anybody else
-  const up = (p: Person) => -(p.sick > 8 ? 12 : 0) - (p.hurt > 22 ? 12 : 0) - Math.max(0, ageOf(w, p) - 60) * 0.5;
+  const up = (p: Person) => -(p.sick > 8 ? 12 : 0) - (p.hurt > 22 ? 12 : 0) - (p.baby ? 14 : 0) - Math.max(0, ageOf(w, p) - 60) * 0.5;
   const poorly = athome(w).filter((p) => p.sick > 12 || p.hurt > 15 || p.bite).length;
   if (poorly) take("doctor", poorly > 5 ? 2 : 1, (p) => able(w, p, "hands", "medicine") + p.nature.kind);
   take("watch", Math.max(1, watchersWanted(w) - settlersWatching(w)), (p) => stat(w, p, "senses") + stat(w, p, "nerve") * 0.7 - p.tired * 0.06 - (ageOf(w, p) < 17 ? 4 : 0) - skill(w, p, "building") * 0.5 + up(p));

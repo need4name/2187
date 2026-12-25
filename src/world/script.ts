@@ -53,6 +53,9 @@ export const ASKS: Record<string, Asks> = {
   since: (w, of) => (w.last[of] == null ? 999 : (w.t - w.last[of]) / 24),
   implants: (w) => ours(w).reduce((n, p) => n + p.implants.length, 0),
   taken: (w) => ours(w).reduce((n, p) => n + p.implants.filter((i) => i.from === "taken").length, 0),
+  /** How many there are too small to be told to be quiet. */
+  babies: (w) => ours(w).filter((p) => dayOf(w.t) - p.born < 330).length,
+  toddlers: (w) => ours(w).filter((p) => dayOf(w.t) - p.born >= 300 && dayOf(w.t) - p.born < 620).length,
   children: (w) => ours(w).filter((p) => (dayOf(w.t) - p.born) / 365 < 13).length,
   out: (w) => w.parties.length,
   buried: (w) => w.home.tally.buried,

@@ -34,6 +34,16 @@ describe("portraits", () => {
       }
     }
   });
+  it("wraps up anybody too small to stand", () => {
+    const w = newWorld({ seed: 3, hard: 1, chipped: true }), small = { ...w.people.jo, born: Math.floor(w.t / 24) - 90 }, l = lookOf(w, small);
+    expect(l.stage).toBe("baby");
+    for (const seed of [1, 2, 3, 4, 8, 12]) {
+      const pic = portrait({ ...l, seed });
+      expect(pic.px.some((x) => x !== 0)).toBe(true);
+      expect(allowed(pic.px)).toBe(true);
+      expect(allowed(headOf({ ...l, seed }, 1).px.filter((x) => x !== 1))).toBe(true);
+    }
+  });
   it("greys with age and never makes a child look forty", () => {
     const w = newWorld({ seed: 3, hard: 1, chipped: true }), jo = w.people.jo, young = lookOf(w, jo);
     expect(young.hair).toBe("red");

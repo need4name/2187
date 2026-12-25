@@ -45,6 +45,15 @@
       { "icon": "wait", "word": "Ask them to come back tomorrow", "says": "", "do": "mood -2 'We sent a doctor away'" }
     ]
   },
+  "heavy": {
+    "when": "day>13 & day<260 & food>4", "odds": 2.6, "who": { "a": "watch", "v": "new 26 driver expecting" }, "where": "{a}, on the gate",
+    "says": ["There's a woman here on her own. {v}. She's out to here. She says she isn't asking to stop. She'd only like to know if the next place has a doctor, and how far it is, and could she sit down."],
+    "tags": [
+      { "icon": "home", "word": "This is the next place", "says": "one more now, and one more after", "do": "join v; loyal v 14; mood 7 '{v}, sitting down'; fame kind 4", "best": true },
+      { "icon": "medicine", "word": "Give her what she'll need", "says": "two medicine, and the best road", "do": "medicine -2; food -3; fame kind 1; mood -4 'We said it wasn't far'" },
+      { "icon": "wall", "word": "Babies cry. They'd hear it", "says": "", "do": "fame kind -7; mood -11 '{v}, going off up the road'; strain a 10" }
+    ]
+  },
   "deserter": {
     "when": "day>18 & named<14 & !gone:station", "camp": "station", "who": { "a": "watch", "v": "new 28 guard" }, "where": "{a}, on the gate, before it's light",
     "says": ["{v}'s in uniform. Station uniform. {v} says could we please open the gate now, and talk about it after, because there'll be two more along in about ten minutes and they won't want to talk."],

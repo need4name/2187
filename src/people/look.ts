@@ -6,7 +6,7 @@ import { ageOf } from "../world/people";
 import type { Person, World } from "../world/types";
 import type { Look, Stage } from "./portrait";
 
-export const stageOf = (age: number): Stage => (age < 13 ? "child" : age < 27 ? "young" : age < 62 ? "adult" : "elder");
+export const stageOf = (age: number): Stage => (age < 1.6 ? "baby" : age < 13 ? "child" : age < 27 ? "young" : age < 62 ? "adult" : "elder");
 
 /** Everybody goes grey in their own time. */
 function hairOf(p: Person, born: string, age: number): string {

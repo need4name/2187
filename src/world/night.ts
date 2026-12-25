@@ -11,7 +11,7 @@ import { foreman, mood, settlersWatching, worst } from "./home";
 import { stretches } from "./land";
 import { die, tell } from "./lives";
 import { discover } from "./story";
-import { able, ageOf, athome, hasMark, heads, isChild, learn, mark, ours, skill, stat, strainOn } from "./people";
+import { able, ageOf, athome, hasMark, heavy, heads, isChild, learn, mark, ours, skill, stat, strainOn } from "./people";
 import { teach } from "./script";
 import { together } from "./ties";
 import { POSTS, type Person, type Post, type Siege, type World } from "./types";
@@ -23,7 +23,7 @@ const BIG_ONE = ["One of them that used to lift things for a living.", "Arms lik
 const OVER = ["One's over the top, {side}.", "There's one in the yard. It came over {side}, up the backs of the others.", "One got its hands over the edge {side}. Then the rest of it.", "Something's just gone past me, {side}. Behind you!"];
 const every = (n: number): Record<Post, number> => ({ gate: n, north: n, east: n, south: n, west: n });
 /** Everyone who could hold something tonight. */
-export const hands = (w: World) => athome(w).filter((p) => !isChild(w, p) && ageOf(w, p) >= 14 && p.hurt < 72 && p.sick < 45);
+export const hands = (w: World) => athome(w).filter((p) => !isChild(w, p) && ageOf(w, p) >= 14 && p.hurt < 72 && p.sick < 45 && !heavy(w, p));
 export const onWall = (w: World) => (w.siege ? hands(w).filter((p) => w.siege!.guards[p.id]) : hands(w).filter((p) => p.job === "watch"));
 
 /** How many come on an ordinary night: more people, more smoke, more noise and more light bring more of them. */

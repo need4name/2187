@@ -3,7 +3,7 @@ import { biteLeft } from "../world/fights";
 import { dateOf, dayOf } from "../world/calendar";
 import { IMPLANTS, MARKS, PASTS, PLACE, WOUNDS } from "../world/content";
 import { canFit, doctorFor, fitOdds } from "../world/lives";
-import { abed, ageOf, athome, canGo, isChild, ours, skill, stat } from "../world/people";
+import { abed, ageOf, athome, canGo, heavy, isChild, ours, skill, stat } from "../world/people";
 import { bond } from "../world/ties";
 import { SKILLS, STATS, type Implant, type Job, type Nature, type Person, type Skill, type Stat, type World } from "../world/types";
 import { cap, inWords, likely, listed } from "../world/words";
@@ -36,6 +36,7 @@ export function state(w: World, p: Person): { says: string; bad: boolean } {
   if (age < 8) return { says: "playing", bad: false };
   if (isChild(w, p)) return { says: "errands", bad: false };
   if (p.tired > 78) return { says: "worn out", bad: false };
+  if (heavy(w, p) && (p.job === "rest" || !p.set)) return { says: "expecting", bad: false };
   if (p.sick > 8) return { says: "better", bad: false };
   if (p.job === "rest") return { says: p.tired > 40 ? "resting" : "free", bad: false };
   return { says: nowAt(p.job), bad: false };

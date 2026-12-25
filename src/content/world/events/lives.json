@@ -10,6 +10,23 @@
       { "icon": "talk", "word": "Take {a}'s side", "says": "", "do": "bond a leader 9; bond b leader -12; bond a b -8" }
     ]
   },
+  "awake": {
+    "when": "babies>0", "again": 70, "odds": 2.2, "who": { "c": "baby", "a": "parent c", "b": "most senses" }, "where": "{b}, off the wall",
+    "says": ["It's {c}. {c}'s been going since midnight, and I'm not complaining. Only there's six of them come up to the wall, and they're not doing anything. They're listening."],
+    "tags": [
+      { "icon": "person", "word": "Take it in turns to walk", "says": "up and down, the lot of you", "do": "tired all 9; bond a leader 8; strain a -16; mood 5 'Everybody's had a go with {c}'", "best": true },
+      { "icon": "timber", "word": "Blankets on the door", "says": "four timber, and it stays shut", "do": "timber -4; strain a 8; mood 1 'The quiet room'" },
+      { "icon": "bell", "word": "Sing over it", "says": "so they've something else to listen to", "do": "mood 9 'Everyone singing at three in the morning'; dead 14; strain a -20" }
+    ]
+  },
+  "first_word": {
+    "when": "toddlers>0", "again": 200, "odds": 3, "who": { "c": "baby 2", "a": "parent c" }, "where": "{a}, with {c} on one hip",
+    "says": ["{c}'s said a word. A proper one. We've all been waiting to see which of us it'd be. It was 'shush'."],
+    "tags": [
+      { "icon": "heart", "word": "Shush, {c}", "says": "", "do": "mood 7 '{c}'s first word'; strain a -8", "best": true },
+      { "icon": "sun", "word": "Teach {c} a louder one", "says": "indoors, by day, with the door shut", "do": "mood 10 '{c}, shouting BOOTS'; loyal a 6; strain a -14; nature c brave 1" }
+    ]
+  },
   "nightmares": {
     "again": 45, "who": { "a": "worst strain" }, "where": "{a}, up again",
     "says": ["It's the same one. I'm in the kitchen and everybody's sat round the table and I'm the only one who's got a plate. That's all. Doesn't sound like much, does it?"],

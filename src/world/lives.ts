@@ -249,13 +249,13 @@ function hearts(w: World) {
       else if (x.tie === "" && x.like < -46) Object.assign(x, { tie: "enemies", since: w.t });
       else if (x.tie === "enemies" && x.like > -20) Object.assign(x, { tie: "", since: w.t });
       else if (x.tie === "friends" && x.like < 18) Object.assign(x, { tie: "", since: w.t });
-      else if (x.tie === "friends" && could && x.like > 48 && since > 6 && r.chance(0.05 * x.spark)) {
+      else if (x.tie === "friends" && could && x.like > 48 && since > 6 && r.chance(0.085 * x.spark)) {
         Object.assign(x, { tie: "close", since: w.t });
         if (!free) {
           const one = partnerOf(w, a) ? a : b, other = one === a ? b : a;
           put(w, "jealous", { who: { a: partnerOf(w, one)!.id, b: one.id, c: other.id } });
         } else put(w, a.id === w.leader || b.id === w.leader ? "close_leader" : "close", { who: { a: a.id === w.leader ? b.id : a.id, b: a.id === w.leader ? a.id : b.id } });
-      } else if (x.tie === "close" && free && x.like > 60 && since > 14 && r.chance(0.07)) {
+      } else if (x.tie === "close" && free && x.like > 58 && since > 12 && r.chance(0.12)) {
         Object.assign(x, { tie: "together", since: w.t });
         mood(w, `${a.name} and ${b.name}`, 6, 0.35);
         for (const p of [a, b]) p.strain = clamp(p.strain - 18);
@@ -266,9 +266,9 @@ function hearts(w: World) {
         x.like -= 20;
         for (const p of [a, b]) strainOn(p, 16);
         tell(w, "life", `${a.name} and ${b.name} aren't any more. ${a.name}'s sleeping in the kitchen.`, a.id);
-      } else if (x.tie === "together" && a.sex !== b.sex && since > 40) {
+      } else if (x.tie === "together" && a.sex !== b.sex && since > 28) {
         const m = a.sex === "F" ? a : b, o = m === a ? b : a, age = ageOf(w, m);
-        if (!m.baby && age > 18 && age < 43 && w.home.spirits > 38 && (m.last.born == null || w.t - m.last.born > 24 * 420) && r.chance(0.006 * (age > 36 ? 0.5 : 1))) {
+        if (!m.baby && age > 18 && age < 43 && w.home.spirits > 38 && (m.last.born == null || w.t - m.last.born > 24 * 420) && r.chance(0.014 * (age > 36 ? 0.5 : 1))) {
           m.baby = { with: o.id, due: w.t + 24 * (235 + r.int(0, 25)) };
           put(w, "expecting", { who: { a: m.id, b: o.id } });
         }

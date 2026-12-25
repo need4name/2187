@@ -22,6 +22,10 @@ const STYLE: Record<string, string[]> = {
   locs: ["...11111...", "..1212121..", ".121212121.", ".11111111..", "11.......11", "12.......21", "11.......11", "12.......21", "11.......11", "12.......21", "11.......11", "12.......21"],
 };
 const HOOD = ["...hhhhh...", "..hHHHHhh..", ".hHHHHHhhh.", ".hH11111hh.", "hH1.....1hh", "hH.......hh", "hH.......hh", "hH.......hh", "hH.......hh", "hHh.....hhh", ".hHh...hhh.", "..hhhhhhh.."];
+/** a few months old: mostly blanket */
+const BABY = [
+  "...........", "...hhhhh...", "..hHHHHhh..", ".hHH111hhh.", ".hHNMMMLhh.", ".hHMoMoLhh.", ".hHNMMMLhh.", ".hHHMKMhhh.", "..hHHHhhh..", ".hHHHHHhhh.", "hHHHHHhhhhh", "hHHHHHhhhhh",
+];
 const BEARD: Record<string, string[]> = {
   beard: ["...........", "...........", "...........", "...........", "...........", "...........", "...........", "...........", ".1.......1.", ".111...111.", "..1111111..", "...11111..."],
   stubble: ["...........", "...........", "...........", "...........", "...........", "...........", "...........", "...........", "...........", ".KLL...LLK.", "..KLLLLLK.."],
@@ -39,10 +43,10 @@ export function headOf(p: Look, rim: number): Pixels {
     K: col(`${skin}:0`), L: col(`${skin}:1`), M: col(`${skin}:2`), N: col(`${skin}:3`), S: col(`${skin}:1`), o: col("ink:0"), "1": col(hair), "2": shift(hair, 1), "3": shift(hair, 2), h: shift(cloth, 0), H: shift(cloth, 1),
   };
   const machine = p.face ? (MACHINE_HEADS[p.face] ?? MACHINE_HEADS["machine:porter"]) : null;
-  const pictures = machine ? [machine] : [FACE, BEARD[p.beard] ?? [], p.top === "hood" ? HOOD : (STYLE[p.style] ?? STYLE.short)];
+  const pictures = machine ? [machine] : p.stage === "baby" ? [BABY] : [FACE, BEARD[p.beard] ?? [], p.top === "hood" ? HOOD : (STYLE[p.style] ?? STYLE.short)];
   const at = new Uint32Array(W * H), out = blank(HEAD.w, HEAD.h), keys = machine ? machineInk() : ink;
   for (const rows of pictures) rows.forEach((r, j) => [...r].forEach((ch, x) => ch !== "." && (at[j * W + x] = keys[ch])));
-  if (!machine) for (const m of p.mark) for (const [x, y] of MARKS[m] ?? []) at[y * W + x] = col("dust:5");
+  if (!machine && p.stage !== "baby") for (const m of p.mark) for (const [x, y] of MARKS[m] ?? []) at[y * W + x] = col("dust:5");
   const on = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && at[y * W + x] !== 0;
   for (let y = -1; y <= H; y++)
     for (let x = -1; x <= W; x++) out.px[(y + 1) * out.w + x + 1] = on(x, y) ? at[y * W + x] : on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1) ? rim : 0;

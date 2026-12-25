@@ -4,7 +4,7 @@ import { dateOf, dayOf } from "../world/calendar";
 import { heads, ours } from "../world/people";
 import type { Good, Post } from "../world/types";
 import { cap, inWords, plural } from "../world/words";
-import { tie, words, type Block, type Sheet } from "./blocks";
+import { strung, tie, words, type Block, type Sheet } from "./blocks";
 import { campPage, campsPage, tablePage, togetherPage } from "./camps";
 import { bagsPage, partyPage } from "./going";
 import { buildingPage, homePage, metalPage, spiritsPage, storesPage, townPage, wallPage, workPage, worksPage } from "./home";
@@ -53,6 +53,10 @@ export function overPage(g: Game): Sheet {
 }
 
 export function page(g: Game, id: string, kept: Kept = { slots: [null, null, null], auto: null }): Sheet | null {
+  const s = written(g, id, kept);
+  return s && strung(s);
+}
+function written(g: Game, id: string, kept: Kept): Sheet | null {
   const { w, ui } = g, [kind, rest = ""] = id.split(/:(.*)/), person = w.people[rest];
   switch (kind) {
     case "home": return homePage(w);
