@@ -64,29 +64,60 @@ export function nextPart(t: number): number {
   return day + 24 + PARTS[0];
 }
 
-export type Sky = "clear" | "cloud" | "rain" | "storm" | "scorch" | "frost" | "snow";
+export type Sky = "clear" | "cloud" | "rain" | "storm" | "scorch" | "frost" | "snow" | "dust";
 export interface Weather {
   sky: Sky;
   heat: number; // the middle of the day, in degrees
   rain: number; // how much a tank catches, 0 to 1.5
 }
+// The year as agreed (bible 14.1): scorched dry summers, the first big rains in October, mild wet winters. How much wetter
+// or drier each month is than the last few days would have it.
+const DAMP = [0.1, 0.08, 0.03, 0, -0.02, -0.1, -0.13, -0.11, -0.05, 0.11, 0.14, 0.11];
+/** The white week, once every few winters and always in the first: the day the snow comes, and how long it lies. */
+export function whiteWeek(w: Pick<World, "seed">, year: number): { from: number; days: number } | null {
+  const r = fork(w.seed, `white${year}`), start = Math.round((year - 2187) * 365) - FIRST;
+  return year === 2188 || r.chance(0.3) ? { from: start + 8 + Math.floor(r.next() * 34), days: 6 + Math.floor(r.next() * 4) } : null;
+}
+/** Dust on the west wind, for a day or two at the end of every summer. */
+export function dustStorm(w: Pick<World, "seed">, year: number): { from: number; days: number } {
+  const r = fork(w.seed, `dust${year}`);
+  return { from: Math.round((year - 2187) * 365) - FIRST + 230 + Math.floor(r.next() * 36), days: 1 + Math.floor(r.next() * 2) };
+}
+const during = (s: { from: number; days: number } | null, day: number) => s !== null && day >= s.from && day < s.from + s.days;
+/** There's snow on the ground. */
+export const lying = (w: Pick<World, "seed">, day: number) => during(whiteWeek(w, yearOf(day)), day);
+
 /** The weather on a day. Hot spells and wet spells last a few days, because the days either side pull on it. */
 export function weatherOf(w: Pick<World, "seed">, day: number): Weather {
-  const n = ofYear(day), swing = -Math.cos((2 * Math.PI * (n - 15)) / 365);
+  const n = ofYear(day), swing = -Math.cos((2 * Math.PI * (n - 15)) / 365), damp = DAMP[MONTHS.indexOf(dateOf(day).month)];
   const spell = (what: string, size: number) => {
     const a = Math.floor(day / size), u = day / size - a;
     const x = fork(w.seed, `${what}${a}`).next(), y = fork(w.seed, `${what}${a + 1}`).next();
     return x + (y - x) * (u * u * (3 - 2 * u));
   };
-  const r = fork(w.seed, `sky${day}`), warm = 16 + swing * 11 + (spell("warm", 5) - 0.5) * 17 + (r.next() - 0.5) * 4;
-  // it's still England: one day in every eight it'll rain whatever else is going on, unless it's far too hot to
+  const r = fork(w.seed, `sky${day}`), warm = 17 + swing * 12 + (spell("warm", 5) - 0.5) * (swing > 0 ? 17 : 11) + (r.next() - 0.5) * 4;
+  // it's fine for the first two days, whatever comes after
+  if (day === 0 || day === 1) return { sky: "clear", heat: 19 + r.next() * 3, rain: 0 };
+  if (lying(w, day)) {
+    const first = day === whiteWeek(w, yearOf(day))!.from;
+    return first || r.chance(0.3) ? { sky: "snow", heat: -1 - r.next() * 2, rain: 0.2 } : { sky: "frost", heat: -2 - r.next() * 3, rain: 0 };
+  }
+  if (during(dustStorm(w, yearOf(day)), day)) return { sky: "dust", heat: Math.min(32, Math.max(27, warm)), rain: 0 };
+  // one day in every eight it'll rain whatever else is going on, unless it's far too hot to
   const due = Math.floor(day / 8), rains = Math.floor(fork(w.seed, `due${due}`).next() * 8) === day - due * 8;
-  const wet = Math.max(rains ? 0.6 + r.next() * 0.22 : 0, spell("wet", 4) * 0.7 + r.next() * 0.3 - (warm > 28 ? 0.18 : 0));
+  const wet = Math.max(rains ? 0.6 + r.next() * 0.3 : 0, spell("wet", 4) * 0.7 + r.next() * 0.3 + damp);
   if (warm >= 33) return { sky: "scorch", heat: warm, rain: 0 };
-  if (wet > 0.78) return { sky: warm < 2 ? "snow" : "storm", heat: warm, rain: warm < 2 ? 0.4 : 1.5 };
-  if (wet > 0.58) return { sky: warm < 1 ? "snow" : "rain", heat: warm, rain: warm < 1 ? 0.3 : 0.9 };
-  if (warm < 1) return { sky: "frost", heat: warm, rain: 0 };
+  if (wet > 0.78) return { sky: "storm", heat: warm, rain: 1.5 };
+  if (wet > 0.58) return { sky: "rain", heat: Math.max(2, warm), rain: 0.9 };
+  if (warm < 2) return { sky: "frost", heat: warm, rain: 0 };
   return { sky: wet > 0.42 ? "cloud" : "clear", heat: warm, rain: 0 };
 }
+/** What each kind of weather does to anybody out in it: how far they can see, how far off they're heard, how much it takes out of them. */
+export const OUT_IN: Record<Sky, { sees: number; heard: number; tires: number }> = {
+  clear: { sees: 1, heard: 1, tires: 1 }, cloud: { sees: 1, heard: 1, tires: 1 }, scorch: { sees: 0.88, heard: 1, tires: 1.7 },
+  rain: { sees: 0.86, heard: 0.76, tires: 1.15 }, storm: { sees: 0.72, heard: 0.52, tires: 1.4 },
+  frost: { sees: 1, heard: 1.08, tires: 1.1 }, snow: { sees: 0.82, heard: 0.8, tires: 1.4 }, dust: { sees: 0.42, heard: 0.55, tires: 1.6 },
+};
+export const outIn = (w: Pick<World, "seed">, t: number) => OUT_IN[weatherOf(w, dayOf(t)).sky];
 /** Whether the dead stay out in daylight: they only shelter from heat. 0 in summer, 1 in a hard frost. */
 export const coldDead = (heat: number) => Math.max(0, Math.min(1, (9 - heat) / 9));

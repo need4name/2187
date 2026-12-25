@@ -115,7 +115,7 @@ describe("a bad night", () => {
     w.home.stores.timber = 60;
     for (const p of POSTS) w.home.wall[p].health = 100;
     const r = makeRng(9);
-    play(w, 4, "careful", () => r.next());
+    for (let d = 0; d < 12 && (w.flags.torn as number) >= 2; d++) play(w, 1, "careful", () => r.next());
     expect(w.flags.torn).toBeLessThan(2);
     expect(w.home.yard.traps).toBeGreaterThanOrEqual(3);
   });

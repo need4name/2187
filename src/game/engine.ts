@@ -68,7 +68,10 @@ export class GameEngine {
 
     const size = new ResizeObserver(() => this.resize());
     size.observe(canvas);
-    const away = () => this.send({ type: "rest", on: document.hidden });
+    const away = () => {
+      this.send({ type: "rest", on: document.hidden });
+      if (!document.hidden) this.wake();
+    };
     document.addEventListener("visibilitychange", away);
     this.stops = [
       () => size.disconnect(),
@@ -235,7 +238,13 @@ export class GameEngine {
     this.pointer = this.painter.draw(cam, p?.show ?? null, p && !this.holding && this.mode !== "title" ? this.lookedAt(p.show) : null).pointer;
     this.seen();
     if (more) this.frame = requestAnimationFrame(this.draw);
+    // rain goes on falling on a town where nothing else is happening, but it doesn't need every frame there is
+    else if (this.painter.weather && !document.hidden) this.drip ||= window.setTimeout(() => {
+      this.drip = 0;
+      this.wake();
+    }, 60);
   };
+  private drip = 0;
   /** Tell the worker what's on screen, so it needn't work out what isn't. */
   private seen() {
     const { cam } = this, [x0, y0] = cam.toMap(0, 0), [x1, y1] = cam.toMap(cam.W / cam.dpr, cam.H / cam.dpr), box = [x0, y0, x1, y1].map((v) => Math.round(v / 20) * 20) as [number, number, number, number], sign = `${box}|${cam.level}`;
@@ -287,6 +296,7 @@ export class GameEngine {
   close() {
     for (const stop of this.stops) stop();
     if (this.frame) cancelAnimationFrame(this.frame);
+    clearTimeout(this.drip);
     this.mapped = false;
     this.tiles.close();
     this.worker.terminate();

@@ -8,7 +8,7 @@ import { fillGap, spare as spareOf, strike, talkAt } from "../world/camps";
 import { GROUNDS, N, NEARBY, PLACE, PLACES } from "../world/content";
 import { dice, sum } from "../world/dice";
 import { dealFor, errands, inGame, isSmall, seeToIt, unseen } from "../world/errands";
-import { buildingOf, costOf, foreman, noStores, start, stopWork, weigh } from "../world/home";
+import { buildingOf, cornersOf as OUTLINE, costOf, foreman, noStores, start, stopWork, weigh } from "../world/home";
 import { apart, around, inside, joined, onRing, outTo, plot, ringRound, share } from "../world/land";
 import { doctorFor, fit } from "../world/lives";
 import { hands, over, shootEar } from "../world/night";
@@ -345,11 +345,6 @@ export function stakeStop(w: World, ring: readonly [number, number][]): string |
   return null;
 }
 const BUILDINGS = Object.values({ ...NEARBY, ...PLACE });
-const OUTLINE = (id: string): [number, number][] => {
-  // the building's four corners, from how long and wide it is and which way it's turned
-  const b = buildingOf(id), t = (b.turn * Math.PI) / 180, l = b.long, q = b.wide, c = Math.cos(t), s = Math.sin(t);
-  return ([[-l, -q], [l, -q], [l, q], [-l, q]] as [number, number][]).map(([u, v]) => [b.middle[0] + u * c - v * s, b.middle[1] + u * s + v * c]);
-};
 /**
  * Round everything that's been touched. No building's ever cut in half: one the line would have gone through is taken in
  * whole or left outside whole, whichever's nearer, but for the next house along in a row. One with the dead asleep in it

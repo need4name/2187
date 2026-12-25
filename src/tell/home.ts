@@ -1,5 +1,5 @@
 // Everything the game says about home: the one line that says how we stand, and the pages behind it.
-import { dateOf, dayOf, isDark, light, partOf, seasonOf, weatherOf } from "../world/calendar";
+import { dateOf, dayOf, isDark, light, lying, partOf, seasonOf, weatherOf } from "../world/calendar";
 import { KINDS, NEAR, PLACE, ROOMS, ROOM_KINDS, SHUT, TIERS, WORKS, YARD } from "../world/content";
 import { sum } from "../world/dice";
 import { POST_GIVES, bedsOf, buildingOf, capacity, costOf, lasts, makes, needs, roomsOf, settlersWatching, spiritsOf, watchersWanted, worst, yardOf } from "../world/home";
@@ -46,11 +46,11 @@ export function line(w: World): Words {
   return [l.outside, l.food, l.rest].filter(Boolean).join(" ");
 }
 
-const SKY: Record<string, string> = { clear: "Clear", cloud: "Grey", rain: "Rain", storm: "A storm", scorch: "Too hot to stand in", frost: "Frost", snow: "Snow" };
+const SKY: Record<string, string> = { clear: "Clear", cloud: "Grey", rain: "Rain", storm: "A storm", scorch: "Too hot to stand in", frost: "Frost", snow: "Snow", dust: "Dust, on the west wind" };
 /** "3 May 2187. Morning. Clear, and warm." */
 export function today(w: World): string {
-  const day = dayOf(w.t), at = dateOf(day), sky = weatherOf(w, day), feels = sky.sky === "scorch" || sky.sky === "frost" || sky.sky === "snow" ? "" : sky.heat > 26 ? ", and hot" : sky.heat > 17 ? ", and warm" : sky.heat < 5 ? ", and cold" : "";
-  return `${at.says} ${at.year}. ${cap(partOf(w.t).says)}. ${SKY[sky.sky]}${feels}.`;
+  const day = dayOf(w.t), at = dateOf(day), sky = weatherOf(w, day), feels = ["scorch", "frost", "snow", "dust"].includes(sky.sky) ? "" : sky.heat > 26 ? ", and hot" : sky.heat > 17 ? ", and warm" : sky.heat < 5 ? ", and cold" : "";
+  return `${at.says} ${at.year}. ${cap(partOf(w.t).says)}. ${lying(w, day) && sky.sky !== "snow" ? "Snow on the ground, and hard" : SKY[sky.sky]}${feels}.`;
 }
 export const spirits = (n: number) => (n > 78 ? "People are singing" : n > 62 ? "People are happy enough" : n > 48 ? "People are all right" : n > 34 ? "People are low" : n > 20 ? "People have stopped talking" : "People are packing bags");
 

@@ -3,7 +3,7 @@
 // of the world: which group it is, where they're bound, whose doors they pass, and what happens when they're caught.
 import { chased, choices, foretell, inSight, lineAhead, near, whoHears, worse, type Hearers } from "../street/plan";
 import { keepClear } from "../street/clear";
-import { atHome, type Home } from "../street/home";
+import { atHome, lookout, type Home } from "../street/home";
 import { extend, lengthOf, nearestOn, payOut, upTo } from "../street/lines";
 import { R, type Pace } from "../street/rules";
 import type { Order } from "../street/state";
@@ -12,7 +12,7 @@ import { inWords, roughly, say, type Said } from "../street/words";
 import type { Tag } from "../street/plan";
 import { alongRoute, findRoute, locate } from "../walk/nav";
 import { makeWalk } from "../walk/walker";
-import { isDark } from "../world/calendar";
+import { isDark, outIn } from "../world/calendar";
 import { put } from "../world/calls";
 import { KINDS, LOTS, PLACE, PLACES } from "../world/content";
 import { clamp } from "../world/dice";
@@ -165,7 +165,10 @@ export class Foot {
   private tune() {
     const people = partyPeople(this.w, this.party);
     this.street.dark = isDark(this.w.t);
-    this.street.loud = clamp(1.14 - quietness(this.w, people, this.party.how) * 0.045, 0.7, 1.16);
+    const { sees, heard } = outIn(this.w, this.w.t);
+    this.street.loud = clamp(1.14 - quietness(this.w, people, this.party.how) * 0.045, 0.7, 1.16) * heard;
+    this.street.sees = sees;
+    if (this.street.home) this.street.home.far = lookout(sees);
   }
 
   // ------------------------------------------------------------------------------ choosing and going

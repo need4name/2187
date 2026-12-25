@@ -28,7 +28,7 @@ export function lineAhead(s: Street, going: Going | null): number[] {
 }
 
 /** How far the group sees: less after dark. */
-export const sightOf = (s: Pick<Street, "dark">) => (s.dark ? R.sight * 0.62 : R.sight);
+export const sightOf = (s: Pick<Street, "dark" | "sees">) => (s.dark ? R.sight * 0.62 : R.sight) * (s.sees ?? 1);
 /** Can the group see it? Only what's in the circle round the one in front. */
 export function theySee(s: Street, x: number, y: number): boolean {
   const lead = s.people[0];

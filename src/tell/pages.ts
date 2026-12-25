@@ -1,7 +1,7 @@
 // Every page there is, by its name.
 import type { Game } from "../game/types";
 import { dateOf, dayOf } from "../world/calendar";
-import { heads } from "../world/people";
+import { heads, ours } from "../world/people";
 import type { Good, Post } from "../world/types";
 import { cap, inWords, plural } from "../world/words";
 import { tie, words, type Block, type Sheet } from "./blocks";
@@ -35,12 +35,20 @@ const slotPage = (kept: Kept, i: number): Sheet | null => {
   const s = kept.slots[i];
   return s ? { id: `slot:${i}`, title: s.says, under: s.at, blocks: [{ is: "choices", items: [{ icon: "papers", word: "Save over it", says: "that one's gone, then", act: `save:${i}`, bad: true }, { icon: "home", word: "Go back to it", says: "and lose where we are now", act: `load:${i}`, bad: true }] }] } : null;
 };
+/** How somebody went, in as few words as it takes. */
+const WENT: Record<string, string> = { fever: "a fever", age: "asleep", outside: "outside", wall: "at the wall", bite: "bitten", walked: "bitten", sat: "bitten", shut: "bitten", turned: "turned", table: "on the table", hunger: "hungry", thirst: "thirsty", people: "killed" };
+/** The end of it: how long, and everybody who was there. */
 export function overPage(g: Game): Sheet {
-  const { w } = g, r = w.record, t = w.home.tally, blocks: Block[] = [words(w.over?.how ?? "", { big: true })];
-  blocks.push(words(`${cap(inWords(r.days))} ${plural(r.days, "day")}. ${cap(inWords(r.raids))} ${plural(r.raids, "trip")} out. ${t.buried ? `${cap(inWords(t.buried))} buried` : "Nobody buried"}, ${t.born ? `${inWords(t.born)} born` : "nobody born"}.`));
-  blocks.push(words(`${dateOf(dayOf(w.over?.at ?? w.t)).says} ${dateOf(dayOf(w.over?.at ?? w.t)).year}.`, { soft: true }));
-  blocks.push({ is: "choices", items: [{ icon: "sun", word: "Begin again", says: "months later", act: "title", best: true }, { icon: "home", word: "Go back to a save", says: "if you kept one", act: "open:saves" }] });
-  return { id: "over", title: heads(w) ? "That's the end of it" : "Nobody's left", blocks };
+  const { w } = g, r = w.record, t = w.home.tally, at = dateOf(dayOf(w.over?.at ?? w.t)), left = heads(w), how = w.over?.how ?? "", title = left ? "That's the end of it" : "Nobody's left";
+  const were = Object.values(w.people).filter((p) => p.dead && p.camp === "home").sort((a, b) => a.dead!.at - b.dead!.at), still = ours(w), strangers = Math.max(0, t.buried - were.length);
+  const blocks: Block[] = how && how !== `${title}.` ? [words(how, { big: true })] : [];
+  const times = `${cap(inWords(r.days))} ${plural(r.days, "day")}, ${inWords(r.raids)} ${plural(r.raids, "trip")} out, and ${t.born ? `${inWords(t.born)} born` : "nobody born"}.`;
+  blocks.push(words(times));
+  if (still.length) blocks.push({ is: "head", words: "Everybody who went in" }, { is: "faces", faces: still.map((p) => ({ who: p.id, name: p.name, says: "" })) });
+  if (were.length) blocks.push({ is: "head", words: still.length ? "And who didn't get that far" : "Everybody who was here" }, { is: "faces", faces: were.map((p) => ({ who: p.id, name: p.name, says: `${WENT[p.dead!.how] ?? "gone"}, ${dateOf(dayOf(p.dead!.at)).month}` })) });
+  if (strangers) blocks.push(words(`And ${inWords(strangers)} more whose names we never wrote down.`, { soft: true }));
+  blocks.push({ is: "choices", items: [{ icon: "home", word: "Go back to a save", says: "if you kept one", act: "open:saves" }] });
+  return { id: "over", title, under: `${at.says} ${at.year}.`, blocks };
 }
 
 export function page(g: Game, id: string, kept: Kept = { slots: [null, null, null], auto: null }): Sheet | null {

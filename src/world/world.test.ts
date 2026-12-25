@@ -132,7 +132,7 @@ describe("being bitten", () => {
   it("is asked about when it's found, once more if the knife missed some, and on the last evening: never the same thing every day", () => {
     const asked: string[][] = [], ends = new Set<string>();
     for (let k = 0; k < 40; k++) {
-      const w = copy(mid), p = athome(w).filter((q) => q.id !== w.leader && !q.bite)[k % 6];
+      const w = copy(mid), them = athome(w).filter((q) => q.id !== w.leader && !q.bite), p = them[k % them.length];
       w.seed += k;
       w.dice = (w.dice + k * 7919) >>> 0;
       Object.assign(p, { bite: { at: w.t, where: "arm", days: 5, known: true, gone: false }, last: {}, out: null });

@@ -5,7 +5,8 @@ import { blank, type Pixels } from "../art/pixels";
 import type { GameMap, Piece } from "../map/mapData";
 import { col, darker } from "../map/palette";
 import { fillRings } from "../map/raster";
-import { drawGround, type Level } from "../map/render";
+import { DRESS, type Wears } from "../map/dress";
+import { dressGround, drawGround, type Level } from "../map/render";
 import { eachPixel } from "../street/thread";
 import { postAt } from "../world/land";
 import type { P, Post } from "../world/types";
@@ -268,14 +269,15 @@ export function gateOf(c: Pick<CampLook, "ring" | "gate" | "middle" | "stuff" | 
   return { art, x, y };
 }
 
-const PALE = new Set([col("sand:4"), col("dust:5")]), [SAND1, SAND2, SAND3] = [1, 2, 3].map((i) => col(`sand:${i}`));
 const centre = (p: Piece): P => [(p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2];
 
 /** Lay a camp over a tile. */
-export function layCamp(px: Uint32Array, map: GameMap, lv: Level, tx: number, ty: number, size: number, c: CampLook, sign: string) {
+export function layCamp(px: Uint32Array, map: GameMap, lv: Level, tx: number, ty: number, size: number, c: CampLook, sign: string, wears: Wears = DRESS.plain) {
   const A = lv.n === 1 ? 2 : lv.apu, f = lv.apu / A, ox = tx * size, oy = ty * size, { x0, y0, w, h, ink, over, shade, within, near, wall } = layOut(c, sign, A);
   if ((x0 + w) * f <= ox || x0 * f >= ox + size || (y0 + h) * f <= oy || y0 * f >= oy + size) return;
-  const bare = drawGround(map, lv, ox, oy, size, size, true), built = new Uint8Array(size * size), mine = new Set(c.roofs);
+  const bare = drawGround(map, lv, ox, oy, size, size, true, wears), { pave, ped, green } = wears.ground, pale = (k: number) => k === pave || k === ped;
+  dressGround(bare, wears);
+  const built = new Uint8Array(size * size), mine = new Set(c.roofs), wet = wears.dip ? new Set([wears.dip.fill, wears.dip.rim, wears.dip.cracks].filter((k) => k !== null && k !== green && k !== wears.open)) : null;
   // 1 = a roof or the wall under it; 2 = one that's theirs, whichever side of the wall most of it is
   const cx = (x: number, y: number) => { const i = Math.floor(x * A) - x0, j = Math.floor(y * A) - y0; return i >= 0 && j >= 0 && i < w && j < h && within[j * w + i] === 1; };
   for (const p of map.pieces) {
@@ -302,8 +304,8 @@ export function layCamp(px: Uint32Array, map: GameMap, lv: Level, tx: number, ty
         continue;
       }
       // the path the wall was built along has gone; inside, the ground is swept to one calm tone
-      if (yard ? near[q] === 1 || (near[q] === 2 && !PALE.has(k)) : near[q] === 1 && PALE.has(k)) k = yard ? SAND3 : bare[t];
-      if (yard) k = k === SAND2 ? SAND3 : k === SAND1 ? SAND2 : k;
+      if (yard ? near[q] === 1 || (near[q] === 2 && !pale(k)) : near[q] === 1 && pale(k)) k = yard ? wears.open : bare[t];
+      if (yard) k = k === green || wet?.has(k) ? wears.open : k === darker(green) ? darker(wears.open) : k;
       for (let s = 0; s < shade[q]; s++) k = darker(k);
       if (ink[q]) k = ink[q];
       else if (over[q]) k = over[q];

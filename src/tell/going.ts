@@ -1,6 +1,6 @@
 // The sentence that sends people out, and what it would mean. Every tied word in it can be touched to change it.
 import type { Plan } from "../game/types";
-import { light, dayOf, isDark } from "../world/calendar";
+import { dayOf, isDark, light, lying, weatherOf, type Sky } from "../world/calendar";
 import { likeOf, standing } from "../world/camps";
 import { GROUNDS, KINDS, PLACE } from "../world/content";
 import { POST_GIVES } from "../world/home";
@@ -82,12 +82,16 @@ export function about(w: World, to: Plan["to"]): string {
   if (KINDS[PLACE[to.id].kind].watched && p.known) says.push("There's a light on.");
   return says.join(" ");
 }
+/** What going out in it means. */
+const OUT: Partial<Record<Sky, string>> = { rain: "In the rain. You don't hear them, and they don't hear you.", storm: "In this? Nothing'll hear them. Nobody'll see them, either.", scorch: "In this heat. Even the dead have more sense.", dust: "In the dust. They'd want to hold on to each other." };
 /** When they'd be back, what they could carry and how likely they are to wake something. */
 export function facts(w: World, p: Plan): { says: string; bad: boolean }[] {
   const r = reckon(w, p), out: { says: string; bad: boolean }[] = [];
   if (r.stop) return [{ says: `${cap(r.stop)}.`, bad: true }];
   const tomorrow = dayOf(r.due) > dayOf(w.t), n = p.people.length;
   out.push({ says: `Back ${tomorrow ? "tomorrow, " : ""}about ${clock(r.due % 24)}${r.dark && !isDark(w.t) ? ", after dark" : ""}.`, bad: r.dark });
+  const sky = weatherOf(w, dayOf(w.t)).sky, out_ = lying(w, dayOf(w.t)) ? "In the snow. Everybody'll see where they went." : OUT[sky];
+  if (out_) out.push({ says: out_, bad: sky === "scorch" || sky === "dust" });
   if (p.to.kind !== "camp" || p.why === "trade" || p.why === "raid") if (!["look", "talk", "clear", "take"].includes(p.why)) out.push({ says: `${cap(n > 1 ? "they" : "one")} can carry ${Math.round(r.carry)} or so.`, bad: false });
   if (p.to.kind === "place" && w.places[p.to.id].asleep > 0 && p.why !== "look") out.push({ says: r.wake > 0.55 ? "They'll wake something." : r.wake > 0.3 ? "They might wake something." : r.wake > 0.12 ? "They probably won't wake anything." : "They won't be heard.", bad: r.wake > 0.55 });
   const left = athome(w).filter((x) => canGo(w, x) && !p.people.includes(x.id)).length;

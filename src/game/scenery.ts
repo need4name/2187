@@ -2,10 +2,11 @@
 // colour, the roofs the dead are known to sleep under, and the doors that stand open.
 import type { CampLook, Scenery, Stuff, Thing, Tint } from "../camp/look";
 import { placed, type Ground, type Want } from "../camp/yard";
-import { dayOf, seasonOf } from "../world/calendar";
+import type { Dress } from "../map/dress";
+import { dayOf, lying, ofYear, seasonOf, weatherOf } from "../world/calendar";
 import { likeOf } from "../world/camps";
 import { GROUNDS, kindOf, LOTS, PLACES } from "../world/content";
-import { bedsOf, buildingOf, YARD_AS } from "../world/home";
+import { bedsOf, buildingOf, cornersOf, YARD_AS } from "../world/home";
 import { inside, onRing } from "../world/land";
 import { heads } from "../world/people";
 import { POSTS, type P, type Post, type Temper, type World } from "../world/types";
@@ -78,11 +79,19 @@ function theirWants(id: string, temper: Temper, people: number, middle: P): (Wan
 
 const bad = (health: number, broken: boolean): 0 | 1 | 2 | 3 => (broken ? 3 : health > 62 ? 0 : health > 34 ? 1 : 2);
 
-export function sceneryOf(w: World, stakes: Stakes | null, yards: Yards, open: (x: number, y: number) => boolean): Scenery {
+/** How the ground looks today. While the days are flying by it only goes with the seasons, not with every shower. */
+export function dressOf(w: World, flying: boolean): Dress {
+  const day = dayOf(w.t), n = ofYear(day), { rain } = weatherOf(w, day);
+  if (lying(w, day)) return "snow";
+  if (n < 59 || n >= 334) return "winter";
+  if (rain > 0 && !flying) return "wet";
+  return n < 120 ? "spring" : n < 151 ? "may" : n < 273 ? "hot" : "plain";
+}
+export function sceneryOf(w: World, stakes: Stakes | null, yards: Yards, open: (x: number, y: number) => boolean, flying = false): Scenery {
   const h = w.home, roofs = h.taken.flatMap((t) => buildingOf(t.id).pieces);
   yards.home = keepYard({ ...h, open }, yourWants(w), yards.home ?? []);
   const camps: CampLook[] = [{
-    id: "home", ring: h.ring, gate: h.gate, middle: h.middle, fire: h.fire, tint: "blue", stuff: "yours", gone: !!w.over, lit: h.lit, mast: w.radio, panels: h.yard.panels, roofs, stakes: stakes ? null : (h.plan?.ring ?? null),
+    id: "home", ring: h.ring, gate: h.gate, middle: h.middle, fire: h.fire, tint: "blue", stuff: "yours", gone: !!w.over, lit: h.lit, mast: w.radio, panels: h.yard.panels, roofs, owned: h.taken.filter((t) => !inside(h.ring, ...buildingOf(t.id).middle)).map((t) => cornersOf(t.id)), stakes: stakes ? null : (h.plan?.ring ?? null),
     posts: Object.fromEntries(POSTS.map((p) => [p, { tier: h.wall[p].tier, bad: bad(h.wall[p].health, h.wall[p].health <= 0 || (h.wall[p].gaveWay !== null && h.wall[p].health < 12)), patched: h.wall[p].gaveWay !== null }])) as CampLook["posts"],
     things: yards.home, lamps: along(h.ring, h.gate, h.yard.lamps, 13), towers: along(h.ring, h.gate, h.yard.towers, 34), traps: POSTS.slice(0, h.yard.traps),
   }];
@@ -92,7 +101,7 @@ export function sceneryOf(w: World, stakes: Stakes | null, yards: Yards, open: (
     const health = bad(c.wall + 14, false);
     yards[id] = keepYard({ ...g, open }, theirWants(id, c.temper, c.people, g.middle), yards[id] ?? []);
     camps.push({
-      id, ring: g.ring, gate: g.gate, middle: g.middle, fire: g.fire, tint: c.gone ? null : tintOf(w, id), stuff: STUFF[c.temper], gone: !!c.gone, lit: true, mast: false, panels: 0, roofs: [], stakes: null,
+      id, ring: g.ring, gate: g.gate, middle: g.middle, fire: g.fire, tint: c.gone ? null : tintOf(w, id), stuff: STUFF[c.temper], gone: !!c.gone, lit: true, mast: false, panels: 0, roofs: [], owned: [], stakes: null,
       posts: Object.fromEntries(POSTS.map((p) => [p, { tier: g.tier, bad: health, patched: false }])) as Record<Post, CampLook["posts"][Post]>,
       things: c.gone ? [] : yards[id], lamps: along(g.ring, g.gate, 5, 13), towers: [], traps: [],
     });
@@ -109,7 +118,7 @@ export function sceneryOf(w: World, stakes: Stakes | null, yards: Yards, open: (
     if (!s || taken.has(l.id)) continue;
     if (s.asleep > 0 && (s.known >= 2 || s.heard)) nests.push(...l.pieces);
   }
-  return { camps, nests, doors };
+  return { camps, nests, doors, dress: dressOf(w, flying), sky: flying ? "clear" : weatherOf(w, dayOf(w.t)).sky };
 }
 const DEAREST = ["water", "medicine", "food", "weapons", "charge", "keys", "tools"];
 /** The boards on the map: what's where, so far as anybody knows. Places of a kind close together share one. */

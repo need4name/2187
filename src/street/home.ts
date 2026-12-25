@@ -13,6 +13,8 @@ export interface Home {
   gate: P;
   /** the fire in the yard: where they make for when they come in */
   fire: P;
+  /** how far the lookout sees, if it isn't as far as usual */
+  far?: number;
 }
 
 /** The wall as it's drawn: three units of top and four of face, hanging down the map from its line (art/ui/home_at_dawn.png). */
@@ -34,8 +36,10 @@ export function atHome(home: Home | null, x: number, y: number): boolean {
   return c;
 }
 
+/** How far off the lookout can see, in this weather: always as far as the wall. */
+export const lookout = (sees: number) => Math.max(112, R.lookout * sees);
 /** Can the lookout see this place? */
-export const fromTheWall = (home: Home | null, x: number, y: number): boolean => home !== null && (x - home.middle[0]) ** 2 + (y - home.middle[1]) ** 2 <= R.lookout ** 2;
+export const fromTheWall = (home: Home | null, x: number, y: number): boolean => home !== null && (x - home.middle[0]) ** 2 + (y - home.middle[1]) ** 2 <= (home.far ?? R.lookout) ** 2;
 
 /** The parts of a line that lie outside the wall, where somebody walking it can be heard. */
 export function outside(home: Home | null, line: number[]): number[][] {

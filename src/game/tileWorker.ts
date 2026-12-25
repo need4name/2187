@@ -3,6 +3,7 @@
 import { layCamp, layPanels } from "../camp/draw";
 import { markDoors } from "../camp/doors";
 import { NOTHING, signed, type Scenery } from "../camp/look";
+import { blown, DRESS } from "../map/dress";
 import { readMap, type GameMap, type RawMap } from "../map/mapData";
 import { fillRings } from "../map/raster";
 import { LEVELS, renderTile, TILE, type Level, type LevelN } from "../map/render";
@@ -28,7 +29,7 @@ function on(lv: Level, tx: number, ty: number) {
   const here = look.camps.map((c, i) => ({ c, ...camps[i] })).filter(({ box: b }) => b[0] < x1 && b[2] > x0 && b[1] < y1 && b[3] > y0);
   const nests = look.nests.filter((i) => m.pieces[i] && m.pieces[i].x0 < x1 && m.pieces[i].x1 > x0 && m.pieces[i].y0 < y1 && m.pieces[i].y1 > y0);
   const doors = lv.n > 3 ? [] : look.doors.filter((d) => d.x > x0 - 50 && d.x < x1 + 50 && d.y > y0 - 50 && d.y < y1 + 50);
-  return { here, nests, doors, sign: `${here.map((h) => h.short).join()}|${nests.join()}|${doors.map((d) => `${d.x}${d.dead ? "d" : ""}`).join()}` };
+  return { here, nests, doors, sign: `${look.dress}${look.sky === "dust" ? "~" : ""}|${here.map((h) => h.short).join()}|${nests.join()}|${doors.map((d) => `${d.x}${d.dead ? "d" : ""}`).join()}` };
 }
 
 function work() {
@@ -39,7 +40,7 @@ function work() {
   busy = true;
   const [key, had] = queue.shift()!, [n, tx, ty] = key.split("/").map(Number), lv = LEVELS[n as LevelN], { here, nests, doors, sign } = on(lv, tx, ty);
   if (sign !== had) {
-    const px = renderTile(map, lv, tx, ty);
+    const px = renderTile(map, lv, tx, ty, TILE, look.dress);
     markDoors(px, map, lv, tx, ty, TILE, doors);
     for (const i of nests)
       fillRings(map.pieces[i].rings, lv.apu, tx * TILE, ty * TILE, TILE, TILE, (row, a, b) => {
@@ -47,10 +48,10 @@ function work() {
       });
     // yours last, over anything it's grown into
     for (const { c, sign: s } of [...here].reverse()) {
-      layCamp(px, map, lv, tx, ty, TILE, c, s);
+      layCamp(px, map, lv, tx, ty, TILE, c, s, DRESS[look.dress]);
       layPanels(px, map, lv, tx, ty, TILE, c);
     }
-    const memory = px.map(lv.far ? longAgo : remembered);
+    const memory = px.map(look.sky === "dust" ? blown : lv.far ? longAgo : remembered);
     post({ type: "tile", key, sign, pixels: px.buffer as ArrayBuffer, memory: memory.buffer as ArrayBuffer }, [px.buffer as ArrayBuffer, memory.buffer as ArrayBuffer]);
     setTimeout(work, 0); // let a newer list of wanted tiles arrive between tiles
   } else work();

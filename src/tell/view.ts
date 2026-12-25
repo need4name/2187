@@ -96,7 +96,7 @@ function make(g: Game, kept: Kept | undefined, foot: Foot | null): View {
     const lead = p.people.map((id) => w.people[id]).find((q) => q && !q.dead);
     if (lead) base.due.push({ party: p.id, who: lead.id, hour: hourOf(p.due), late: t > p.due + 0.5, tomorrow: dayOf(p.due) > day });
   }
-  if (w.over) return { ...base, mode: "over", sheet: page(g, ["saves", "slot"].includes(top?.split(":")[0] ?? "") ? top : "over", kept), shut: ui.pages.length ? "back" : null, big: { ...base.big, off: true }, small: null };
+  if (w.over) return { ...base, mode: "over", sheet: page(g, ["saves", "slot"].includes(top?.split(":")[0] ?? "") ? top : "over", kept), shut: ui.pages.length ? "back" : null, line: "", rest: "", stores: [], due: [], dim: true, big: { what: "sun", word: "Begin again", act: "title" }, small: null };
 
   if (w.opening) return openingView(g, base);
   if (w.inside) return insideView(g, base);

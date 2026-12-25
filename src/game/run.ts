@@ -6,7 +6,7 @@ import type { GameMap } from "../map/mapData";
 import { lookOf } from "../people/look";
 import type { Look } from "../people/portrait";
 import { pieceAt } from "../street/marks";
-import { atHome } from "../street/home";
+import { atHome, lookout } from "../street/home";
 import { chased, inSight, near, sightOf } from "../street/plan";
 import { R, type Pace } from "../street/rules";
 import type { Kept } from "../tell/pages";
@@ -14,7 +14,7 @@ import { asking } from "../tell/calls";
 import { airOf, openingAir, type Air, type Cue } from "../tell/heard";
 import { view, type View } from "../tell/view";
 import { stopped } from "../world/advance";
-import { coldDead, dayOf, hourOf, isDark, weatherOf } from "../world/calendar";
+import { coldDead, dayOf, hourOf, isDark, outIn, weatherOf } from "../world/calendar";
 import { GROUNDS, LOTS, NEAR, PLACE, PLACES } from "../world/content";
 import { buildingOf } from "../world/home";
 import { inside, onRing, postAt } from "../world/land";
@@ -368,8 +368,8 @@ export class Running {
 
   // ------------------------------------------------------------------------------ what the screen needs
   private eyes(): Moment["eyes"] {
-    const { w, g } = this, f = this.foot, dim = this.dark ? NIGHT : 1, h = w.home, out: Moment["eyes"] = [];
-    if (!w.over) out.push({ x: h.middle[0], y: h.middle[1], r: R.lookout });
+    const { w, g } = this, f = this.foot, { sees } = outIn(w, w.t), dim = (this.dark ? NIGHT : 1) * sees, h = w.home, out: Moment["eyes"] = [];
+    if (!w.over) out.push({ x: h.middle[0], y: h.middle[1], r: lookout(sees) });
     for (const p of w.parties) {
       if (f?.party === p) {
         if (f.mode !== "there" && f.lead) out.push({ x: f.lead.x, y: f.lead.y - 3, r: sightOf(f.street) });
@@ -445,7 +445,7 @@ export class Running {
   }
   private lamps: P[] = [];
   scenery(): Scenery {
-    const s = sceneryOf(this.w, this.g.ui.stakes, this.yards, this.town.open);
+    const s = sceneryOf(this.w, this.g.ui.stakes, this.yards, this.town.open, this.g.ui.run?.kind === "days");
     this.lamps = s.camps[0].lamps;
     return s;
   }

@@ -25,6 +25,7 @@ import { lengthOf } from "../street/lines";
 import type { Body, Moment, Sign, Staked, Zed } from "./messages";
 import type { Between } from "./playback";
 import { poolsOver, sightOver, type Round } from "./sight";
+import { Falling, GLOOM, NOON, noonAt } from "./sky";
 import { OPEN_GROUND, type TileStore } from "./tileStore";
 import { cutAt } from "./tracks";
 
@@ -72,6 +73,8 @@ interface Standing {
   figure: Figured;
 }
 type Shade = "" | "dark" | "red";
+/** a colour laid over the whole picture, and how */
+type Light = [GlobalCompositeOperation, string];
 type Place = { x: number; y: number };
 
 function small(w: number, h: number): CanvasRenderingContext2D {
@@ -278,6 +281,11 @@ export class Painter {
     return to;
   }
 
+  private falling = new Falling();
+  /** Something's moving in the sky, whether or not anybody is. */
+  get weather() {
+    return Falling.moves(this.scene.scenery.sky);
+  }
   /** What time of day the light says it is: how strongly to colour it, if at all. */
   private tone(hour: number): string | null {
     const { night, dawn, dusk, still } = this.scene;
@@ -407,8 +415,22 @@ export class Painter {
       c.globalCompositeOperation = "source-over";
       base.drawImage(c.canvas, 0, 0);
     };
+    // a camp's colour never changes with the weather or the time of day (bible 14.1), so the light falls round it
+    const { sky, dress, camps } = scene.scenery, noon = night || scene.still ? 0 : noonAt(b.hour, sky, dress === "hot"), fall = (c: CanvasRenderingContext2D, light: Light[]) => {
+      if (!light.length) return;
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, w, h);
+      for (const { gone, tint, ring: wall, owned } of camps)
+        if (!gone && tint) for (const line of [wall, ...owned]) line.forEach(([x, y], i) => (i ? c.lineTo(Math.round(x * apu) - x0, Math.round(y * apu) - y0) : c.moveTo(Math.round(x * apu) - x0, Math.round(y * apu) - y0)));
+      c.clip("evenodd");
+      for (const [how, colour] of light) over(c, how, colour);
+      c.restore();
+    };
+    if (noon > 1) fall(base, NOON[noon - 1]);
     if (rounds.length || trails.length) {
       colours(lit);
+      fall(lit, NOON[noon]);
       if (night) {
         over(lit, "saturation", GREY);
         over(lit, "multiply", NIGHT);
@@ -443,7 +465,7 @@ export class Painter {
       }
     }
     const tone = this.tone(b.hour);
-    if (tone) over(base, "multiply", tone);
+    fall(base, [...(tone ? [["multiply", tone] as Light] : []), ...(!night && GLOOM[sky] ? [["multiply", GLOOM[sky]!] as Light] : [])]);
     // from far above the string and the signs are what you steer by, so they're never dimmed
     if (far) {
       mark(base, same);
@@ -480,6 +502,8 @@ export class Painter {
         const [x, y] = spots.get(g.id)!, img = theirs(g);
         if (img && (far || g.inside)) put(x, y, img);
       }
+
+    this.falling.draw(out, sky, night, s, performance.now());
 
     // which way to go back to them, or home, when you've looked away
     if (!back || cam.shows(back.x, back.y)) return { pointer: null };

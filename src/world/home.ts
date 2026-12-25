@@ -18,6 +18,11 @@ export const weigh = (s: Partial<Stores>) => sum(GOODS.map((g) => (s[g] ?? 0) * 
 
 /** A building you've taken in: what people call it and how big it is, whether it's by the wall or across town. */
 export const buildingOf = (id: string) => NEARBY[id] ?? PLACE[id];
+/** A building's four corners, from how long and wide it is and which way it's turned. */
+export const cornersOf = (id: string): [number, number][] => {
+  const b = buildingOf(id), t = (b.turn * Math.PI) / 180, l = b.long, q = b.wide, c = Math.cos(t), s = Math.sin(t);
+  return ([[-l, -q], [l, -q], [l, q], [-l, q]] as [number, number][]).map(([u, v]) => [b.middle[0] + u * c - v * s, b.middle[1] + u * s + v * c]);
+};
 export const roofOf = (w: World) => sum(w.home.taken.filter((t) => !t.post).map((t) => buildingOf(t.id).area));
 export const yardOf = (h: Home) => Math.max(0, area(h.ring) - sum(h.taken.filter((t) => !t.post).map((t) => buildingOf(t.id).area)));
 export const roomsOf = (w: World, kind: RoomKind) => {

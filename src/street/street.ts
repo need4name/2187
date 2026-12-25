@@ -84,6 +84,8 @@ export interface Street {
   dark?: boolean;
   /** how far this group's steps carry, against anybody's */
   loud?: number;
+  /** how much of the usual they can see, in this weather */
+  sees?: number;
 }
 
 /** What your people are doing: walking a way at a pace, from so far along it. */

@@ -1,7 +1,7 @@
 // Groups that are out: how long it'll take them, what goes wrong on the road, what they do when they get there, and
 // what they bring back. When a group is being walked for real on the map, only its steps are left to the street; what
 // happens to it is decided here either way.
-import { coldDead, dayOf, isDark, weatherOf } from "./calendar";
+import { coldDead, dayOf, isDark, outIn, weatherOf } from "./calendar";
 import { draw, put } from "./calls";
 import { GROUNDS, KINDS, N, OUTSIDE, PLACE, PLACES, kindOf } from "./content";
 import { clamp, dice, newId, sum } from "./dice";
@@ -80,7 +80,9 @@ const waiting = (w: World, g: Party) => w.calls.some((c) => c.who.party === g.id
 /** How likely an hour on the road is to go wrong. */
 export function roadRisk(w: World, g: Party, people: Person[]): number {
   const dark = isDark(w.t), crowd = clamp(w.dead.town / w.dead.first, 0.15, 1.6), out = dark ? 1 : N.roadDay + coldDead(weatherOf(w, dayOf(w.t)).heat) * 0.55, loud = g.to.kind === "place" ? w.places[g.to.id].loud / 100 : 0;
-  return N.road * out * crowd * (1 + loud) * Math.exp(-(quiet(w, people, g.how) - 2) * 0.17) * (g.state === "back" ? 1 + weigh(g.got) / 90 : 1);
+  // rain covers a noise, and in the worst of the heat there's nothing out there but you
+  const heat = weatherOf(w, dayOf(w.t)).heat, cover = (0.3 + 0.7 * outIn(w, w.t).heard) * (!dark && heat >= 30 ? 0.6 : 1);
+  return N.road * out * crowd * cover * (1 + loud) * Math.exp(-(quiet(w, people, g.how) - 2) * 0.17) * (g.state === "back" ? 1 + weigh(g.got) / 90 : 1);
 }
 
 export function partiesGo(w: World, h: number) {
@@ -340,7 +342,7 @@ export function home(w: World, g: Party) {
   for (const p of people) {
     p.out = null;
     p.last.home = w.t;
-    p.tired = clamp(p.tired + N.tiredTrip * h * (g.how === "for everything" ? 1.25 : 1));
+    p.tired = clamp(p.tired + N.tiredTrip * h * (g.how === "for everything" ? 1.25 : 1) * outIn(w, g.left).tires);
     learn(p, "scouting", 0.04 * h);
     if (!p.set) p.job = "rest";
     strainOn(p, 1 + (isDark(w.t) ? 1 : 0));

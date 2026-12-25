@@ -4,7 +4,8 @@
 import { col, darker, shift } from "./palette";
 import { fillMask, fillRings } from "./raster";
 import type { GameMap, Piece } from "./mapData";
-import { candidates, drawGround, WALL_CAP, type Level } from "./render";
+import type { Wears } from "./dress";
+import { candidates, dressGround, drawGround, WALL_CAP, type Level } from "./render";
 
 const WIDE = 20; // map units across before a pitched roof shows two slopes
 const ROOF = { 1: { dark: col("brick:2"), lit: col("brick:4"), even: col("brick:3") }, 2: { dark: col("dust:1"), lit: col("dust:3"), even: col("dust:3") } } as const;
@@ -45,9 +46,9 @@ function across(p: Piece): number {
 
 let scratch = new Uint8Array(1 << 14);
 
-export function renderFar(map: GameMap, lv: Level, tx: number, ty: number, S: number): Uint32Array {
+export function renderFar(map: GameMap, lv: Level, tx: number, ty: number, S: number, wears: Wears): Uint32Array {
   const { apu } = lv, one = 1 / apu, ox = tx * S, oy = ty * S;
-  const out = drawGround(map, lv, ox, oy, S, S), pieces = candidates(map, lv, ox, oy, S, 4 * one), walls = wallsOf(map);
+  const out = drawGround(map, lv, ox, oy, S, S, false, wears), white = wears.roof, pieces = candidates(map, lv, ox, oy, S, 4 * one), walls = wallsOf(map);
   const top = new Uint32Array(S * S), shadow = new Uint8Array(S * S);
   for (const p of pieces) fillRings(p.rings, apu, ox, oy, S, S, (row, a, b) => shadow.fill(1, row * S + a, row * S + b), Math.max(one, p.lift * 0.5), p.lift + one);
 
@@ -59,7 +60,7 @@ export function renderFar(map: GameMap, lv: Level, tx: number, ty: number, S: nu
     if (scratch.length < w * h) scratch = new Uint8Array(w * h * 2);
     scratch.fill(0, 0, w * h);
     fillMask(p.rings, apu, x0, y0, w, h, scratch);
-    const roof = p.roof === 0 ? col(`dust:${Math.min(3, Math.max(1, p.flat))}`) : null, both = p.roof !== 0 && across(p) >= WIDE, R = p.roof === 0 ? null : ROOF[p.roof];
+    const roof = white ? white.far : p.roof === 0 ? col(`dust:${Math.min(3, Math.max(1, p.flat))}`) : null, both = p.roof !== 0 && across(p) >= WIDE, R = p.roof === 0 ? null : ROOF[p.roof];
     for (let x = 0; x < w; x++) {
       let last = -1e9;
       for (let y = 0; y < h + tall; y++) {
@@ -71,6 +72,7 @@ export function renderFar(map: GameMap, lv: Level, tx: number, ty: number, S: nu
       }
     }
   }
-  for (let i = 0; i < S * S; i++) out[i] = top[i] || (shadow[i] ? darker(out[i]) : out[i]);
+  dressGround(out, wears);
+  for (let i = 0; i < S * S; i++) out[i] = top[i] ? wears.top(top[i]) : shadow[i] ? darker(out[i]) : out[i];
   return out;
 }

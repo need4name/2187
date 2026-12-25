@@ -1,5 +1,7 @@
 // What a camp looks like on the map just now, as plain facts: yours, or anybody else's. Worked out where the rules run,
 // and drawn by src/camp/draw.ts wherever it's needed.
+import type { Dress } from "../map/dress";
+import type { Sky } from "../world/calendar";
 import type { P, Post } from "../world/types";
 
 /** blue is yours; violet somebody else's; green a friend's; red one that's at war with you */
@@ -35,6 +37,8 @@ export interface CampLook {
   mast: boolean;
   /** buildings that are theirs: pieces of the map, tinted whole wherever they stand */
   roofs: number[];
+  /** the outlines of the ones outside its wall */
+  owned: P[][];
   /** a longer wall that's only stakes and string so far */
   stakes: P[] | null;
   /** nobody lives there any more */
@@ -48,8 +52,12 @@ export interface Scenery {
   nests: number[];
   /** doors standing open where somebody's been in, or the dead come and go */
   doors: { x: number; y: number; out: P; dead: boolean }[];
+  /** the time of year, and the weather, as they show on the ground */
+  dress: Dress;
+  /** what's coming out of the sky */
+  sky: Sky;
 }
-export const NOTHING: Scenery = { camps: [], nests: [], doors: [] };
+export const NOTHING: Scenery = { camps: [], nests: [], doors: [], dress: "plain", sky: "clear" };
 
 const box = (r: readonly P[]) => [Math.min(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[0])), Math.max(...r.map((p) => p[1]))];
 export interface Signed {

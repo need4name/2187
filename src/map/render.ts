@@ -3,6 +3,7 @@
 // far to near, its wall hanging below its roof, its shadow one palette step darker down and to the right.
 // A tile only ever looks at whole-map pixel positions, so neighbouring tiles always meet without a seam.
 // Pure: map and tile in, pixels out.
+import { cracked, dipsIn, DRESS, type Dress, type Wears } from "./dress";
 import { col, darker, shift } from "./palette";
 import { fillMask, fillRings } from "./raster";
 import { renderFar } from "./far";
@@ -53,8 +54,10 @@ function mask(n: number): Uint8Array {
   return scratch;
 }
 
+// stand-ins in the ground's pixels for things that only take a colour once it's dressed: they're no colour of their own
+const GUTTER = 1, DIP = 2, RIM = 3, CRACK = 4;
 /** Ground for a window of pixels (global position ox, oy; size w × h). `bare` = as if nobody had ever laid a path on it. */
-export function drawGround(map: GameMap, lv: Level, ox: number, oy: number, w: number, h: number, bare = false): Uint32Array {
+export function drawGround(map: GameMap, lv: Level, ox: number, oy: number, w: number, h: number, bare = false, wears: Wears | null = null): Uint32Array {
   const g = new Uint32Array(w * h).fill(C.open);
   const kerbOff = Math.max(lv.lw, 0.5); // the kerb's face shows below a road's edge, on the pavement
   const ux0 = ox / lv.apu, uy0 = oy / lv.apu - kerbOff, ux1 = (ox + w) / lv.apu, uy1 = (oy + h) / lv.apu;
@@ -79,8 +82,42 @@ export function drawGround(map: GameMap, lv: Level, ox: number, oy: number, w: n
           fillRings(p.rings, lv.apu, ox, oy, w, h, (row, a, b) => {
             for (let i = row * w + a; i < row * w + b; i++) if (g[i] === C.pave || g[i] === C.ped) g[i] = C.kerb;
           }, 0, kerbOff);
-  paint("road", C.road);
+  paint("road", wears?.gutter != null ? GUTTER : C.road);
+  // whatever lies along a road's far edge: the road's shape moved down covers all of it but that
+  if (wears?.gutter != null)
+    for (const c of chunks)
+      for (const layer of c)
+        if (layer.kind === "road")
+          for (const p of layer.polys)
+            fillRings(p.rings, lv.apu, ox, oy, w, h, (row, a, b) => {
+              for (let i = row * w + a; i < row * w + b; i++) if (g[i] === GUTTER) g[i] = C.road;
+            }, 0, kerbOff);
+  if (wears?.dip) dips(g, lv, ox, oy, w, h, wears.dip);
   return g;
+}
+/** Where water lies in winter, green comes in spring and the mud cracks in summer: always the same dips, never neat ovals. */
+function dips(g: Uint32Array, lv: Level, ox: number, oy: number, w: number, h: number, wears: NonNullable<Wears["dip"]>) {
+  const k = lv.apu, fine = Math.max(1, k / 2); // the cracks are drawn at the street view's pixels
+  for (const d of dipsIn(ox / k, oy / k, (ox + w) / k, (oy + h) / k)) {
+    const rx = d.rx * wears.size * k, ry = Math.max(0.8, d.ry * wears.size * k), parts = [[0, 0, 1], [0.5, 0.42, 0.7], [-0.45, 0.32, 0.62]].map(([a, b, f]) => [d.x * k + rx * a, d.y * k + ry * b, rx * f, ry * f]);
+    const in_ = (x: number, y: number) => parts.some(([cx, cy, a, b]) => ((x + 0.5 - cx) / a) ** 2 + ((y + 0.5 - cy) / b) ** 2 <= 1);
+    for (let y = Math.max(oy, Math.floor(d.y * k - ry - 1)); y < Math.min(oy + h, d.y * k + ry * 1.2 + 1); y++)
+      for (let x = Math.max(ox, Math.floor(d.x * k - rx * 1.1 - 1)); x < Math.min(ox + w, d.x * k + rx * 1.25 + 1); x++) {
+        const i = (y - oy) * w + x - ox;
+        if ((g[i] !== C.open && g[i] !== C.green) || !in_(x, y)) continue;
+        g[i] = !in_(x, y - 1) ? RIM : wears.cracks != null && !lv.far && cracked(Math.floor(x / fine), Math.floor(y / fine)) ? CRACK : DIP;
+      }
+  }
+}
+/** What each colour of plain ground turns into. */
+function covers(wears: Wears): Map<number, number> {
+  const G = wears.ground;
+  return new Map([[C.open, wears.open], [C.green, G.green], [C.water, G.water], [C.park, G.park], [C.pave, G.pave], [C.ped, G.ped], [C.road, wears.road], [C.kerb, wears.kerb], [GUTTER, wears.gutter ?? wears.road], [DIP, wears.dip?.fill ?? 0], [RIM, wears.dip?.rim ?? 0], [CRACK, wears.dip?.cracks ?? 0]]);
+}
+/** Ground, as it is at this time of year. */
+export function dressGround(g: Uint32Array, wears: Wears) {
+  const to = covers(wears);
+  for (let i = 0; i < g.length; i++) g[i] = to.get(g[i]) ?? g[i];
 }
 
 /** Every piece of building that could show in a tile, or within so many units of it, far to near. */
@@ -94,13 +131,14 @@ export function candidates(map: GameMap, lv: Level, ox: number, oy: number, size
 }
 
 /** One tile of the map: TILE × TILE pixels, row by row, as 32-bit RGBA. */
-export function renderTile(map: GameMap, lv: Level, tx: number, ty: number, size = TILE): Uint32Array {
-  if (lv.far) return renderFar(map, lv, tx, ty, size);
+export function renderTile(map: GameMap, lv: Level, tx: number, ty: number, size = TILE, dress: Dress = "plain"): Uint32Array {
+  const wears = DRESS[dress], white = wears.roof;
+  if (lv.far) return renderFar(map, lv, tx, ty, size, wears);
   const S = size, apu = lv.apu;
   const ox = tx * S, oy = ty * S;
   // the ground, with a few rows to spare below so a shop front can see the pavement under it
   const spare = 2 * apu + 2;
-  const ground = drawGround(map, lv, ox, oy, S, S + spare);
+  const ground = drawGround(map, lv, ox, oy, S, S + spare, false, wears);
   const isWalk = (x: number, y: number) => {
     const v = ground[y * S + x];
     return v === C.pave || v === C.ped;
@@ -197,23 +235,24 @@ export function renderTile(map: GameMap, lv: Level, tx: number, ty: number, size
           const f = p.flat;
           const inner = m(gx - k, gy) && m(gx + k, gy) && m(gx, gy - k) && m(gx, gy + k) &&
             m(gx - kd, gy - kd) && m(gx + kd, gy - kd) && m(gx - kd, gy + kd) && m(gx + kd, gy + kd);
-          c = inner ? col(`dust:${f}`) : col(`dust:${f + 1}`);
-          if (!m(gx, gy + k)) c = col(`dust:${f - 1}`); // the edge facing down the screen, in its own shade
+          c = white ? (inner ? white.flat : white.lit) : inner ? col(`dust:${f}`) : col(`dust:${f + 1}`);
+          if (!m(gx, gy + k)) c = white ? white.edge : col(`dust:${f - 1}`); // the edge facing down the screen, in its own shade
         } else {
           const R = ROOF[p.roof];
           const ux = (gx + 0.5) / apu, uy = (gy + 0.5) / apu;
           const sd = (ux - p.centre[0]) * p.normal[0] + (uy - p.centre[1]) * p.normal[1];
-          c = sd > 0 ? col(`${R.ramp}:${R.lit}`) : col(`${R.ramp}:${R.dark}`);
-          if (lv.detail) {
+          c = white ? (sd > 0 ? white.lit : white.dark) : sd > 0 ? col(`${R.ramp}:${R.lit}`) : col(`${R.ramp}:${R.dark}`);
+          if (lv.detail && !white) {
             // courses of tiles or slates, faint, parallel to the ridge
             const hw = Math.max(0.09, lv.lw / 2);
             const kk = Math.round(Math.abs(sd) / 0.9);
             if (kk >= 1 && kk <= 11 && Math.abs(Math.abs(sd) - kk * 0.9) <= hw)
               c = sd > 0 ? col(`${R.ramp}:${R.lit - 1}`) : col(`${R.ramp}:${Math.max(0, R.dark - 1)}`);
           }
-          if (Math.abs(sd) <= Math.max(lv.lw / 2, lv.detail ? 0.35 : 0.8)) c = R.ridge;
-          if (!m(gx - 1, gy) || !m(gx + 1, gy) || !m(gx, gy - 1) || !m(gx, gy + 1)) c = R.edge; // where one roof meets the next
+          if (Math.abs(sd) <= Math.max(lv.lw / 2, lv.detail ? 0.35 : 0.8)) c = white ? white.ridge : R.ridge;
+          if (!m(gx - 1, gy) || !m(gx + 1, gy) || !m(gx, gy - 1) || !m(gx, gy + 1)) c = white ? white.edge : R.edge; // where one roof meets the next
         }
+        if (wears.glare !== null && !m(gx, gy - 1)) c = wears.glare;
         top[t] = c;
         topLift[t] = L;
       }
@@ -236,9 +275,11 @@ export function renderTile(map: GameMap, lv: Level, tx: number, ty: number, size
 
   // put it together: the ground under shadow one step darker; roofs and walls darker only under a taller
   // building's shadow (its own never darkens it)
-  const out = new Uint32Array(S * S);
+  const out = new Uint32Array(S * S), changes = wears.top !== DRESS.plain.top;
+  if (dress !== "plain") dressGround(ground, wears);
   for (let i = 0; i < S * S; i++) {
     if (top[i] !== 0) {
+      if (changes) top[i] = wears.top(top[i]);
       out[i] = shadow[i] > topLift[i] + 1 ? darker(top[i]) : top[i];
     } else {
       let c = ground[i];

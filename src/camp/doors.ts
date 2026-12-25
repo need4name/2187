@@ -10,7 +10,7 @@ import { curve, eachPixel } from "../street/thread";
 
 type Door = Scenery["doors"][number];
 type P = [number, number];
-const GROUND = new Set(["dust:5", "dust:4", "sand:4", "sand:3", "sand:2"].map(col)), A = 2;
+const GROUND = new Set(["dust:5", "dust:4", "dust:3", "dust:2", "sand:4", "sand:3", "sand:2", "sand:1"].map(col)), A = 2;
 const worked = new Map<string, Map<string, number>>();
 
 /** Pixels to darken round a door, at the street view's two to a unit, and by how many steps. */
