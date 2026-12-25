@@ -4,6 +4,7 @@ import type { Scenery, Tint } from "../camp/look";
 import type { Look } from "../people/portrait";
 import type { Pace } from "../street/rules";
 import type { Beat, Doing, Inside, Pile } from "../inside/types";
+import type { Air, Cue } from "../tell/heard";
 import type { View } from "../tell/view";
 
 export type ToGame =
@@ -143,4 +144,6 @@ export type FromGame =
   | { type: "inside"; floor: Floor | null }
   /** a game to keep in a file */
   | { type: "file"; name: string; text: string }
-  | { type: "sound"; what: string };
+  | { type: "sound"; cues: Cue[] }
+  /** the air of wherever you're looking */
+  | { type: "air"; air: Air };

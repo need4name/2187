@@ -47,7 +47,17 @@ const filled = (line: string, w: Partial<Record<"who" | "where" | "n" | "what", 
   const s = line.replace(/\{(\w+)\}/g, (_, k: "who") => w[k] ?? "");
   return s.replace(/(^|[.?!] )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
 };
-const oneOf = (w: World, i: Inside, kind: string, of = 0) => SAYS[kind][hashSeed(w.seed, `${i.place}:${i.turn}:${kind}:${of}`) % SAYS[kind].length];
+/** One of the ways of saying it, and never the one that was used last. */
+function oneOf(w: World, i: Inside, kind: string, of = 0, pointed?: Set<string>): string {
+  const l = SAYS[kind];
+  let k = hashSeed(w.seed, `${i.place}:${i.turn}:${kind}:${of}`) % l.length;
+  if (pointed?.has(`last:${kind}:${k}`)) k = (k + 1) % l.length;
+  if (pointed) {
+    l.forEach((_, j) => pointed.delete(`last:${kind}:${j}`));
+    pointed.add(`last:${kind}:${k}`);
+  }
+  return l[k];
+}
 /** Whoever's nearest to it says so, unless it's them it happened to. */
 function teller(i: Inside, at: number | undefined, not?: string): Mate | null {
   const l = about(i).filter((m) => m.who !== not);
@@ -59,9 +69,9 @@ function teller(i: Inside, at: number | undefined, not?: string): Mate | null {
 export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>): Whisper | null {
   const i = w.inside!, of = (is: Beat["is"]) => beats.filter((b) => b.is === is), say = (kind: string, b: Beat | null, more: Parameters<typeof filled>[1] = {}, bad = false): Whisper => {
     const m = teller(i, b?.at, kind === "full" || kind === "got" || kind === "opened" ? undefined : b?.who), self = kind === "full" || kind === "got" || kind === "opened" || kind === "locked" ? b?.who : undefined;
-    return { who: self ?? m?.who ?? null, words: filled(oneOf(w, i, kind, b?.id ?? 0), { ...(b?.who ? { who: w.people[b.who]?.name } : {}), ...(b?.at !== undefined && more.where === undefined ? { where: whereAt(i, b.at, m?.at ?? null) } : {}), ...more }), ...(bad ? { bad } : {}) };
+    return { who: self ?? m?.who ?? null, words: filled(oneOf(w, i, kind, b?.id ?? 0, pointed), { ...(b?.who ? { who: w.people[b.who]?.name } : {}), ...(b?.at !== undefined && more.where === undefined ? { where: whereAt(i, b.at, m?.at ?? null) } : {}), ...more }), ...(bad ? { bad } : {}) };
   };
-  const [lost] = of("lost"), [bitten] = of("bitten"), [hurt] = of("hurt"), [spotted] = of("spotted"), after = of("after"), [broke] = of("broke"), [arrive] = of("arrive"), woke = of("woke"), [bang] = of("bang"), [wary] = of("wary");
+  const [lost] = of("lost"), [bitten] = of("bitten"), [hurt] = of("hurt"), [spotted] = of("spotted"), after = of("after"), [broke] = of("broke"), [arrive] = of("arrive"), woke = of("woke"), [wary] = of("wary");
   if (lost) return say("lost", lost, {}, true);
   if (bitten) return say("bitten", bitten, {}, true);
   if (hurt) return say("hurt", hurt, {}, true);
@@ -72,7 +82,13 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
   if (arrive) return say("arrive", arrive, {}, true);
   const heard = woke.filter((b) => i.others.find((o) => o.id === b.id)?.seen);
   if (heard.length) return say(heard.length > 1 ? "woke_some" : "woke", heard[0], { n: inWords(heard.length) }, true);
-  if (bang) return say("bang", bang, {}, true);
+  // a door's worth a word when they start on it, when it's giving, and when it's going: not every time it's hit
+  for (const b of of("bang")) {
+    const d = i.doors.find((q) => q.a === b.at && q.b === b.to), how = !d ? "bang" : d.hold <= 2 ? "bang_going" : d.hold <= 4 ? "bang_giving" : "bang", key = `${how}:${b.at}`;
+    if (pointed.has(key)) continue;
+    pointed.add(key);
+    return say(how, b, {}, true);
+  }
   // the ones that have only just come into sight
   const seen = of("seen").map((b) => ({ b, o: i.others.find((q) => q.id === b.id)! })).filter((q) => q.o && !q.o.down && q.o.kind !== "folk");
   if (seen.length) {

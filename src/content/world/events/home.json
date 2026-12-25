@@ -10,6 +10,15 @@
       { "icon": "wall", "word": "We're full", "says": "", "do": "fame kind -5; mood -6 'The ones we sent on'; strain a 8" }
     ]
   },
+  "pram": {
+    "when": "day>2 & day<40 & named<13", "odds": 5, "who": { "a": "watch", "v": "first ada" }, "where": "{a}, on the gate",
+    "says": ["There's an old woman out here with a motor in a pram. {v}. Says she's come about the pump. I said we haven't got a pump. She said no, you haven't, have you."],
+    "tags": [
+      { "icon": "home", "word": "Open the gate", "says": "one more to feed", "do": "join v; parts 4; mood 4 '{v}, and the pram'", "best": true },
+      { "icon": "food", "word": "Dinner for the motor", "says": "and then she goes", "do": "food -3; parts 4; mood -4 'An old woman with a pram'" },
+      { "icon": "wall", "word": "We're full", "says": "", "do": "fame kind -4; mood -7 'An old woman with a pram'; strain a 6" }
+    ]
+  },
   "three_boys": {
     "when": "day>8 & free>1", "again": 90, "who": { "a": "watch" }, "where": "{a}, on the gate",
     "says": ["Three lads. They say they can fight. They've drawn moustaches on. The oldest might be fourteen."],

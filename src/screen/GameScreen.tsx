@@ -8,6 +8,7 @@ import type { Look } from "../people/portrait";
 import type { View } from "../tell/view";
 import { Big, Day, Faces, GroupTile, headAt, Note, People, Small, StageOf, Tags, type Stage } from "./parts";
 import { Sheet } from "./Sheet";
+import { Player } from "../sound/player";
 import { piecesFor, THEMES } from "./theme";
 import { Title } from "./Title";
 import { sentences, Words } from "./words";
@@ -46,20 +47,23 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
   const tray = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null), above = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<{ v: View; looks: Record<string, Look> } | null>(null);
   const [status, setStatus] = useState("Getting the town out…"), [mapped, setMapped] = useState(false), [credit, setCredit] = useState("");
-  const size = useSize(root);
+  const size = useSize(root), sound = useRef<Player | null>(null);
 
   useEffect(() => {
+    const p = (sound.current = new Player());
     const e = new GameEngine(canvas.current!, { map: new URL(map, document.baseURI).href, nav: new URL(nav, document.baseURI).href }, {
       ready: (by) => {
         setCredit(by);
         setMapped(true);
+        if (p.quiet) e.act("sound:off");
       },
       view: (v, looks) => {
         setShown({ v, looks });
         setStatus("");
       },
       level: () => {},
-      sound: () => {},
+      sound: (cues) => cues.forEach((c) => p.cue(c)),
+      air: (a) => p.hear(a),
       file: give,
       error: setStatus,
     });
@@ -67,10 +71,13 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
     return () => {
       engine.current = null;
       e.close();
+      p.close();
     };
   }, [map, nav]);
 
   const act = useCallback((a: string) => {
+    if (a === "sound") return engine.current?.act(`sound:${sound.current?.flip() ? "off" : "on"}`);
+    sound.current?.press(a);
     if (a === "import") file.current?.click();
     else engine.current?.act(a);
   }, []);

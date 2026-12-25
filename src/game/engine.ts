@@ -4,6 +4,7 @@ import { Camera, settle, type Edges, type LevelN, type Standing } from "../map/c
 import { listen } from "../map/gestures";
 import type { Look } from "../people/portrait";
 import { R } from "../street/rules";
+import type { Air, Cue } from "../tell/heard";
 import type { View } from "../tell/view";
 import { Board } from "./board";
 import type { Aim, FromGame, ToGame } from "./messages";
@@ -18,7 +19,8 @@ export interface Told {
   ready(credit: string): void;
   view(v: View, looks: Record<string, Look>): void;
   level(n: LevelN): void;
-  sound(what: string): void;
+  sound(cues: Cue[]): void;
+  air(air: Air): void;
   file(name: string, text: string): void;
   error(message: string): void;
 }
@@ -133,7 +135,9 @@ export class GameEngine {
       case "ready":
         return;
       case "sound":
-        return this.tell.sound(m.what);
+        return this.tell.sound(m.cues);
+      case "air":
+        return this.tell.air(m.air);
       case "file":
         return this.tell.file(m.name, m.text);
       case "inside":

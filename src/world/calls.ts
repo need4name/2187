@@ -9,7 +9,7 @@ import story from "../content/world/events/story.json";
 import street from "../content/world/events/street.json";
 import { dayOf } from "./calendar";
 import { clamp, dice, newId } from "./dice";
-import { ageOf, athome, canGo, everyone, isChild, makePerson, skill, stat } from "./people";
+import { ageOf, athome, canGo, everyone, firstPerson, isChild, makePerson, skill, stat } from "./people";
 import { fillIn, holds, read, run } from "./script";
 import { unshut } from "./shut";
 import { bondKey } from "./ties";
@@ -68,6 +68,12 @@ export function cast(w: World, spec: string, so: Record<string, string>, camp: s
       const [age, past] = of.split(" "), p = makePerson(w, { camp: "", age: age ? Number(age) + r.int(-3, 3) : undefined, past: past || undefined });
       return p.id;
     }
+    case "first": {
+      // somebody made by hand, who hasn't turned up yet
+      if (w.people[of]) return null;
+      firstPerson(w, of).camp = "";
+      return of;
+    }
     case "speaks": return camp ? (w.camps[camp]?.leader ?? null) : null;
     case "second": return camp ? (r.pick(w.camps[camp].seconds.filter((id) => w.people[id] && !w.people[id].dead).concat(w.camps[camp].leader)) ?? null) : null;
     case "rivalcamp": {
@@ -99,7 +105,7 @@ export function put(w: World, id: string, given: { who?: Record<string, string>;
   if (given.party) who.party = given.party;
   for (const [part, spec] of Object.entries(e.who ?? {})) {
     if (who[part]) continue;
-    const p = cast(w, spec.replace(/\?$/, ""), who, camp, given.party && !spec.startsWith("new") && !spec.startsWith("speaks") && !spec.startsWith("second") ? given.party : undefined);
+    const p = cast(w, spec.replace(/\?$/, ""), who, camp, given.party && !spec.startsWith("new") && !spec.startsWith("first") && !spec.startsWith("speaks") && !spec.startsWith("second") ? given.party : undefined);
     if (p) who[part] = p;
     else if (!spec.endsWith("?")) return null;
   }

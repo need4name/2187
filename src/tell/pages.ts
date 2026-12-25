@@ -4,7 +4,7 @@ import { dateOf, dayOf } from "../world/calendar";
 import { heads } from "../world/people";
 import type { Good, Post } from "../world/types";
 import { cap, inWords, plural } from "../world/words";
-import { words, type Block, type Sheet } from "./blocks";
+import { tie, words, type Block, type Sheet } from "./blocks";
 import { campPage, campsPage, tablePage, togetherPage } from "./camps";
 import { bagsPage, partyPage } from "./going";
 import { buildingPage, homePage, metalPage, spiritsPage, storesPage, townPage, wallPage, workPage, worksPage } from "./home";
@@ -16,13 +16,18 @@ import { foundPage } from "./story";
 export interface Kept {
   slots: ({ says: string; at: string } | null)[];
   auto: { says: string; at: string } | null;
+  /** the sound's off */
+  quiet?: boolean;
 }
+/** The one switch there is. */
+export const soundSays = (kept: Kept) => words(kept.quiet ? `It's quiet. ${tie("Turn the sound on", "sound")}` : tie("Turn the sound off", "sound"), { soft: true });
 export function savesPage(kept: Kept): Sheet {
   return {
     id: "saves", title: "Save, or start again", under: "It saves itself every part of the day. These are for keeping.",
     blocks: [
       { is: "goods", rows: kept.slots.map((s, i) => ({ good: s ? "papers" : "wait", name: s ? s.says : "Nothing here", much: "", says: s?.at ?? "", act: s ? `open:slot:${i}` : `save:${i}` })) },
       { is: "choices", items: [{ icon: "door", word: "Put it in a file", says: "to keep somewhere else", act: "export" }, { icon: "home", word: "Back to the start", says: "this one's kept", act: "title" }] },
+      soundSays(kept),
     ],
   };
 }

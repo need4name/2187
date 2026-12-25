@@ -677,6 +677,9 @@
   line-height: 1.45;
 }
 
+.sheet-body > .choices + p.soft {
+  margin-top: calc(5 * var(--u));
+}
 .sheet-body > p.soft {
   font-size: 13.5px;
 }

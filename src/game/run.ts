@@ -11,6 +11,7 @@ import { chased, inSight, near, sightOf } from "../street/plan";
 import { R, type Pace } from "../street/rules";
 import type { Kept } from "../tell/pages";
 import { asking } from "../tell/calls";
+import { airOf, openingAir, type Air, type Cue } from "../tell/heard";
 import { view, type View } from "../tell/view";
 import { stopped } from "../world/advance";
 import { coldDead, dayOf, hourOf, isDark, weatherOf } from "../world/calendar";
@@ -24,6 +25,7 @@ import { POSTS, type P, type Party, type World } from "../world/types";
 import { act, pass, slip } from "./acts";
 import { floorOf, indoorsAct, indoorsBeat } from "./indoors";
 import { Crowd, Outside, type Lying } from "./crowd";
+import { Ears } from "./ears";
 import { Folk } from "./folk";
 import { Foot, STEP_HOURS } from "./foot";
 import type { Aim, Body, Floor, Moment, OnFoot, Out, Sign, Zed } from "./messages";
@@ -55,8 +57,9 @@ export class Running {
   private lastSiege: { t: number; killed: number } | null = null;
   private look = -1;
   private aimed: Aim = { n: 0, box: [0, 0, 1, 1], nearest: 3, follow: null };
-  /** something worth hearing has happened: the screen may make a sound of it */
-  heard: string[] = [];
+  /** things worth hearing, since anybody last asked */
+  heard: Cue[] = [];
+  private ears_ = new Ears();
   kept: Kept | undefined;
 
   constructor(public g: Game, private town: Town, private crowd: Crowd, private map: GameMap | null, public yards: Yards = {}) {
@@ -120,7 +123,10 @@ export class Running {
   // ------------------------------------------------------------------------------ what you do
   act(a: string): void {
     const { g } = this, [verb, x = ""] = a.split(":"), was = g.w.home.tally.killed, asked = !!asking(g.w), indoors = !!g.w.inside;
-    if (g.w.opening) return void (verb === "in" && indoorsAct(g, a));
+    if (g.w.opening) {
+      if (verb === "in") indoorsAct(g, a);
+      return void this.heard.push(...this.ears_.indoors(g.w));
+    }
     if (indoors && verb !== "in") return;
     if (verb === "foot") this.onFoot(x);
     else {
@@ -129,10 +135,11 @@ export class Running {
       if (verb === "sun" && this.foot) g.ui.run = null; // on foot the clock goes at walking pace, and only while they walk
     }
     if (indoors && !g.w.inside) this.outside_();
+    this.heard.push(...this.ears_.indoors(g.w));
     if (asked && verb === "answer" && this.foot) this.answered(g.w.home.tally.killed - was);
     if (g.ui.walking && !this.foot) this.takeUp(g.ui.walking);
     if (!g.ui.walking && this.foot) this.letGo();
-    if (verb === "plan" && x === "send") this.heard.push("gate");
+    if (verb === "plan" && x === "send") this.heard.push({ what: "gate" });
     this.settle();
   }
   /** Back out on the pavement: what they did in there took hours, and those go by now. */
@@ -199,6 +206,7 @@ export class Running {
       if (f.party.state === "back" && !asking(w)) this.out(f);
       return;
     }
+    for (let k = 0; k < Math.min(3, down); k++) this.heard.push({ what: "blow", wait: k * 0.22 }, { what: "down", wait: k * 0.22 + 0.12 });
     for (const d of f.settle(down)) this.fallen.push({ ...d, how: d.left ? "back" : "side", till: w.t + 20 });
   }
   private out(f: Foot) {
@@ -210,7 +218,7 @@ export class Running {
   private came(what: "caught" | "there" | "home") {
     const f = this.foot!, { w, g } = this;
     if (what === "caught") {
-      this.heard.push("caught");
+      this.heard.push({ what: "after" }, { what: "after", wait: 0.25, pan: -0.5 });
       return f.caught();
     }
     if (what === "there") {
@@ -223,7 +231,7 @@ export class Running {
     f.party.street = false;
     f.party.state = "back";
     cameHome(w, f.party);
-    this.heard.push("gate");
+    this.heard.push({ what: "gate" });
     this.dropFoot();
     g.ui.told = w.t - 0.01;
   }
@@ -290,9 +298,14 @@ export class Running {
   beat(seconds: number): { moved: boolean; changed: boolean } {
     const { g, w } = this, f = this.foot, was = asking(w)?.id ?? null, run = g.ui.run;
     let changed = false, moved = false;
-    if (w.opening) return { moved: false, changed: !!w.inside && indoorsBeat(g, seconds) };
+    if (w.opening) {
+      changed = !!w.inside && indoorsBeat(g, seconds);
+      this.heard.push(...this.ears_.indoors(w));
+      return { moved: false, changed };
+    }
     if (w.inside) {
       changed = indoorsBeat(g, seconds);
+      this.heard.push(...this.ears_.indoors(w));
       if (!w.inside) {
         this.outside_();
         this.settle();
@@ -324,10 +337,12 @@ export class Running {
       }
     }
     if (!g.ui.run) this.ranFor = 0;
+    if (f && f.mode !== "there") this.heard.push(...this.ears_.walking(seconds, f.going && f.mode === "walking" ? (f.order?.going.pace ?? null) : null, f.lead, near(f.street)));
+    if (changed && g.ui.run?.kind !== "days") this.heard.push(...this.ears_.wall(w));
     if (changed) this.settle();
     const now = asking(w)?.id ?? null;
     if (now && now !== was) {
-      this.heard.push("call");
+      this.heard.push({ what: "call" });
       const c = asking(w)!;
       if (c.who.party && !this.foot) this.g.ui.look = { n: g.ui.look.n + 1, at: "party", id: c.who.party };
       changed = true;
@@ -440,6 +455,12 @@ export class Running {
   /** The floor of the building they're in, if they're in one with you. */
   floor(): Floor | null {
     return floorOf(this.g);
+  }
+  /** What there is to hear all the time, from where you're looking. */
+  air(start: boolean): Air {
+    const { w, g, eye } = this, [x0, y0, x1, y1] = eye.box, f = this.foot, at = f?.lead && f.mode !== "there" ? f.lead : { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
+    if (w.opening && !start) return openingAir(w);
+    return airOf(w, g.ahead, { x: at.x, y: at.y, level: eye.level }, { start, foot: !!f, days: g.ui.run?.kind === "days", dead: f && f.mode !== "there" ? near(f.street).filter((d) => d.mood !== "asleep").length : 0 });
   }
   view(): View {
     return view(this.g, this.kept, this.foot);

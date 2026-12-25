@@ -32,8 +32,9 @@ let beats = 0;
 let resting = false;
 let timer = 0;
 let last = 0;
-const sent = { view: "", floor: "", scenery: "", looks: new Map<string, string>(), routes: "", viewAt: 0, sceneryAt: 0 };
+const sent = { view: "", floor: "", scenery: "", looks: new Map<string, string>(), routes: "", air: "", viewAt: 0, sceneryAt: 0 };
 let keptAt = -1;
+let quiet = false; // no sound, because somebody said so
 let due = false; // something changed that hasn't been sent yet
 
 /** The walking map file is gzipped; un-gzip it unless the server already did. */
@@ -78,7 +79,7 @@ function show(force = false) {
   if (!force && fast && now - sent.viewAt < 120) return;
   due = false;
   sent.viewAt = now;
-  const kept: Kept = keeper.kept;
+  const kept: Kept = { ...keeper.kept, quiet };
   game.kept = kept;
   const v = game.view(), looks: Record<string, unknown> = {};
   if (setup) Object.assign(v, { mode: "title", sheet: startPage(setup, kept), shut: null, note: null, tags: [], tiles: null, faces: [], dim: false, small: null });
@@ -111,7 +112,16 @@ function show(force = false) {
       post({ type: "scenery", scenery, signs });
     }
   }
-  for (const what of game.heard.splice(0)) post({ type: "sound", what });
+  const air = JSON.stringify(game.air(!!setup));
+  if (air !== sent.air) {
+    sent.air = air;
+    post({ type: "air", air: JSON.parse(air) });
+  }
+}
+/** Anything there's been to hear, as soon as it's happened. */
+function listen() {
+  const cues = game!.heard.splice(0);
+  if (cues.length && !setup) post({ type: "sound", cues: cues.slice(0, 12) });
 }
 const moment = () => game && post({ type: "moment", moment: game.moment(++beats, made) });
 
@@ -123,6 +133,7 @@ function beat() {
   // the first page has the town going by behind it, but no time passes
   const { moved, changed } = game.beat(dt);
   if (changed || due) show();
+  listen();
   if (moved || changed) moment();
   if (changed) keep();
 }
@@ -164,6 +175,7 @@ function act(a: string): void {
     setup = newSetup();
     return;
   }
+  if (verb === "sound") return void (quiet = x === "off");
   if (verb === "save") return void keeper.put(`slot${x}`, saved(game.w, game.yards, Date.now())).then(() => show(true));
   if (verb === "load") return load(keeper.get(x === "auto" ? "auto" : `slot${x}`));
   if (verb === "export") return post({ type: "file", name: "2187.json", text: JSON.stringify(saved(game.w, game.yards, Date.now())) });
@@ -200,5 +212,6 @@ self.onmessage = async (e: MessageEvent<ToGame>) => {
     if (!setup) game.touch(m.x, m.y, m.level, m.reach, m.ask);
   } else if (m.type === "bring") load(readSaved(m.text));
   show(true);
+  listen();
   moment();
 };

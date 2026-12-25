@@ -107,6 +107,30 @@ list, so nothing sketched is mistaken for finished.
       be designed (with point 23), and then drawn.
 - [ ] **The loading screen:** in the game now it's a plain dark label.
 
+Added while the pre-alpha was built. All of these are in the game as plain drawings that do the job:
+
+- [ ] **Children:** a young child has a grown-up's face made small, and there are no child figures.
+- [ ] **The machines' people:** three portraits, a head and a figure. The most important faces in the game
+      after your own eight, and they're only a first idea.
+- [ ] **Small heads for everybody who isn't one of the first eight:** by hairstyle and colour only.
+- [ ] **Home as it grows:** tents, graves, the stove, the pump, drying racks, crates, building sites, glass
+      over the beds, wall lamps, spikes, towers, the mast, roof panels; every wall material, new, knocked
+      about, patched and broken through.
+- [ ] **Other camps' walls and yards:** the same kit as yours in other colours. Each should be somewhere
+      you'd know with the colour turned off.
+- [ ] **The fire by day:** from above it looks like an eye.
+- [ ] **The town as it was, and as it fell:** the first page and the last page of the opening show May.
+- [ ] **Insides of buildings, all of it:** floors, walls, doors, about thirty kinds of furniture, the goods,
+      your people and the dead at that size, and guards. Two pictures each, no turning round.
+- [ ] **The opening's four floors:** the light board, the old screen, the clock, the steps, the candles, the
+      signpost, the road; people going about their morning; and the moment they stop and turn, which
+      deserves to be the best-drawn thing in the game.
+- [ ] **The rest of the icons:** goods, jobs, works, throw, kick, bag, sweep, lean on a door.
+- [ ] **The title:** four digits on a string.
+- [ ] **On an iPad on its side,** the gold string from the head on the map to the card of whoever's calling.
+- [ ] **Sound and music:** every sound is worked out by the game from nothing, and the five tunes are played
+      by a made-up guitar. Real recordings, and a real person playing, would be another thing altogether.
+
 ## Test version: design points (first playable: survive and rob in Marlbrook and Bromsgrove)
 
 ### The map
@@ -218,10 +242,12 @@ list, so nothing sketched is mistaken for finished.
 34. Icons: the pixel icon set (sketched for now).
 
 ### The prologue
-35. How the tutorial opens, and the jump to "months later".
+35. ✓ How the tutorial opens, and the jump to "months later". In the pre-alpha: a kitchen, the chemist's, two
+    minutes of road, a night in the church, and a page of what got written down after.
 
 ### Sound
-36. Base sounds, the dead, noise cues, a few music sketches.
+36. ✓ Base sounds, the dead, noise cues, a few music sketches. In the pre-alpha: about forty sounds, the air of a
+    place, and five short tunes, all worked out by the game itself.
 
 ### Tech groundwork (research: the biggest risks)
 37. ✓ **New: movement on real streets.** This is where the other game struggled most (people

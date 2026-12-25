@@ -3,7 +3,7 @@
 import { CREW, FIRST, FIRST_EIGHT } from "../world/content";
 import { cap, inWords } from "../world/words";
 import { tie, words, type Block, type Sheet } from "./blocks";
-import type { Kept } from "./pages";
+import { soundSays, type Kept } from "./pages";
 
 export interface Setup {
   leader: string;
@@ -67,6 +67,7 @@ export function startPage(s: Setup, kept: Kept): Sheet {
           { icon: "papers", word: "Kept games", says: some ? `${cap(inWords(some))} of your own` : "or from a file", act: "begin:page:saves" },
         ],
       },
+      soundSays(kept),
     ],
   };
 }
