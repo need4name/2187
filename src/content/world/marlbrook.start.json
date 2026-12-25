@@ -1,0 +1,14 @@
+{
+  "about": "What the first page says about a place to begin in (bible 12.2): how hard it is out of ten, one line, and only the five things that stand out. Every one of them has to be true of the rules: guns are rare in numbers.json, things grow, the nights are long in winter.",
+  "name": "Marlbrook",
+  "where": "Worcestershire, at the bottom of the hills",
+  "hard": 4,
+  "says": "A church with a wall round it, and a small town that everybody was only ever passing through.",
+  "stands_out": [
+    { "icon": "plant", "name": "Good ground", "says": "it was all farms, once", "helps": true },
+    { "icon": "heart", "name": "A small town", "says": "so it's only a small town's worth of them", "helps": true },
+    { "icon": "water", "name": "High up", "says": "the sea stopped five miles short", "helps": true },
+    { "icon": "gun", "name": "Guns are rare", "says": "a few farm shotguns, little else", "helps": false },
+    { "icon": "lantern", "name": "Dark winters", "says": "sixteen hours of night, and that's when they come", "helps": false }
+  ]
+}

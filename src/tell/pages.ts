@@ -5,7 +5,7 @@ import { heads, ours } from "../world/people";
 import type { Good, Post } from "../world/types";
 import { cap, inWords, plural } from "../world/words";
 import { strung, tie, words, type Block, type Sheet } from "./blocks";
-import { campPage, campsPage, tablePage, togetherPage } from "./camps";
+import { betweenPage, campPage, campsPage, tablePage, togetherPage } from "./camps";
 import { bagsPage, partyPage } from "./going";
 import { buildingPage, homePage, metalPage, needlePage, spiritsPage, storesPage, townPage, wallPage, workPage, worksPage } from "./home";
 import { everyonePage, fitPage, jobsPage, metalKnown, metalSays, personPage } from "./people";
@@ -75,6 +75,7 @@ function written(g: Game, id: string, kept: Kept): Sheet | null {
     case "town": return townPage(w, (rest || null) as Good | null);
     case "camps": return campsPage(w);
     case "camp": return campPage(w, rest);
+    case "between": return betweenPage(w);
     case "together": return togetherPage(w);
     case "table": return tablePage(w);
     case "bags": return ui.plan?.to.kind === "camp" ? bagsPage(w, ui.plan) : null;

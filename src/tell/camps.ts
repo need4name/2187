@@ -1,7 +1,8 @@
 // The other camps: who they are, what they think of us and why, what we've found out, and the table between us.
 import { dateOf, dayOf } from "../world/calendar";
-import { likeOf, opinion, spare, standing, tellable, weighTable, whatWeKnow, KEY_WORTH, TELLS } from "../world/camps";
+import { likeOf, opinion, spare, standing, tellable, theyAre, weighTable, whatWeKnow, KEY_WORTH, TELLS } from "../world/camps";
 import { GROUNDS, OUTSIDE } from "../world/content";
+import { BANDED } from "../world/grudges";
 import { weigh } from "../world/home";
 import { keysOf, wouldSellKey } from "../world/keys";
 import { heldBy } from "../world/held";
@@ -28,6 +29,7 @@ export function campsPage(w: World): Sheet {
   if (w.coalition) blocks.push({ is: "string" }, words(`**${cap(w.coalition.name)}.** Since ${dateOf(dayOf(w.coalition.since)).says}. ${tie("Who's in it, and what's agreed", "open:together")}`));
   const feuds = l.flatMap((a) => Object.keys(a.feud).filter((b) => a.id < b && w.camps[b].met).map((b) => `${cap(a.name)} and ${w.camps[b].name} are shooting at each other.`));
   for (const f of feuds.slice(0, 3)) blocks.push(words(f, { soft: true }));
+  if (l.filter((c) => c.met === 2 && !c.gone).length > 1) blocks.push(words(`${tie("How they all get on", "open:between")}`));
   const known = [w.name.word > 14 ? "We keep our word" : w.name.word < -8 ? "Our word's worth nothing" : "", w.name.hard > 22 ? "we can handle ourselves" : "", w.name.kind > 18 ? "nobody's turned away" : w.name.kind < -8 ? "we turn people away" : "", w.name.quiet > 18 ? "nobody hears us coming" : ""].filter(Boolean);
   if (known.length) blocks.push(words(`What they say about us: ${listed(known.map((x) => x.charAt(0).toLowerCase() + x.slice(1)))}.`, { soft: true }));
   return { id: "camps", title: "Neighbours", under: w.radio ? "The radio works. Anyone with one can hear us." : "Without a radio, somebody has to walk.", blocks };
@@ -43,7 +45,7 @@ export function campPage(w: World, id: string): Sheet | null {
     blocks: [words(g.smoke), { is: "choices", items: [{ icon: "talk", word: "Go and say hello", says: "in daylight, hands empty", act: `go:camp:${id}:talk`, best: true }, { icon: "eye", word: "Watch them", says: "from a long way off", act: `go:camp:${id}:look` }] }],
   };
   const op = opinion(w, id), seen = c.last.looked != null || c.last.talk != null;
-  blocks.push({ is: "portrait", who: c.leader, words: `${lead?.name ?? "Nobody"} speaks for them.${seen ? ` ${cap(roughly(c.people))} people.` : ""}`, soft: `They're ${standing(w, id)}.` });
+  blocks.push({ is: "portrait", who: c.leader, words: `${lead?.name ?? "Nobody"} speaks for them.${seen ? ` ${cap(roughly(c.people))} people.` : ""}`, soft: theyAre(w, id) });
   blocks.push({ is: "reasons", rows: op.why.slice(0, 7) });
   if (c.pacts.length) blocks.push(head("Promised"), ...c.pacts.map((p) => words(PACTS[p.kind])));
   if (c.owes >= 1) blocks.push(words("They owe us one."));
@@ -74,6 +76,28 @@ const goods = (s: Partial<Record<Good, number>>) => listed((Object.keys(s) as Go
 
 /** What's been agreed round the table, in words. */
 const RULES: Record<string, string> = { medicine: "One medicine cupboard between us all. Half of what anybody finds goes in it.", cheap: "Medicine's sold cheap, to anybody at the table." };
+/** What they all think of each other: anybody'll tell you, over a cup of something (bible 10.4). */
+export function betweenPage(w: World): Sheet | null {
+  const l = Object.values(w.camps).filter((c) => c.met === 2 && !c.gone).sort((a, b) => likeOf(w, b.id) - likeOf(w, a.id));
+  if (l.length < 2) return null;
+  const blocks: Block[] = l.map((c) => {
+    const said: string[] = [], put = (what: string, who: Camp[]) => void (who.length && said.push(`${what} ${listed(who.map((o) => tie(o.name, `open:camp:${o.id}`)))}`)), left = l.filter((o) => o !== c), take = (is: (o: Camp, to: number, back: number) => boolean) => {
+      const got = left.filter((o) => is(o, c.towards[o.id] ?? 0, o.towards[c.id] ?? 0));
+      for (const o of got) left.splice(left.indexOf(o), 1);
+      return got;
+    };
+    put("are shooting at", take((o) => c.feud[o.id] != null || o.feud[c.id] != null));
+    put("have been having their tea with", take((o) => w.flags[`band:${c.id}`] != null && w.flags[`band:${c.id}`] === w.flags[`band:${o.id}`] && w.t - w.flags[`band:${c.id}`] < BANDED));
+    put("would do anything for", take((_, to) => to > 52));
+    put("get on with", take((_, to, back) => to > 20 && back >= -8));
+    for (const o of take((_, to, back) => to > 20 && back < -8)) said.push(`like ${tie(o.name, `open:camp:${o.id}`)} a good deal more than they're liked back`);
+    put("can't stand", take((_, to) => to < -45));
+    put("don't care for", take((_, to) => to < -18));
+    return { is: "portrait", who: c.leader, words: `${tie(cap(c.name), `open:camp:${c.id}`)} ${said.length ? said.join(". They ") : "keep themselves to themselves"}.`, soft: theyAre(w, c.id).replace("wary.", "wary of us.").replace("friendly.", "friendly with us.").replace("family.", "family to us.") };
+  });
+  return { id: "between", title: "How they all get on", under: "Anybody'll tell you, over a cup of something.", blocks };
+}
+
 export function togetherPage(w: World): Sheet | null {
   const k = w.coalition;
   if (!k) return null;
@@ -120,7 +144,7 @@ export function tablePage(w: World): Sheet | null {
   if (!have.length && !keys.length) blocks[blocks.length - 1] = words(t.party ? "Nothing. They only went to talk." : "Nothing we could do without.", { soft: true });
   if (told.length) blocks.push(head("What we could tell them"), { is: "piles", from: "ours", piles: told.filter((k) => !k.n).map((k) => ({ ...k, n: 1 })) });
   if (full) blocks.push(words("That's as much as anybody could carry.", { soft: true }));
-  return { id: "table", title: cap(c.name), under: `They're ${standing(w, t.camp)}.`, blocks };
+  return { id: "table", title: cap(c.name), under: theyAre(w, t.camp), blocks };
 }
 const speaker = (w: World, t: Table) => {
   const c = w.camps[t.camp];

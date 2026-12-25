@@ -77,6 +77,11 @@ export const standing = (w: World, id: string) => {
   const c = w.camps[id], v = likeOf(w, id);
   return c.war != null ? "at war with us" : v < -45 ? "hate us" : v < -18 ? "don't trust us" : v < 12 ? "wary" : v < 32 ? "easy with us" : v < 58 ? "friendly" : "as good as family";
 };
+/** ...said as a sentence: "They're wary.", "They don't trust us." */
+export const theyAre = (w: World, id: string) => {
+  const s = standing(w, id);
+  return /^(don't|hate)/.test(s) ? `They ${s}.` : `They're ${s}.`;
+};
 /** The two sides of a quarrel, once it's done. */
 function madeUp(w: World, a: string, b: string) {
   delete w.camps[a]?.feud[b];

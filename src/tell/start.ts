@@ -1,5 +1,6 @@
 // The first page: carry on, or begin. Beginning is one sentence, like everything else: who leads, what they've got in
 // their head, how bad it is, and when it starts.
+import town from "../content/world/marlbrook.start.json";
 import { CREW, FIRST, FIRST_EIGHT } from "../world/content";
 import { cap, inWords } from "../world/words";
 import { tie, words, type Block, type Sheet } from "./blocks";
@@ -9,7 +10,7 @@ export interface Setup {
   leader: string;
   chipped: boolean;
   hard: 0 | 1 | 2;
-  page: "title" | "new" | "ahead" | "saves";
+  page: "title" | "new" | "where" | "ahead" | "saves";
 }
 export const newSetup = (): Setup => ({ leader: "mara", chipped: true, hard: 1, page: "title" });
 /** Old enough to have it land on them. */
@@ -41,12 +42,22 @@ export function startPage(s: Setup, kept: Kept): Sheet {
   const who = CREW[s.leader], back = { icon: "back", word: "Back", act: "begin:page:title" };
   if (s.page === "new") {
     const blocks: Block[] = [
-      { is: "portrait", who: s.leader, words: `${tie(who.name, "begin:lead")} leads, ${s.chipped ? `${tie("with a chip", "begin:head")} like nearly everybody had` : `and ${tie("never had a chip", "begin:head")}`}. Out there it's ${tie(HARD[s.hard], "begin:hard")}.`, soft: s.chipped ? "Quicker with their hands, and better with other people's wiring." : "Slower with machines. Nothing in their head but them." },
+      { is: "portrait", who: s.leader, words: `The town's ${tie(town.name, "begin:page:where")}. ${tie(who.name, "begin:lead")} leads, ${s.chipped ? `${tie("with a chip", "begin:head")} like nearly everybody had` : `and ${tie("never had a chip", "begin:head")}`}. Out there it's ${tie(HARD[s.hard], "begin:hard")}.`, soft: s.chipped ? "Quicker with their hands, and better with other people's wiring." : "Slower with machines. Nothing in their head but them." },
       { is: "faces", faces: LEADERS.map((id) => ({ who: id, name: CREW[id].name, says: `${FIRST[id].age}`, act: `begin:lead:${id}`, on: id === s.leader })) },
       { is: "choices", items: [{ icon: "sun", word: "The day it happened", says: "a short walk home, first", act: "begin:first", best: !kept.auto }, { icon: "home", word: "Months later", says: "a wall, a church, and eight of you", act: "begin:later", best: !!kept.auto }, back] },
     ];
     return { id: "start:new", title: "Begin", blocks };
   }
+  if (s.page === "where")
+    return {
+      id: "start:where", title: town.name, under: `${town.where}.`,
+      blocks: [
+        words(`${town.says} It's **${inWords(town.hard)} out of ten**, as places go.`),
+        { is: "goods", rows: town.stands_out.map((x) => ({ good: x.icon, name: x.name, says: x.says, much: x.helps ? "helps" : "hurts" })) },
+        words("There'll be other towns. This was the first.", { soft: true }),
+        { is: "choices", items: [{ ...back, act: "begin:page:new" }] },
+      ],
+    };
   if (s.page === "ahead")
     return {
       id: "start:ahead", title: "Further on", under: `Somebody sensible plays it up to then, and hands it to you. ${CREW[s.leader].name} may not have lasted.`,

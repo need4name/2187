@@ -1,7 +1,7 @@
 // The sentence that sends people out, and what it would mean. Every tied word in it can be touched to change it.
 import type { Plan } from "../game/types";
 import { dayOf, isDark, light, lying, weatherOf, type Sky } from "../world/calendar";
-import { knowRounds, likeOf, robbedLately, standing } from "../world/camps";
+import { knowRounds, likeOf, robbedLately, theyAre } from "../world/camps";
 import { GROUNDS, KINDS, PLACE } from "../world/content";
 import { POST_GIVES } from "../world/home";
 import { inside } from "../world/land";
@@ -73,7 +73,7 @@ export function sentence(w: World, p: Plan): Words {
 export function about(w: World, to: Plan["to"]): string {
   if (to.kind === "camp") {
     const c = w.camps[to.id];
-    return c.gone ? "Nobody there any more." : c.met === 2 ? `${cap(c.name)}. They're ${standing(w, to.id)}.` : c.met ? GROUNDS[to.id].smoke : "";
+    return c.gone ? "Nobody there any more." : c.met === 2 ? `${cap(c.name)}. ${theyAre(w, to.id)}` : c.met ? GROUNDS[to.id].smoke : "";
   }
   if (to.kind === "spot") return "Houses, mostly.";
   const p = w.places[to.id], says: string[] = [];
