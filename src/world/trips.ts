@@ -137,7 +137,7 @@ export const runOdds = (w: World, people: Person[], n: number) => clamp(0.66 + (
 /** How a fight would probably go: about 1 is even. */
 export const match = (w: World, people: Person[], n: number) => (sum(people.map((p) => 0.5 + Math.max(able(w, p, "strength", "fighting"), w.home.stores.rounds > 4 ? able(w, p, "senses", "shooting") : 0) * 0.17)) * 1.25) / Math.max(1, n);
 const fightWords = (m: number) => (m > 2 ? "they'd manage that" : m > 1.2 ? "they'd probably manage" : m > 0.75 ? "somebody would get hurt" : m > 0.45 ? "somebody might not come back" : "they'd be eaten");
-const roadOdds = (w: World, g: Party, n: number) => {
+export const roadOdds = (w: World, g: Party, n: number) => {
   const people = partyPeople(w, g);
   return { hides: likely(hideOdds(w, people)), runs: likely(runOdds(w, people, n)), fights: fightWords(match(w, people, n)) };
 };

@@ -1,0 +1,196 @@
+// Runs the game away from the screen's own thread: the walking map, the rules, the clock and the saved games live here.
+// The screen says what was touched; this sends back what to show.
+import { readMap, type GameMap, type RawMap } from "../map/mapData";
+import { asking } from "../tell/calls";
+import type { Kept } from "../tell/pages";
+import { AHEAD, newSetup, setupAct, startPage, type Setup } from "../tell/start";
+import { GROUNDS } from "../world/content";
+import { partOf } from "../world/calendar";
+import { inside } from "../world/land";
+import { newWorld, type Begin } from "../world/start";
+import type { World } from "../world/types";
+import { makeRng } from "../lineage/rng";
+import { newGame } from "./acts";
+import { Crowd } from "./crowd";
+import type { FromGame, ToGame } from "./messages";
+import { play } from "./player";
+import { Running } from "./run";
+import { Keeper, readSaved, saved, type Saved } from "./saves";
+import type { Yards } from "./scenery";
+import { Town } from "./town";
+
+const EVERY = 50; // thousandths of a second between beats: twenty a second
+const post = (m: FromGame) => (self as unknown as Worker).postMessage(m);
+
+let town: Town | null = null;
+let map: GameMap | null = null;
+let game: Running | null = null;
+let setup: Setup | null = newSetup();
+const keeper = new Keeper();
+let made = 0;
+let beats = 0;
+let resting = false;
+let timer = 0;
+let last = 0;
+const sent = { view: "", scenery: "", looks: new Map<string, string>(), routes: "", viewAt: 0, sceneryAt: 0 };
+let keptAt = -1;
+let due = false; // something changed that hasn't been sent yet
+
+/** The walking map file is gzipped; un-gzip it unless the server already did. */
+async function readNav(url: string): Promise<Uint8Array> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`could not load the walking map (${res.status})`);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function begin(w: World, yards: Yards = {}) {
+  made++;
+  beats = 0;
+  town!.raise(w.home);
+  const rings = [w.home.ring, ...Object.values(GROUNDS).map((g) => g.ring)];
+  const crowd = new Crowd(town!.theirs, w.seed, town!.areaAt(w.home.gate[0], w.home.gate[1]), (x, y) => rings.some((r) => inside(r, x, y)));
+  game = new Running(newGame(w), town!, crowd, map, yards);
+  sent.view = sent.scenery = sent.routes = "";
+  sent.looks.clear();
+  keptAt = w.t;
+}
+const fresh = (b: Partial<Begin> = {}) => newWorld({ seed: (Date.now() ^ (Math.random() * 2 ** 31)) >>> 0, hard: setup?.hard ?? 1, chipped: setup?.chipped ?? true, leader: setup?.leader, ...b });
+
+/** Put it away by itself, at every part of the day and whenever the page goes out of sight. */
+function keep(now = false) {
+  if (!game || setup) return;
+  const { w } = game;
+  if (w.siege || (!now && (partOf(w.t).at === partOf(keptAt).at && w.t - keptAt < 3))) return;
+  keptAt = w.t;
+  void keeper.put("auto", saved(w, game.yards, Date.now()));
+}
+
+// ---------------------------------------------------------------------------------------------- telling the screen
+function show(force = false) {
+  if (!game) return;
+  const now = performance.now(), fast = game.running && !asking(game.w);
+  due = true;
+  // while time runs the words needn't change twenty times a second
+  if (!force && fast && now - sent.viewAt < 120) return;
+  due = false;
+  sent.viewAt = now;
+  const kept: Kept = keeper.kept;
+  game.kept = kept;
+  const v = game.view(), looks: Record<string, unknown> = {};
+  if (setup) Object.assign(v, { mode: "title", sheet: startPage(setup, kept), shut: null, note: null, tags: [], tiles: null, faces: [], dim: false, small: null });
+  for (const [id, l] of Object.entries(game.looks())) {
+    const s = JSON.stringify(l);
+    if (sent.looks.get(id) === s) continue;
+    sent.looks.set(id, s);
+    looks[id] = l;
+  }
+  const aim = game.aim(), sign = JSON.stringify([v, aim]);
+  if (sign !== sent.view || Object.keys(looks).length) {
+    sent.view = sign;
+    post({ type: "view", view: v, looks: looks as never, aim });
+  }
+  const { routes, plan } = game.routes(), rs = JSON.stringify([Object.keys(routes), game.tracks.changes, plan?.length, plan?.[plan.length - 1], plan?.[plan.length - 2]]);
+  if (rs !== sent.routes) {
+    sent.routes = rs;
+    post({ type: "routes", routes, plan });
+  }
+  if (force || !fast || now - sent.sceneryAt > 400) {
+    sent.sceneryAt = now;
+    const scenery = game.scenery(), signs = game.signs(), s = JSON.stringify([scenery, signs]);
+    if (s !== sent.scenery) {
+      sent.scenery = s;
+      post({ type: "scenery", scenery, signs });
+    }
+  }
+  for (const what of game.heard.splice(0)) post({ type: "sound", what });
+}
+const moment = () => game && post({ type: "moment", moment: game.moment(++beats, made) });
+
+// ---------------------------------------------------------------------------------------------- the clock
+function beat() {
+  if (!game || resting) return;
+  const now = performance.now(), dt = Math.min(0.2, (now - last) / 1000);
+  last = now;
+  // the first page has the town going by behind it, but no time passes
+  const { moved, changed } = game.beat(dt);
+  if (changed || due) show();
+  if (moved || changed) moment();
+  if (changed) keep();
+}
+function wind() {
+  if (timer) clearInterval(timer);
+  timer = 0;
+  if (resting) return;
+  last = performance.now();
+  timer = self.setInterval(beat, EVERY);
+}
+
+// ---------------------------------------------------------------------------------------------- what you do
+function load(s: Saved | null) {
+  if (!s) return;
+  setup = null;
+  begin(s.w, s.yards);
+}
+function act(a: string): void {
+  if (!game) return;
+  const [verb, x = "", y = ""] = a.split(":");
+  if (verb === "begin" && setup) {
+    if (x === "first" || x === "later") {
+      const w = fresh();
+      setup = null;
+      begin(w);
+    } else if (x === "ahead") {
+      const far = AHEAD.find((q) => q.id === y);
+      if (!far) return;
+      const w = fresh(), rand = makeRng(w.seed ^ 77);
+      play(w, far.days, "careful", () => rand.next());
+      setup = null;
+      begin(w);
+      game!.act("open:home");
+    } else setupAct(setup, a.slice(6));
+    return;
+  }
+  if (verb === "title") {
+    keep(true);
+    setup = newSetup();
+    return;
+  }
+  if (verb === "save") return void keeper.put(`slot${x}`, saved(game.w, game.yards, Date.now())).then(() => show(true));
+  if (verb === "load") return load(keeper.get(x === "auto" ? "auto" : `slot${x}`));
+  if (verb === "export") return post({ type: "file", name: "2187.json", text: JSON.stringify(saved(game.w, game.yards, Date.now())) });
+  if (!setup) game.act(a);
+}
+
+self.onmessage = async (e: MessageEvent<ToGame>) => {
+  const m = e.data;
+  if (m.type === "load") {
+    try {
+      const [nav, raw] = await Promise.all([readNav(m.nav), fetch(m.map).then((r) => (r.ok ? (r.json() as Promise<RawMap>) : null)), keeper.wake()]);
+      map = raw && readMap(raw);
+      town = new Town(nav, Object.values(GROUNDS));
+      const auto = keeper.get("auto");
+      if (auto) begin(auto.w, auto.yards);
+      else begin(fresh({ seed: 4 }));
+      post({ type: "ready" });
+    } catch (err) {
+      return post({ type: "error", message: err instanceof Error ? err.message : String(err) });
+    }
+    wind();
+  } else if (m.type === "rest") {
+    resting = m.on;
+    if (resting) keep(true);
+    return wind();
+  } else if (!game) return;
+  else if (m.type === "eye") {
+    game.see(m.box, m.level);
+    return void moment();
+  } else if (m.type === "act") act(m.act);
+  else if (m.type === "touch") {
+    if (!setup) game.touch(m.x, m.y, m.level, m.reach, m.ask);
+  } else if (m.type === "bring") load(readSaved(m.text));
+  show(true);
+  moment();
+};

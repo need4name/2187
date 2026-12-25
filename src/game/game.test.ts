@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeRng } from "../lineage/rng";
-import { play } from "../../tools/world/player";
+import { play } from "./player";
 import { situation } from "../../tools/world/situations";
 import { actsIn, actsOn, plainWords } from "../tell/blocks";
 import { page } from "../tell/pages";

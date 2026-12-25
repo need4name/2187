@@ -27,10 +27,12 @@ export function lineAhead(s: Street, going: Going | null): number[] {
   return line;
 }
 
+/** How far the group sees: less after dark. */
+export const sightOf = (s: Pick<Street, "dark">) => (s.dark ? R.sight * 0.62 : R.sight);
 /** Can the group see it? Only what's in the circle round the one in front. */
 export function theySee(s: Street, x: number, y: number): boolean {
   const lead = s.people[0];
-  return lead !== undefined && (x - lead.x) ** 2 + (y - lead.y) ** 2 <= R.sight ** 2;
+  return lead !== undefined && (x - lead.x) ** 2 + (y - lead.y) ** 2 <= sightOf(s) ** 2;
 }
 /** Can any of your people see it: the ones who are out, or the lookout at home? */
 export const inSight = (s: Street, d: Dead): boolean => !d.inside && (theySee(s, d.x, d.y) || fromTheWall(s.home, d.x, d.y));
@@ -58,7 +60,7 @@ export interface Hearers {
 /** Who your people can see, or know are asleep, near enough to the line to hear them walk it at a pace. Nothing they do
  *  inside their own walls can be heard. */
 export function whoHears(s: Street, line: number[], pace: Pace): Hearers {
-  const loud = R.heard[pace], ways = outside(s.home, line), off = (x: number, y: number) => ways.reduce((d, way) => Math.min(d, nearestOn(way, x, y).d), Infinity);
+  const loud = R.heard[pace] * (s.loud ?? 1), ways = outside(s.home, line), off = (x: number, y: number) => ways.reduce((d, way) => Math.min(d, nearestOn(way, x, y).d), Infinity);
   if (ways.length === 0) return { dead: [], nests: [] };
   return {
     dead: near(s).filter((d) => d.mood !== "after" && off(d.x, d.y) <= loud * ears(d)).map((d) => d.id),

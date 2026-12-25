@@ -563,3 +563,16 @@ export function telling(g: Game) {
   ui.saying = { who: top.who && w.people[top.who] ? top.who : null, where: top.who && w.people[top.who] ? w.people[top.who].name : "", words: `${top.says}${more > 0 && !ui.run ? ` [${more > 1 ? "There's more" : "And another thing"}|open:report]` : ""}`, at: w.t };
   ui.told = w.t;
 }
+/** Time goes by at the pace of whoever you're walking with. Says whether the world moved on. */
+export function slip(g: Game, hours: number): boolean {
+  let did = false;
+  g.ahead += hours;
+  while (g.ahead >= STEP && !stopped(g.w)) {
+    g.ahead -= STEP;
+    step(g.w, STEP);
+    did = true;
+  }
+  if (g.ahead > STEP) g.ahead = STEP;
+  if (did) telling(g);
+  return did;
+}

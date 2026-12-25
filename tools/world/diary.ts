@@ -6,7 +6,7 @@ import { heads, ours } from "../../src/world/people";
 import { POSTS } from "../../src/world/types";
 import { newWorld } from "../../src/world/start";
 import { needs, makes, bedsOf } from "../../src/world/home";
-import { play, type Style } from "./player";
+import { play, type Style } from "../../src/game/player";
 
 const [seed = "1", days = "60", style = "careful", every = "3", news = ""] = process.argv.slice(2);
 const w = newWorld({ seed: Number(seed), hard: 1, chipped: false }), rand = makeRng(Number(seed)).next, seen = new Set<unknown>();

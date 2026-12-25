@@ -6,7 +6,7 @@ import { likeOf } from "../../src/world/camps";
 import { heads, ours } from "../../src/world/people";
 import { newWorld } from "../../src/world/start";
 import { POSTS } from "../../src/world/types";
-import { play, type Style } from "./player";
+import { play, type Style } from "../../src/game/player";
 
 const [games = "10", days = "120", style = "careful", hard = "1", brief = ""] = process.argv.slice(2);
 const rows: string[] = [], stops: Record<string, number> = {}, deaths: Record<string, number> = {}, count = { trips: 0, wounds: 0, atHome: 0, bites: 0, breached: 0, fell: 0, nights: 0, big: 0, stores: 0, left: 0, breaks: 0, love: 0 };

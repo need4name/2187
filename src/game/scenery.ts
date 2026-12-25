@@ -2,14 +2,14 @@
 // colour, the roofs the dead are known to sleep under, and the doors that stand open.
 import type { CampLook, Scenery, Stuff, Thing, Tint } from "../camp/look";
 import { placed, type Ground, type Want } from "../camp/yard";
-import { seasonOf } from "../world/calendar";
+import { dayOf, seasonOf } from "../world/calendar";
 import { likeOf } from "../world/camps";
-import { GROUNDS, LOTS, PLACE, PLACES } from "../world/content";
-import { dayOf } from "../world/calendar";
+import { GROUNDS, kindOf, LOTS, PLACE, PLACES } from "../world/content";
 import { bedsOf, buildingOf, YARD_AS } from "../world/home";
-import { onRing, postAt } from "../world/land";
+import { inside, onRing, postAt } from "../world/land";
 import { heads } from "../world/people";
 import { POSTS, type P, type Post, type Temper, type World } from "../world/types";
+import type { Sign } from "./messages";
 import type { Stakes } from "./types";
 
 const STUFF: Record<Temper, Stuff> = { holdouts: "stone", boats: "boats", guards: "boxes", gang: "brick", believers: "stone", machines: "plate", rest: "stone" };
@@ -113,3 +113,16 @@ export function sceneryOf(w: World, stakes: Stakes | null, yards: Yards, open: (
 }
 export const postOf = (w: World, x: number, y: number) => postAt(w.home, x, y);
 export const placeSpot = (id: string): P => PLACE[id].stand;
+const DEAREST = ["water", "medicine", "food", "weapons", "charge", "keys", "tools"];
+/** The boards on the map: what's where, so far as anybody knows. Places of a kind close together share one. */
+export function signsOf(w: World): Sign[] {
+  const out: Sign[] = [], order = (p: (typeof PLACES)[number]) => DEAREST.indexOf(kindOf(p.id).sign ?? "");
+  for (const p of [...PLACES].filter((q) => kindOf(q.id).sign || w.places[q.id].mine).sort((a, b) => order(a) - order(b))) {
+    const s = w.places[p.id], what = s.known ? (kindOf(p.id).sign ?? "") : "";
+    if (inCamp(p.middle)) continue;
+    if (out.some((o) => o.what === what && !!o.own === s.mine && Math.hypot(o.x - p.middle[0], o.y - p.middle[1]) < 60) || out.some((o) => Math.hypot(o.x - p.middle[0], o.y - p.middle[1]) < 14)) continue;
+    out.push({ id: p.id, x: p.middle[0], y: p.middle[1], what, ...(s.known === 3 && !s.mine ? { done: true } : {}), ...(s.mine ? { own: true } : {}) });
+  }
+  return out;
+}
+const inCamp = (at: P) => Object.values(GROUNDS).some((g) => inside(g.ring, at[0], at[1]));

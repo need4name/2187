@@ -80,6 +80,10 @@ export interface Street {
   nextId: number;
   /** your camp, if there is one here */
   home: Home | null;
+  /** after dark they see less far */
+  dark?: boolean;
+  /** how far this group's steps carry, against anybody's */
+  loud?: number;
 }
 
 /** What your people are doing: walking a way at a pace, from so far along it. */
@@ -199,7 +203,7 @@ export function step(s: Street, nav: Nav, going: Going | null, runs = R.dayRuns)
   const dt = R.tick, happened: Happened[] = [], theirs = nav.theirs ?? nav;
   const at = going ? onward(going.walk, going.at, dt, R.speed[going.pace], R.wading) : 0;
   const people = going ? follow(s.people, pointAlong(going.walk, at), going.pace, nav) : s.people.map((p) => (p.moving ? { ...p, moving: false } : p));
-  const loud = going ? R.heard[going.pace] : 0;
+  const loud = going ? R.heard[going.pace] * (s.loud ?? 1) : 0;
   // inside your own walls nobody can hear them, or get at them
   const out = people.filter((p) => !atHome(s.home, p.x, p.y)), making = out.filter((p) => p.moving);
 

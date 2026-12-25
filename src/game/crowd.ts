@@ -1,0 +1,235 @@
+// The dead of the whole town, one lasting crowd (bible 7.7). By day some wander and more sleep on their feet in the
+// shade; after dark they're all about, and more come out of the houses. Only the ones near your people or your wall are
+// moved. When you're walking with a group, src/street takes the ones round it over and they walk by its rules; the
+// rest of the time what they do here is only to be looked at. Nights at the wall are settled by src/world/night.ts.
+import { hashSeed } from "../lineage/rng";
+import { scatter, type Placed } from "../street/scatter";
+import type { Dead } from "../street/street";
+import { straightWay, type Nav } from "../walk/nav";
+import { POSTS, type P, type Post, type Siege } from "../world/types";
+import type { Rim } from "./rim";
+
+const CELL = 64, ROAM = 14;
+export interface Eye {
+  x: number;
+  y: number;
+  r: number;
+}
+/** a quick die of its own, for things that are only to be looked at */
+export class Quick {
+  constructor(private s: number) {}
+  next() {
+    this.s = (Math.imul(this.s ^ (this.s >>> 15), 0x2c1b3c6d) + 0x9e3779b9) | 0;
+    return ((this.s ^ (this.s >>> 13)) >>> 0) / 4294967296;
+  }
+}
+
+const standing = (id: number, seed: number, p: Placed): Dead => ({
+  id, x: p.x, y: p.y, walks: p.walks, rags: p.rags, hair: p.hair, left: p.left, mood: p.asleep ? "asleep" : "wandering", nest: -1, inside: false, wait: 0, spot: [p.x, p.y], goal: null, heard: [p.x, p.y], quiet: 0, path: [], aim: null, dice: hashSeed(seed, `dead:${id}`), walked: 0,
+});
+
+export class Crowd {
+  readonly byDay: Dead[];
+  readonly byNight: Dead[];
+  private grid = new Map<number, Dead[]>();
+  private rank: Float32Array;
+  private shade: Uint8Array;
+  private die = new Quick(77);
+  dark = false;
+  /** how many of them there still are, 0 to 1; and how cold it is: in the cold the ones indoors come out by day too */
+  left = 1;
+  cold = 0;
+  private extra: Dead[] = [];
+  /** the ones somebody's walking past just now: src/game/foot.ts moves those */
+  taken = new Set<number>();
+
+  constructor(nav: Nav, seed: number, area: number, keepOff: (x: number, y: number) => boolean) {
+    const day = scatter(nav, seed, area, keepOff), night = scatter(nav, seed + 1, area, keepOff).filter((p, i) => !p.asleep || i % 3 === 0);
+    this.byDay = day.map((p, i) => standing(i, seed, p));
+    this.byNight = night.map((p, i) => ({ ...standing(day.length + i, seed, p), mood: "wandering" as const }));
+    this.rank = new Float32Array(day.length + night.length);
+    this.shade = new Uint8Array(day.length + night.length);
+    for (const d of [...this.byDay, ...this.byNight]) {
+      this.rank[d.id] = (hashSeed(seed, `r${d.id}`) % 10007) / 10007;
+      this.shade[d.id] = d.mood === "asleep" ? 1 : 0;
+      const k = Math.floor(d.spot[1] / CELL) * 4096 + Math.floor(d.spot[0] / CELL), l = this.grid.get(k);
+      if (l) l.push(d);
+      else this.grid.set(k, [d]);
+    }
+  }
+  /** Is this one out just now? */
+  isOut = (d: Dead) => !d.inside && (d.id >= this.rank.length || this.rank[d.id] < this.left * (d.id < this.byDay.length ? 1 : this.dark ? 0.7 : this.cold * 0.5));
+  /** Night falls, or it gets light. */
+  turn(dark: boolean) {
+    if (dark === this.dark) return;
+    this.dark = dark;
+    for (const d of this.byDay) if (this.shade[d.id]) d.mood = dark ? "wandering" : "asleep";
+  }
+  /** Everyone who's out within reach of somewhere. */
+  near({ x, y, r }: Eye): Dead[] {
+    const out: Dead[] = [], far = r + ROAM;
+    for (let j = Math.floor((y - far) / CELL); j <= Math.floor((y + far) / CELL); j++)
+      for (let i = Math.floor((x - far) / CELL); i <= Math.floor((x + far) / CELL); i++)
+        for (const d of this.grid.get(j * 4096 + i) ?? []) if (this.isOut(d) && (d.x - x) ** 2 + (d.y - y) ** 2 <= r * r) out.push(d);
+    return out;
+  }
+  /** Some have come out of a house and won't be going back in. */
+  add(d: Dead): Dead {
+    const at = { ...d, id: this.rank.length + this.extra.length };
+    this.extra.push(at);
+    const k = Math.floor(at.spot[1] / CELL) * 4096 + Math.floor(at.spot[0] / CELL), l = this.grid.get(k);
+    if (l) l.push(at);
+    else this.grid.set(k, [at]);
+    return at;
+  }
+  /** Nobody of theirs is left inside these walls. */
+  clear(inside: (x: number, y: number) => boolean) {
+    for (const l of this.grid.values()) for (const d of l) if (inside(d.x, d.y)) d.inside = true;
+  }
+  /** Move one to where it's got to: it keeps about there from now on. */
+  settle(d: Dead, x: number, y: number) {
+    const from = this.grid.get(Math.floor(d.spot[1] / CELL) * 4096 + Math.floor(d.spot[0] / CELL)), k = Math.floor(y / CELL) * 4096 + Math.floor(x / CELL), i = from?.indexOf(d) ?? -1;
+    if (i >= 0) from!.splice(i, 1);
+    Object.assign(d, { x, y, spot: [x, y], goal: null, path: [], aim: null });
+    const l = this.grid.get(k);
+    if (l) l.push(d);
+    else this.grid.set(k, [d]);
+  }
+  /** A little shuffling about, near where they always are. */
+  stir(list: readonly Dead[], seconds: number, nav: Nav, speed = 2.2) {
+    for (const d of list) {
+      if (d.mood === "asleep" || this.taken.has(d.id)) continue;
+      if (d.path.length < 2) {
+        d.wait -= seconds;
+        if (d.wait > 0) continue;
+        d.wait = 1.5 + this.die.next() * 6;
+        const a = this.die.next() * Math.PI * 2, far = this.die.next() * ROAM, tx = d.spot[0] + Math.cos(a) * far, ty = d.spot[1] + Math.sin(a) * far * 0.8;
+        if (straightWay(nav, d.x, d.y, tx, ty)) d.path = [tx, ty];
+        continue;
+      }
+      const dx = d.path[0] - d.x, dy = d.path[1] - d.y, long = Math.hypot(dx, dy), go = Math.min(long, speed * seconds);
+      if (long < 0.3) {
+        d.path = [];
+        continue;
+      }
+      d.x += (dx / long) * go;
+      d.y += (dy / long) * go;
+      d.walked += go;
+      if (Math.abs(dx) > 0.4) d.left = dx < 0;
+    }
+  }
+}
+
+// ------------------------------------------------------------------------------------------ outside your wall
+export interface Agent {
+  id: number;
+  x: number;
+  y: number;
+  post: Post;
+  is: "coming" | "at" | "in" | "about" | "gone";
+  slot: number;
+  walks: number;
+  rags: number;
+  hair: number;
+  left: boolean;
+  walked: number;
+}
+export interface Lying {
+  x: number;
+  y: number;
+  how: string;
+  rags: number;
+  left: boolean;
+}
+const MOST_AT = 46, MOST_COMING = 60, MOST_IN = 14, MOST_ABOUT = 26, MOST_LYING = 34;
+
+/** The ones at the wall by night: as many as the rules say are on each stretch, up to as many as there's room to draw. */
+export class Outside {
+  list: Agent[] = [];
+  lying: Lying[] = [];
+  private die = new Quick(4242);
+  private next = 1e6;
+
+  private make(post: Post, is: Agent["is"], x: number, y: number): Agent {
+    const d = this.die;
+    const a: Agent = { id: this.next++, x, y, post, is, slot: Math.floor(d.next() * 997), walks: Math.floor(d.next() * 3), rags: Math.floor(d.next() * 5), hair: Math.floor(d.next() * 5), left: d.next() < 0.5, walked: d.next() * 9 };
+    this.list.push(a);
+    return a;
+  }
+  private farOut(rim: Rim, post: Post): P {
+    const home = rim.walls, [x, y] = rim.spot(post, Math.floor(this.die.next() * 400), 0), dx = x - home.middle[0], dy = y - home.middle[1], long = Math.hypot(dx, dy) || 1, far = 70 + this.die.next() * 90, side = (this.die.next() - 0.5) * 80;
+    return [x + (dx / long) * far - (dy / long) * side, y + (dy / long) * far + (dx / long) * side];
+  }
+  private fall(a: Agent) {
+    a.is = "gone";
+    this.list = this.list.filter((q) => q !== a);
+    this.lying.push({ x: a.x, y: a.y, how: this.die.next() < 0.5 ? "back" : "side", rags: a.rags, left: a.left });
+    if (this.lying.length > MOST_LYING) this.lying.shift();
+  }
+  /** Match what's on the map to what the rules say; `about` = how many are hanging round when nothing's going on. */
+  match(rim: Rim, s: Siege | null, about: number, dark: boolean) {
+    const dead = s?.who === "dead" && !s.done ? s : null, want = (is: Agent["is"], post: Post | null) => this.list.filter((a) => a.is === is && (post === null || a.post === post));
+    if (dead) {
+      for (const a of want("about", null)) a.is = "coming";
+      for (const p of POSTS) {
+        const have = want("at", p), n = Math.min(MOST_AT, dead.on[p]);
+        for (let k = have.length; k < n; k++) {
+          const near = want("coming", null).sort((a, b) => (a.post === p ? 0 : 1) - (b.post === p ? 0 : 1))[0] ?? this.make(p, "coming", ...this.farOut(rim, p));
+          near.is = "at";
+          near.post = p;
+        }
+        for (const a of have.slice(n)) this.fall(a);
+      }
+      const inside = want("in", null), n = Math.min(MOST_IN, dead.inside);
+      for (let k = inside.length; k < n; k++) {
+        const from = dead.broke[dead.broke.length - 1] ?? dead.from, near = want("at", from)[0] ?? this.make(from, "in", ...rim.spot(from, k, 4));
+        near.is = "in";
+      }
+      for (const a of inside.slice(n)) this.fall(a);
+      const coming = want("coming", null), m = Math.min(MOST_COMING, dead.coming);
+      for (let k = coming.length; k < m; k++) this.make(dead.from, "coming", ...this.farOut(rim, dead.from));
+      for (const a of coming.slice(m)) a.is = "gone";
+      this.list = this.list.filter((a) => a.is !== "gone");
+      return;
+    }
+    // nothing doing: whoever was at the wall drifts off, and a few hang about
+    for (const a of this.list) if (a.is !== "about") a.is = "about";
+    const n = Math.min(MOST_ABOUT, dark ? about : Math.ceil(about * 0.35));
+    while (this.list.length > n) this.list.pop();
+    while (this.list.length < n) {
+      const p = POSTS[Math.floor(this.die.next() * POSTS.length)];
+      this.make(p, "about", ...this.farOut(rim, p));
+    }
+  }
+  /** A night nobody watched: leave some of what it left behind lying about. */
+  after(rim: Rim, killed: number) {
+    this.lying = [];
+    for (let k = 0; k < Math.min(18, Math.round(killed)); k++) {
+      const p = POSTS[Math.floor(this.die.next() * POSTS.length)], [x, y] = rim.spot(p, Math.floor(this.die.next() * 300), 9 + this.die.next() * 26);
+      this.lying.push({ x, y, how: this.die.next() < 0.5 ? "back" : "side", rags: Math.floor(this.die.next() * 5), left: this.die.next() < 0.5 });
+    }
+  }
+  step(rim: Rim, seconds: number) {
+    const { middle } = rim.walls;
+    for (const a of this.list) {
+      let to: P, speed = 7;
+      if (a.is === "at") to = rim.spot(a.post, a.slot, 6 + (a.slot % 5) * 3.4);
+      else if (a.is === "in") to = [middle[0] + Math.cos(a.slot) * 34, middle[1] - 26 + Math.sin(a.slot) * 24];
+      else if (a.is === "coming") to = rim.spot(a.post, a.slot, 40 + (a.slot % 9) * 9);
+      else {
+        to = rim.spot(a.post, a.slot, 26 + (a.slot % 11) * 7);
+        speed = 2.4;
+      }
+      const dx = to[0] - a.x, dy = to[1] - a.y, long = Math.hypot(dx, dy), go = Math.min(long, speed * seconds);
+      if (long < 1.2) {
+        if (a.is === "about" && this.die.next() < seconds * 0.12) a.slot = Math.floor(this.die.next() * 997);
+        else if (a.is === "at") a.walked += seconds * (this.die.next() < 0.5 ? 1.4 : 0);
+        continue;
+      }
+      a.x += (dx / long) * go;
+      a.y += (dy / long) * go;
+      a.walked += go;
+      if (Math.abs(dx) > 0.5) a.left = dx < 0;
+    }
+  }
+}

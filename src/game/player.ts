@@ -1,11 +1,11 @@
 // Somebody to play the long game when nobody's there: a sensible player, a careless one, and one who presses whatever
 // is under their finger. They use nothing but what a person could do from the screen.
-import { hourOf, isDark, dayOf } from "../../src/world/calendar";
-import { answer } from "../../src/world/calls";
-import { dealFor, errands } from "../../src/world/errands";
-import { lasts } from "../../src/world/home";
-import { pass, toNextPart } from "../../src/world/advance";
-import type { World } from "../../src/world/types";
+import { hourOf, isDark, dayOf } from "../world/calendar";
+import { answer } from "../world/calls";
+import { dealFor, errands } from "../world/errands";
+import { lasts } from "../world/home";
+import { pass, toNextPart } from "../world/advance";
+import type { World } from "../world/types";
 
 export type Style = "careful" | "careless" | "monkey";
 export interface Told {

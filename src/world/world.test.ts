@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { play } from "../../tools/world/player";
+import { play } from "../game/player";
 import { situation } from "../../tools/world/situations";
 import { makeRng } from "../lineage/rng";
 import { pass } from "./advance";

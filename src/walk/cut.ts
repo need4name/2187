@@ -35,7 +35,8 @@ function hull(pts: P[]): Outline {
   return [...half(p), ...half([...p].reverse())];
 }
 
-const within = (o: Outline, x: number, y: number) => o.every((a, i) => turn(a, o[(i + 1) % o.length], [x, y]) >= 0);
+/** Is somewhere under what a wall covers? */
+export const within = (o: Outline, x: number, y: number) => o.every((a, i) => turn(a, o[(i + 1) % o.length], [x, y]) >= 0);
 
 /** One line cut across a closed one where it comes within `half` of a gate: the wall, end to end, and the gateway. */
 export function parts(ring: readonly P[], gate: P, half: number): { wall: P[]; gate: P[] } {

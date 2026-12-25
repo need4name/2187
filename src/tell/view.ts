@@ -7,6 +7,8 @@ import { line, today } from "./home";
 import { page, type Kept } from "./pages";
 import { siegeFaces, siegeLine, siegeNote, siegeTags } from "./night";
 import { state } from "./people";
+import { walkView } from "./walk";
+import type { Foot } from "../game/foot";
 import type { Game } from "../game/types";
 import { MOST_OUT, stakeStop } from "../game/acts";
 import { hourOf, isDark, light, dayOf, nextPart, partOf } from "../world/calendar";
@@ -19,7 +21,7 @@ import { cap, inWords } from "../world/words";
 import { reckon } from "../world/trips";
 import { buildingOf } from "../world/home";
 
-export type Mode = "home" | "plan" | "stake" | "siege" | "asked" | "over" | "walk";
+export type Mode = "home" | "plan" | "stake" | "siege" | "asked" | "over" | "walk" | "title";
 export interface Tile {
   id: string; // "home" or a group's
   who: string; // whose face; "home" for the church
@@ -69,13 +71,15 @@ export interface View {
   dim: boolean;
   said: string;
   running: boolean;
+  /** the days are going by: how many so far */
+  days: number | null;
 }
 
-export function view(g: Game, kept?: Kept): View {
-  const { w, ui } = g, t = w.t + g.ahead, day = dayOf(t), lit = light(day), dark = isDark(t), c = asking(w), top = ui.pages[ui.pages.length - 1];
+export function view(g: Game, kept?: Kept, foot: Foot | null = null): View {
+  const { w, ui } = g, t = w.t + g.ahead, day = dayOf(t), lit = light(day), days = ui.run?.kind === "days" ? Math.floor((w.t - ui.run.from) / 24) : null, dark = isDark(t) && days === null, c = asking(w), top = ui.pages[ui.pages.length - 1];
   const base: View = {
-    mode: "home", dark, clock: hourOf(t), dawn: lit.dawn, dusk: lit.dusk, today: today(w), due: [], line: line(w), facts: [], faces: [], tiles: null,
-    big: { what: "sun", word: sunWord(w.t), act: "sun" }, small: { icon: "home", word: "Home", act: "open:home" }, note: null, tags: [], sheet: null, shut: null, dim: false, said: ui.answered, running: !!ui.run,
+    mode: "home", dark, clock: days === null ? hourOf(t) : 12, dawn: lit.dawn, dusk: lit.dusk, today: today(w), due: [], line: line(w), facts: [], faces: [], tiles: null,
+    big: { what: "sun", word: sunWord(w.t), act: "sun" }, small: { icon: "home", word: "Home", act: "open:home" }, note: null, tags: [], sheet: null, shut: null, dim: false, said: ui.answered, running: !!ui.run, days,
   };
   for (const p of w.parties) {
     const lead = p.people.map((id) => w.people[id]).find((q) => q && !q.dead);
@@ -102,6 +106,11 @@ export function view(g: Game, kept?: Kept): View {
     const r = reckon(w, ui.plan), most = w.parties.length >= MOST_OUT;
     const v: View = { ...base, mode: "plan", line: sentence(w, ui.plan), facts: most ? [{ says: "Three groups out already. That's everybody who can go.", bad: true }] : facts(w, ui.plan), faces: toPick(w, ui.plan), big: { what: "send", word: "Send them", act: "plan:send", off: !!r.stop || most }, small: { icon: "back", word: "Leave it", act: "plan:leave" } };
     return withPage(g, v, top, kept);
+  }
+
+  if (foot && foot.mode !== "gone") {
+    const v = walkView(g, foot, { ...base, note: ui.saying ? { who: ui.saying.who, where: ui.saying.where, words: ui.saying.words, party: ui.saying.party } : null });
+    return c ? { ...v, ...ask(g, v), small: null } : withPage(g, v, top, kept);
   }
 
   // --- at home, or watching them from above
