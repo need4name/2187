@@ -65,12 +65,18 @@ describe("a bad night", () => {
     expect(shot.home.stores.rounds).toBeLessThan(60);
   });
   it("goes where the noise is", () => {
-    const w = night(60, (x) => {
-      x.siege!.bigs = [{ at: "north", left: 99 }];
-      x.siege!.lure = "south";
-    });
-    pass(w, 14);
-    expect(w.siege!.bigs[0]?.at ?? "south").toBe("south");
+    // it's a chance every half hour, so any one night can go the other way: twenty of them
+    let went = 0;
+    for (let k = 0; k < 20; k++) {
+      const w = night(60, (x) => {
+        x.dice += k * 7919;
+        x.siege!.bigs = [{ at: "north", left: 99 }];
+        x.siege!.lure = "south";
+      });
+      pass(w, 12);
+      if ((w.siege!.bigs[0]?.at ?? "south") === "south") went++;
+    }
+    expect(went).toBeGreaterThan(16);
   });
   it("some of a crowd get over the top, and somebody has to deal with them", () => {
     let over = 0;
