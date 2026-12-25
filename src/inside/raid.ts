@@ -6,6 +6,7 @@ import { dayOf, lying } from "../world/calendar";
 import { because, fillFrom, likeOf, war } from "../world/camps";
 import { clamp, dice } from "../world/dice";
 import { addStores } from "../world/home";
+import { keysOf, takeKey } from "../world/keys";
 import { die, tell } from "../world/lives";
 import { against, learn } from "../world/people";
 import { canCarry, partyPeople, type Search } from "../world/places";
@@ -25,8 +26,7 @@ export function overTheWall(w: World, g: Party): Inside {
   const c = w.camps[g.to.id], r = dice(w), wary = c.last.raided != null && w.t - c.last.raided < 24 * 20, tight = c.temper === "machines" || c.temper === "guards";
   const l = layOut({ kind: "camp", floor: "keep", lock: clamp(Math.round(2 + c.wall * 0.035), 2, 7) }, 14, 12, makeRng(hashSeed(w.seed, `keep:${c.id}`)));
   const i = setOut(w, l, g, { place: c.id, camp: c.id, called: c.name, kind: "keep", want: g.why === "raid" ? "anything" : g.why, clear: false });
-  const key = Object.keys(c.last).find((x) => x.startsWith("key:"));
-  stock(w, i, l, fillFrom({ ...c.stores }, canCarry(w, partyPeople(w, g)) * 1.6), key ? [{ of: "key", more: { key: { id: key.slice(4), opens: r.pick(["power", "water", "sky"] as const), from: c.id } } }] : [], 0.98);
+  stock(w, i, l, fillFrom({ ...c.stores }, canCarry(w, partyPeople(w, g)) * 1.6), keysOf(c).slice(0, 2).map((key) => ({ of: "key" as const, more: { key } })), 0.98);
   // on their rounds: one in the yard, one among the racks, and more of them where they've been robbed before
   const onGuard = clamp(Math.round(c.people * 0.05) + (wary ? 1 : 0) + (tight ? 1 : 0) + (i.dark ? 0 : 1), 1, 4);
   for (let k = 0; k < onGuard; k++) {
@@ -62,9 +62,8 @@ export function raided(w: World, g: Party, s: Search, spotted: readonly string[]
   addStores(g.got, s.got);
   g.implants.push(...s.implants);
   for (const k of s.keys) {
-    delete c.last[`key:${k.id}`];
+    takeKey(w, c, k.id);
     g.keys.push(k);
-    w.below.slowed += 9;
   }
   const lead = partyPeople(w, g)[0], got = amounts(s.got);
   if (spotted.length) {

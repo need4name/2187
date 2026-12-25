@@ -21,6 +21,11 @@ const each = (all: Record<string, unknown> | unknown[], like: unknown) => {
 
 /** `v`: the version of the rules it was put away under. */
 export function upToDate(w: World, v: number): World {
+  // keys used to be written down with the dates
+  for (const c of Object.values(w.camps)) for (const k of Object.keys(c.last)) if (k.startsWith("key:")) {
+    c.keys = [...(c.keys ?? []), { id: k.slice(4), opens: (["power", "water", "sky"] as const)[k.length % 3], from: c.id }];
+    delete c.last[k];
+  }
   if (v >= VERSION) return w;
   const fresh = newWorld({ seed: w.seed, hard: w.hard, chipped: w.chipped }), one = fresh.people.jo;
   // what's kept by name, and mustn't be topped up with somebody else's

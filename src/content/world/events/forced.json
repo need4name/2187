@@ -59,6 +59,22 @@
       { "icon": "home", "word": "Come home", "says": "", "do": "gohome" }
     ]
   },
+  "slot_power": {
+    "says": ["There's a slot in the middle of the big panel, and it's the same shape as our key. I haven't put it in. I've just been stood here, holding the one next to the other."],
+    "tags": [
+      { "icon": "keys", "word": "Turn it", "says": "it'll stay in the lock for good", "do": "startup; gohome", "best": true },
+      { "icon": "talk", "word": "Turn it, and tell everybody", "says": "they'd see the lights anyway", "do": "startup loudly; fame kind 4; gohome" },
+      { "icon": "wait", "word": "Not today", "says": "and get on with it", "do": "carryon" }
+    ]
+  },
+  "slot_water": {
+    "says": ["There's a wheel, and a slot, and a card on a string that says PLEASE DO NOT. The slot's the same shape as our key. Somebody went to the trouble of saying please."],
+    "tags": [
+      { "icon": "keys", "word": "Turn it", "says": "it'll stay in the lock for good", "do": "startup; gohome", "best": true },
+      { "icon": "talk", "word": "Turn it, and tell everybody", "says": "it's their taps as well", "do": "startup loudly; fame kind 4; gohome" },
+      { "icon": "wait", "word": "Not today", "says": "and get on with it", "do": "carryon" }
+    ]
+  },
   "door_quiet": {
     "says": [
       "Can't hear a thing in there. That isn't the same as nobody home.",

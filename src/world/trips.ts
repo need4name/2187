@@ -9,6 +9,7 @@ import { clamp, dice, inTurn, newId, sum } from "./dice";
 import { scuffle, type Fight } from "./fights";
 import { addStores, capacity, noStores, taking, weigh } from "./home";
 import { apart, onRing } from "./land";
+import { keyFor } from "./keys";
 import { die, tell } from "./lives";
 import { able, against, canGo, hasMark, learn, makeImplant, skill, stat, strainOn } from "./people";
 import { best, canCarry, partyPeople, quiet, searchPlace, wakes, whereIs, type Search } from "./places";
@@ -213,6 +214,11 @@ export function arrive(w: World, g: Party, walked = false) {
   see(w, g);
   if (g.to.kind === "camp") return atCamp.go(w, g);
   if (g.to.kind === "spot") return lookRound(w, g);
+  const key = w.places[g.to.id].asleep < 4 && w.last[`slot:${g.to.id}`] !== w.t ? keyFor(w, g.to.id) : null;
+  if (key) {
+    w.last[`slot:${g.to.id}`] = w.t;
+    if (put(w, `slot_${key.opens}`, { party: g.id, where: `{a}, at ${PLACE[g.to.id].called}`, who: { a: g.people[0], place: PLACE[g.to.id].called } })) return;
+  }
   if (g.why === "look") {
     const n = listen(w, g), p = w.places[g.to.id];
     w.flags[`scouted:${g.to.id}`] = 1; // they've been all round it, and looked in at the windows

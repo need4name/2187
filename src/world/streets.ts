@@ -1,5 +1,6 @@
 // The names of the streets, so anybody can say where they are: "a house on Church Street", "round by Perry Lane".
 import streets from "../content/world/marlbrook.streets.json";
+import { hashSeed } from "../lineage/rng";
 
 const LINES = Object.entries(streets as unknown as Record<string, number[][]>).map(([name, lines]) => {
   const xs = lines.flatMap((l) => l.filter((_, i) => !(i % 2))), ys = lines.flatMap((l) => l.filter((_, i) => i % 2));
@@ -18,6 +19,25 @@ export function streetAt(x: number, y: number, most = 260): { name: string; off:
       }
   }
   return name ? { name, off: d } : null;
+}
+/** Where the lamps stand in the streets round about, every so often. Half of them have been dead for months. */
+export function lampsNear(x: number, y: number, within = 430, every = 44): [number, number][] {
+  const out: [number, number][] = [];
+  for (const s of LINES) {
+    if (x < s.x0 - within || x > s.x1 + within || y < s.y0 - within || y > s.y1 + within) continue;
+    for (const c of s.lines) {
+      let on = every / 2;
+      for (let i = 0; i + 3 < c.length; i += 2) {
+        const dx = c[i + 2] - c[i], dy = c[i + 3] - c[i + 1], l = Math.hypot(dx, dy);
+        for (; on < l; on += every) {
+          const px = Math.round(c[i] + (dx * on) / l), py = Math.round(c[i + 1] + (dy * on) / l);
+          if (Math.hypot(px - x, py - y) < within && hashSeed(px * 7919 + py, "lamp") % 100 < 58 && !out.some(([a, b]) => Math.hypot(a - px, b - py) < every * 0.6)) out.push([px, py]);
+        }
+        on -= l;
+      }
+    }
+  }
+  return out;
 }
 /** Every street with a name, and roughly the middle of it. */
 export const STREETS = LINES.map((s) => ({ name: s.name, at: [Math.round((s.x0 + s.x1) / 2), Math.round((s.y0 + s.y1) / 2)] as [number, number] }));

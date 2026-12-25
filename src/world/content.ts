@@ -15,7 +15,7 @@ import rooms from "../content/world/rooms.json";
 import works from "../content/world/works.json";
 import wounds from "../content/world/wounds.json";
 import type { Pack } from "../lineage/genes";
-import type { Good, P, RoomKind, Skill, Stat, Stores, Temper } from "./types";
+import type { Good, Key, P, RoomKind, Skill, Stat, Stores, Temper } from "./types";
 
 export const N = numbers;
 export const PACK = pack as unknown as Pack;
@@ -128,6 +128,7 @@ export interface Grounds {
   seconds: Someone[];
   towards: Record<string, number>;
   held: number;
+  keys?: Key["opens"][]; // what they've got a key to, and don't know it
 }
 export const GROUNDS = Object.fromEntries(Object.entries(grounds).filter(([k]) => k !== "about")) as unknown as Record<string, Grounds>;
 export const CAMP_IDS = Object.keys(GROUNDS);

@@ -1,8 +1,9 @@
 // Everything the game says about home: the one line that says how we stand, and the pages behind it.
 import { dateOf, dayOf, isDark, light, lying, partOf, seasonOf, weatherOf } from "../world/calendar";
-import { KINDS, NEAR, PLACE, ROOMS, ROOM_KINDS, SHUT, TIERS, WORKS, YARD } from "../world/content";
+import { KINDS, N, NEAR, PLACE, ROOMS, ROOM_KINDS, SHUT, TIERS, WORKS, YARD } from "../world/content";
 import { sum } from "../world/dice";
-import { POST_GIVES, bedsOf, buildingOf, capacity, costOf, lasts, makes, needs, roomsOf, settlersWatching, spiritsOf, watchersWanted, worst, yardOf } from "../world/home";
+import { POST_GIVES, bedsOf, buildingOf, capacity, costOf, lasts, makes, needs, roomsOf, running, settlersWatching, spiritsOf, watchersWanted, worst, yardOf } from "../world/home";
+import { toStart } from "../world/keys";
 import { around, inside } from "../world/land";
 import { outsideNow } from "../world/night";
 import { abed, athome, heads, isChild, ours } from "../world/people";
@@ -100,7 +101,9 @@ export function storesPage(w: World): Sheet {
   const blocks: Block[] = [{ is: "goods", rows }];
   const full = h.stores.food > room.food * 0.95 ? "food" : h.stores.water > room.water * 0.95 ? "water" : null;
   if (full) blocks.push(words(`There's nowhere to put any more ${full}. ${tie("Make room", "open:works")}`));
-  if (h.keys.length) blocks.push(words(`${h.keys.length > 1 ? `${cap(inWords(h.keys.length))} keys` : "A key"} on the hook, to ${listed([...new Set(h.keys.map((k) => ({ power: "something with cables going in", water: "something with pipes going in", sky: "nothing anybody here has ever seen" })[k.opens]))])}.`));
+  const start = toStart(w);
+  if (h.keys.length) blocks.push(words(`${h.keys.length > 1 ? `${cap(inWords(h.keys.length))} keys` : "A key"} on the hook, to ${listed([...new Set(h.keys.map((k) => ({ power: "something with cables going in", water: "something with pipes going in", sky: "nothing anybody here has ever seen" })[k.opens]))])}.${start ? ` ${tie(`There's ${whereIs(start.id)}`, `go:place:${start.id}:look`)}.` : ""}`));
+  for (const x of ["power", "water"] as const) if (running(w, x)) blocks.push(words(x === "power" ? `The power yard's running: ${inWords(N.yardGives)} charge a day, and you can hear it from the gate.` : `There's water in the taps: ${inWords(N.pumpGives)} a day, and it knocks in the pipes all night.`));
   if (h.implants.length) blocks.push(words(`${cap(inWords(h.implants.length))} ${plural(h.implants.length, "bit")} of metal in a biscuit tin. ${tie("Who'd have it?", "open:metal")}`));
   const cold = weatherOf(w, dayOf(w.t)).heat < 11;
   const items: Choice[] = [

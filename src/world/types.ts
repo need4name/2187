@@ -175,6 +175,7 @@ export interface Place {
   been: number | null;
   heard: number | null; // how many somebody thought they could hear in there
   mine: boolean; // it's been kept, as an outpost or behind the wall
+  on?: number; // somebody's started it up, since when
 }
 
 export type Temper = "holdouts" | "boats" | "guards" | "gang" | "believers" | "machines" | "rest";
@@ -210,6 +211,7 @@ export interface Camp {
   uncovered: string[]; // what you've found out about them
   gone: { at: number; how: string } | null;
   last: Record<string, number>;
+  keys?: Key[]; // to what, they couldn't tell you
 }
 
 // --- groups out
@@ -280,6 +282,7 @@ export interface Table {
   give: Partial<Stores>;
   take: Partial<Stores>;
   keys: string[]; // ids of keys you'd part with
+  after?: string[]; // and of theirs that you're after
   who?: string; // whoever's come to you to do it, if somebody has
   told?: Tell[]; // and what you'd tell them, to anybody who'd sooner have that
   says?: string; // what they've just said, when it isn't about what's on the table

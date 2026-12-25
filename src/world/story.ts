@@ -6,6 +6,7 @@ import { put } from "./calls";
 import { KINDS, N, PLACES } from "./content";
 import { clamp, dice } from "./dice";
 import { mood, roomsOf } from "./home";
+import { daysKeys, gathered, reachesSky } from "./keys";
 import { die, tell } from "./lives";
 import { able, athome, learn, mark, ours, stat, strainOn } from "./people";
 import { teach } from "./script";
@@ -109,8 +110,10 @@ export function daysStory(w: World) {
     b.began = day;
     b.slowed = 0;
     b.helped *= 0.4;
+    if (b.phase === 2) gathered(w);
     if (b.phase === LAST) theTurn(w);
   }
+  daysKeys(w);
   if (b.phase === LAST) afterwards(w);
 }
 
@@ -159,7 +162,7 @@ function afterwards(w: World) {
   if ((w.flags.nextBig ?? 0) > dayOf(w.t) + 3) w.flags.nextBig = dayOf(w.t) + 3;
   const can: string[] = [];
   if (isTied(w, "cables", "quietstreet")) can.push("end_dark");
-  if (isTied(w, "keys", "mirrors") && w.home.keys.some((k) => k.opens === "sky")) can.push("end_sky");
+  if (isTied(w, "keys", "mirrors") && reachesSky(w)) can.push("end_sky");
   if (isTied(w, "waver", "pad") && w.below.friend >= 3) can.push("end_other");
   if (w.coalition && Object.values(w.camps).filter((c) => !c.gone && c.pacts.some((p) => p.kind === "together") && c.held < 58).length >= 2) can.push("end_table");
   for (const id of can) if (since > 2 && w.last[id] == null && !w.calls.length) {

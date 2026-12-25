@@ -3,8 +3,9 @@ import { dateOf, dayOf } from "../world/calendar";
 import { likeOf, opinion, spare, standing, tellable, weighTable, whatWeKnow, KEY_WORTH, TELLS } from "../world/camps";
 import { GROUNDS, OUTSIDE } from "../world/content";
 import { weigh } from "../world/home";
+import { keysOf, wouldSellKey } from "../world/keys";
 import { ageOf, ours } from "../world/people";
-import { GOODS, type Good, type Pact, type Table, type World } from "../world/types";
+import { GOODS, type Camp, type Good, type Key, type Pact, type Table, type World } from "../world/types";
 import { CALLED, cap, inWords, listed, roughly } from "../world/words";
 import { head, tie, words, type Block, type Choice, type Pile, type Sheet } from "./blocks";
 
@@ -50,7 +51,7 @@ export function campPage(w: World, id: string): Sheet | null {
   const wants = goods(g.wants), has = goods(g.has);
   if (c.temper === "machines") blocks.push(words("They never ask for food, or water. They ask for parts, and anything with writing on it."));
   else if (wants || has) blocks.push(words(`${wants ? `Short of ${wants}. ` : ""}${has ? `Plenty of ${has}.` : ""}`));
-  const know = whatWeKnow(w, id);
+  const know = [...whatWeKnow(w, id), ...(seen ? [keptKey(w, c)] : [])].filter(Boolean);
   if (know.length) blocks.push(head("What we know"), ...know.map((x) => words(x)));
   const items: Choice[] = [
     { icon: "talk", word: "Go and talk", says: farSays(OUTSIDE[id].far), act: `go:camp:${id}:talk`, best: c.war == null },
@@ -76,6 +77,14 @@ export function togetherPage(w: World): Sheet | null {
 }
 
 // ------------------------------------------------------------------------------------------ the table
+const OPENS: Record<Key["opens"], string> = { power: "A key, to something with cables", water: "A key, to something with pipes", sky: "A key, to nobody knows what" };
+/** What they do with a key they can't use. */
+function keptKey(w: World, c: Camp): string {
+  const n = keysOf(c).length, lead = w.people[c.leader]?.name ?? "Somebody";
+  if (!n) return "";
+  if (c.temper === "machines") return n > 1 ? `There are ${inWords(n)} keys on the wall by the door, all hung the same way round.` : "There's one key on the wall by the door, and a row of empty hooks.";
+  return c.temper === "holdouts" ? `${lead} has a key, and no idea what to. It's in the safe, in with the silver.` : `They've got hold of ${n > 1 ? `${inWords(n)} keys` : "a key"}. They don't know what ${n > 1 ? "they open" : "it opens"} either.`;
+}
 /** What we could put on it: what's in the bags, or in the stores if they've come to us. */
 export const ourSide = (w: World, t: Table) => (t.party ? (w.parties.find((g) => g.id === t.party)?.with ?? {}) : w.home.stores);
 export function tablePage(w: World): Sheet | null {
@@ -83,20 +92,21 @@ export function tablePage(w: World): Sheet | null {
   if (!t) return null;
   const c = w.camps[t.camp], x = weighTable(w, t), mine = ourSide(w, t), pile = (g: Good, side: "give" | "take"): Pile => ({ good: g, name: cap(CALLED[g]), n: t[side][g] ?? 0, act: `table:${side === "give" ? "ungive" : "untake"}:${g}` });
   const on = (side: "give" | "take") => GOODS.filter((g) => (t[side][g] ?? 0) > 0).map((g) => pile(g, side));
-  const keys: Pile[] = w.home.keys.filter((k) => !t.party || true).map((k) => ({ good: "key", name: { power: "A key, to something with cables", water: "A key, to something with pipes", sky: "A key, to nobody knows what" }[k.opens], n: t.keys.includes(k.id) ? 1 : 0, act: `table:key:${k.id}` }));
+  const keys: Pile[] = w.home.keys.filter((k) => !t.party || true).map((k) => ({ good: "key", name: OPENS[k.opens], n: t.keys.includes(k.id) ? 1 : 0, act: `table:key:${k.id}` }));
   const has = GOODS.filter((g) => spare(w, t.camp, g) >= 1), have = GOODS.filter((g) => Math.floor((mine as Record<Good, number>)[g] ?? 0) >= 1), full = weigh(t.take) > t.room - 0.5;
   const tilt = x.is === "nothing" ? 0 : Math.max(-1, Math.min(1, Math.log(Math.max(0.05, x.ratio)) / 1.1));
   const told: Pile[] = tellable(w, t.camp).map((k) => ({ good: "talk", name: TELLS[k].name, n: t.told?.includes(k) ? 1 : 0, act: `table:tell:${k}` }));
-  const empty = !on("give").length && !on("take").length && !t.keys.length && !t.told?.length;
+  const after: Pile[] = wouldSellKey(w, c) ? keysOf(c).map((k) => ({ good: "key", name: OPENS[k.opens], n: t.after?.includes(k.id) ? 1 : 0, act: `table:after:${k.id}` })) : [];
+  const empty = !on("give").length && !on("take").length && !t.after?.length && !t.keys.length && !t.told?.length;
   const items: Choice[] = [
     { icon: "trade", word: "Shake on it", says: x.is === "yes" ? "they'd take that" : x.is === "over" ? "it's more than they asked" : empty ? "there's nothing on the table" : "they won't, yet", act: "table:strike", off: x.ratio < 1 || empty, best: x.ratio >= 1 && !empty },
-    { icon: "talk", word: "What would you take for it?", says: "let them say", act: "table:fill", off: !on("take").length || x.ratio >= 1 },
+    { icon: "talk", word: "What would you take for it?", says: "let them say", act: "table:fill", off: (!on("take").length && !t.after?.length) || x.ratio >= 1 },
   ];
   const blocks: Block[] = [
     { is: "portrait", who: speaker(w, t), words: `“${t.says ?? x.says}”` },
-    { is: "balance", theirs: on("take"), ours: [...on("give"), ...keys.filter((k) => k.n), ...told.filter((k) => k.n)], tilt },
+    { is: "balance", theirs: [...on("take"), ...after.filter((k) => k.n)], ours: [...on("give"), ...keys.filter((k) => k.n), ...told.filter((k) => k.n)], tilt },
     { is: "choices", items },
-    head(`What ${c.name} can spare`), { is: "piles", from: "theirs", piles: has.map((g) => ({ good: g, name: cap(CALLED[g]), n: spare(w, t.camp, g) - (t.take[g] ?? 0), act: `table:take:${g}`, off: full || spare(w, t.camp, g) - (t.take[g] ?? 0) < 1 })) },
+    head(`What ${c.name} can spare`), { is: "piles", from: "theirs", piles: [...has.map((g): Pile => ({ good: g, name: cap(CALLED[g]), n: spare(w, t.camp, g) - (t.take[g] ?? 0), act: `table:take:${g}`, off: full || spare(w, t.camp, g) - (t.take[g] ?? 0) < 1 })), ...after.filter((k) => !k.n).map((k) => ({ ...k, n: 1 }))] },
     head(t.party ? "In the bags" : "What we could part with"), { is: "piles", from: "ours", piles: [...have.map((g) => ({ good: g, name: cap(CALLED[g]), n: Math.floor(((mine as Record<Good, number>)[g] ?? 0) - (t.give[g] ?? 0)), act: `table:give:${g}`, off: Math.floor(((mine as Record<Good, number>)[g] ?? 0) - (t.give[g] ?? 0)) < 1 })), ...keys.filter((k) => !k.n).map((k) => ({ ...k, n: 1 }))] },
   ];
   if (!have.length && !keys.length) blocks[blocks.length - 1] = words(t.party ? "Nothing. They only went to talk." : "Nothing we could do without.", { soft: true });

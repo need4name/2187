@@ -6,6 +6,7 @@ import { CAMP_IDS, GROUNDS, N, PLACE, type Someone } from "./content";
 import { clamp, dice, sum, whole } from "./dice";
 import { battle } from "./fights";
 import { addStores, mood, weigh } from "./home";
+import { giveKey, keysOf, takeKey } from "./keys";
 import { die, tell } from "./lives";
 import { GOOD, hands, raided } from "./night";
 import { able, against, ageOf, athome, canGo, heads, learn, makePerson, ours, stat } from "./people";
@@ -48,7 +49,7 @@ export function neighbours(w: World): Record<string, Camp> {
     const g = GROUNDS[id], lead = someone(w, id, g.leader, 1.4), seconds = g.seconds.map((s) => someone(w, id, s, 0.7));
     out[id] = {
       id, temper: g.temper, name: g.name, met: 0, since: 0, people: g.people, leader: lead.id, seconds: seconds.map((p) => p.id), stores: { ...g.stores }, wall: g.wall, reasons: [], towards: { ...g.towards }, pacts: [], war: null, feud: {},
-      owes: 0, knows: 0, held: g.held, idea: null, uncovered: [], gone: null, last: {},
+      owes: 0, knows: 0, held: g.held, idea: null, uncovered: [], gone: null, last: {}, ...(g.keys ? { keys: g.keys.map((opens, k) => ({ id: `${id}${k}`, opens, from: id })) } : {}),
     };
   }
   return out;
@@ -119,7 +120,7 @@ export function weighTable(w: World, t: Table): Weighed {
   const talker = who.length ? best(who, (p) => able(w, p, "charm", "bargaining")) : null, tongue = talker ? able(w, talker, "charm", "bargaining") : 3;
   const give = sum(GOODS.map((g) => (t.give[g] ?? 0) * worthTo(w, t.camp, g))) + t.keys.length * KEY_WORTH * (c.temper === "machines" ? 1.7 : 0.6) + sum((t.told ?? []).map((k) => TELLS[k].worth));
   const ask = SORTS[c.temper].asks * clamp(1.3 - like * 0.005 - (tongue - 5) * 0.022 - (c.pacts.some((p) => p.kind === "trade" || p.kind === "together") ? 0.12 : 0), 0.68, 1.7);
-  const take = sum(GOODS.map((g) => (t.take[g] ?? 0) * worthTo(w, t.camp, g))) * ask, ratio = take > 0 ? give / take : give > 0 ? 9 : 0;
+  const take = (sum(GOODS.map((g) => (t.take[g] ?? 0) * worthTo(w, t.camp, g))) + (t.after?.length ?? 0) * KEY_WORTH * 1.5) * ask, ratio = take > 0 ? give / take : give > 0 ? 9 : 0;
   const is = give <= 0 && take <= 0 ? "nothing" : ratio < 0.55 ? "insult" : ratio < 0.86 ? "more" : ratio < 1 ? "nearly" : ratio < 1.45 ? "yes" : "over";
   return { ratio, is, says: say(c.temper, is, dice({ dice: Math.floor(give * 7 + take * 13 + w.t) })) };
 }
@@ -158,7 +159,7 @@ export function strike(w: World, t: Table): boolean {
   if (x.ratio < 1 || (t.party && !g)) return false;
   const mine = g ? (g.with ?? {}) : w.home.stores, to = g ? g.got : w.home.stores;
   if (GOODS.some((k) => (t.give[k] ?? 0) > ((mine as Partial<Stores>)[k] ?? 0) + 0.5 || (t.take[k] ?? 0) > spare(w, t.camp, k) + 0.5) || weigh(t.take) > t.room + 0.5) return false;
-  const giving = weigh(t.give) + t.keys.length + (t.told?.length ?? 0) > 0, taking = weigh(t.take) > 0;
+  const giving = weigh(t.give) + t.keys.length + (t.told?.length ?? 0) > 0, taking = weigh(t.take) + (t.after?.length ?? 0) > 0;
   addStores(mine as Stores, t.give, -1);
   addStores(c.stores, t.give);
   addStores(c.stores, t.take, -1);
@@ -178,12 +179,11 @@ export function strike(w: World, t: Table): boolean {
   for (const id of t.keys) {
     const i = w.home.keys.findIndex((k) => k.id === id);
     if (i < 0) continue;
-    w.home.keys.splice(i, 1);
-    c.last[`key:${id}`] = w.t;
-    if (c.temper === "machines" || c.held > 55) {
-      w.below.helped += 9;
-      w.below.keys = clamp(w.below.keys + 14);
-    }
+    giveKey(w, c, w.home.keys.splice(i, 1)[0]);
+  }
+  for (const id of t.after ?? []) {
+    const k = takeKey(w, c, id);
+    if (k) (g ? g.keys : w.home.keys).push(k);
   }
   for (const k of t.told ?? []) {
     w.flags[`gave${k}`] = w.t;
@@ -312,12 +312,8 @@ export function rob(w: World, g: Party) {
   if (worked) {
     const got = fillFrom(c.stores, canCarry(w, people) * 0.85);
     addStores(g.got, got);
-    const k = Object.keys(c.last).find((x) => x.startsWith("key:"));
-    if (k && r.chance(0.6)) {
-      delete c.last[k];
-      g.keys.push({ id: k.slice(4), opens: r.pick(["power", "water", "sky"] as const), from: c.id });
-      w.below.slowed += 9;
-    }
+    const k = r.chance(0.6) ? takeKey(w, c, keysOf(c)[0]?.id ?? "") : null;
+    if (k) g.keys.push(k);
     w.name.quiet = clamp(w.name.quiet + 4, -50, 100);
     tell(w, "camp", `Nobody at ${c.name} knows yet. ${cap(amounts(got) || "Nothing worth having")}.${lying(w, dayOf(w.t)) ? " They'll only have to look at the snow." : ""}`, people[0].id);
     if (lying(w, dayOf(w.t))) because(w, c.id, "There were footprints. They went to your gate", -30, 0.15);
@@ -752,7 +748,7 @@ teach({
   },
   sellkey: (w, c) => {
     const k = w.home.keys.pop();
-    if (k && c.camp) camp(w, c).last[`key:${k.id}`] = w.t;
+    if (k && c.camp) camp(w, c).keys = [...keysOf(camp(w, c)), k];
   },
   addkey: (w, _, [opens]) => {
     w.home.keys.push({ id: `key${w.next++}`, opens: opens as "power", from: "bank" });

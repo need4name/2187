@@ -4,7 +4,8 @@ import said from "../content/world/said.json";
 import { STEP, step, stopped } from "../world/advance";
 import { dayOf, hourOf, isDark, light, nextPart } from "../world/calendar";
 import { answer } from "../world/calls";
-import { fillGap, spare as spareOf, strike, talkAt, tellable, wouldDo } from "../world/camps";
+import { fillGap, spare as spareOf, strike, talkAt, tellable, wouldDo, weighTable } from "../world/camps";
+import { keysOf, wouldSellKey } from "../world/keys";
 import { GROUNDS, N, NEARBY, PLACE, PLACES } from "../world/content";
 import { inTurn, sum } from "../world/dice";
 import { dealFor, errands, inGame, isSmall, seeToIt, unseen } from "../world/errands";
@@ -466,6 +467,11 @@ function table(g: Game, what: string, which: string) {
     case "key":
       if (w.home.keys.some((q) => q.id === which)) t.keys = t.keys.includes(which) ? t.keys.filter((q) => q !== which) : [...t.keys, which];
       return;
+    case "after": {
+      const c = w.camps[t.camp], l = t.after ?? [];
+      if (wouldSellKey(w, c) && keysOf(c).some((q) => q.id === which)) t.after = l.includes(which) ? l.filter((q) => q !== which) : [...l, which];
+      return;
+    }
     case "tell": {
       const l = t.told ?? [], x = which as Tell;
       if (tellable(w, t.camp).includes(x)) t.told = l.includes(x) ? l.filter((q) => q !== x) : [...l, x];
@@ -473,9 +479,9 @@ function table(g: Game, what: string, which: string) {
     }
     case "fill": {
       // nothing we've brought would do: what we asked for stays where it is, and they say what would
-      const got = fillGap(w, t, mine);
-      if (weigh(got.take)) w.table = got;
-      else t.says = wouldDo(w, t);
+      const got = fillGap(w, t, mine), any = weigh(got.take) + (got.after?.length ?? 0) > 0;
+      if (any) w.table = got;
+      if (!any || weighTable(w, got).ratio < 1) w.table!.says = wouldDo(w, t);
       return;
     }
     case "strike":

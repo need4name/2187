@@ -6,9 +6,10 @@ import { nextOf } from "../world/dice";
 import { dayOf, hourOf, isDark, light, lying, partOf, seasonOf, weatherOf } from "../world/calendar";
 import { GROUNDS, KINDS, PLACE, PLACES } from "../world/content";
 import { bedsOf, costOf, lasts, worst } from "../world/home";
+import { toStart } from "../world/keys";
 import { outsideNow } from "../world/night";
 import { abed, ageOf, athome, heads, isChild, stat } from "../world/people";
-import { emptied, promises } from "../world/places";
+import { emptied, promises, whereIs } from "../world/places";
 import { bondKey } from "../world/ties";
 import type { Call, Good, Person, World } from "../world/types";
 import { CALLED, cap, capitals, inWords, roughly } from "../world/words";
@@ -70,6 +71,8 @@ export function ideas(w: World): Idea[] {
     if (first) out.push({ who: hands?.id ?? null, much: 3.6, says: way("build", `I could be ${doing}. If anybody wanted.`, `My hands are doing nothing. They could be ${doing}.`, `Say the word, and I'll be out there ${doing}.`) });
   }
   if (bedsOf(w) < heads(w)) out.push({ who: cook?.id ?? null, much: 3.4, says: `${way("beds", "There's people sleeping in the pews.", "Somebody slept on the altar last night, and they were glad of it.", "It's three to a pew, and one of them kicks.")} ${tie("We need more room", "open:works")}.` });
+  const lock = early && !w.parties.length ? toStart(w) : null;
+  if (lock) out.push({ who: nosy?.id ?? hands?.id ?? null, much: 4.3, out: true, says: way("lock", `That key's got a little picture stamped on it. ${lock.kind === "power" ? "A lightning bolt" : "A tap"}. ${tie(`There's ${whereIs(lock.id)}`, `go:place:${lock.id}:look`)}.`, `I keep taking that key down off the hook to look at it. ${lock.kind === "power" ? "It's for something with cables" : "It's for something with pipes"}. ${tie(`There's ${whereIs(lock.id)}`, `go:place:${lock.id}:look`)}, and nobody's ever been in.`) });
   const smoke = Object.values(w.camps).find((c) => c.met === 1 && !c.gone && (c.last.looked == null || w.t - c.last.looked > 24 * 6));
   if (smoke && day > 1 && early) out.push({ who: eyes?.id ?? null, much: 3.2, out: true, says: `${GROUNDS[smoke.id].smoke} ${tie("Somebody ought to go and say hello", `go:camp:${smoke.id}:talk`)}.` });
   if (w.found.length >= 2 && !w.tied.length) out.push({ who: nosy?.id ?? null, much: 2.6, says: `Come and look at ${tie("what's on the table", "open:found")}. It's probably nothing.` });

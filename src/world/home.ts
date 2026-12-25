@@ -2,7 +2,7 @@
 // Nothing here asks to be managed. Everybody finds themselves something useful to do (`foreman`), and stays at
 // whatever you've put them on yourself.
 import { dayOf, hourOf, isDark, light, seasonOf, weatherOf } from "./calendar";
-import { DOWN, N, NEARBY, PLACE, ROOMS, SHUT, TAKE, TIERS, WORKS, WOUNDS, YARD } from "./content";
+import { DOWN, N, NEARBY, PLACE, PLACES, ROOMS, SHUT, TAKE, TIERS, WORKS, WOUNDS, YARD } from "./content";
 import { clamp, dice, newId, sum, whole } from "./dice";
 import { hashSeed } from "../lineage/rng";
 import { area, inside, onRing, stretches } from "./land";
@@ -50,6 +50,10 @@ export function needs(w: World, n = mouths(w)): { food: number; water: number; c
     timber: h.warm === "wood" ? n * N.warmWood * cold * (1 - Math.min(0.6, 0.3 * h.yard.stove)) : 0,
   };
 }
+/** What a key starts up, by the kind of place it's in. */
+export const STARTS: Record<string, "power" | "water"> = { power: "power", water: "water" };
+const STARTERS = PLACES.filter((p) => STARTS[p.kind]);
+export const running = (w: World, what: "power" | "water") => STARTERS.some((p) => STARTS[p.kind] === what && w.places[p.id]?.on != null);
 /** What a day brings in by itself. */
 export function makes(w: World, day = dayOf(w.t)): { food: number; water: number; charge: number } {
   const y = w.home.yard, sky = weatherOf(w, day), s = seasonOf(day), sun = (light(day).dusk - light(day).dawn) / 12;
@@ -62,6 +66,8 @@ export function makes(w: World, day = dayOf(w.t)): { food: number; water: number
     out.water += g.water ?? 0;
     out.charge += g.charge ?? 0;
   }
+  if (running(w, "power")) out.charge += N.yardGives;
+  if (running(w, "water")) out.water += N.pumpGives;
   return out;
 }
 /** What an outpost sends home in a day, by the kind of place it is. */
@@ -73,7 +79,7 @@ const growers = (w: World) => athome(w).filter((p) => p.job === "grow" && !isChi
 
 /** How many days something will last, counting what comes in, and the ones who are out: they'll want feeding tonight. */
 export function lasts(w: World, g: "food" | "water" | "charge"): number {
-  const use = needs(w, Math.max(mouths(w), heads(w)))[g] - (g === "water" ? w.home.yard.tanks * N.tankCatches * 0.12 + w.home.yard.well * N.wellGives : makes(w)[g]);
+  const use = needs(w, Math.max(mouths(w), heads(w)))[g] - (g === "water" ? w.home.yard.tanks * N.tankCatches * 0.12 + w.home.yard.well * N.wellGives + (running(w, "water") ? N.pumpGives : 0) : makes(w)[g]);
   return use <= 0.02 ? 99 : w.home.stores[g] / use;
 }
 

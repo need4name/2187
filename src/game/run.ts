@@ -16,10 +16,11 @@ import { view, type View } from "../tell/view";
 import { stopped } from "../world/advance";
 import { coldDead, dayOf, hourOf, isDark, outIn, weatherOf } from "../world/calendar";
 import { GROUNDS, LOTS, NEAR, PLACE, PLACES } from "../world/content";
-import { buildingOf } from "../world/home";
+import { STARTS, buildingOf } from "../world/home";
 import { inside, onRing, postAt } from "../world/land";
 import { prowling } from "../world/night";
 import { partyPeople } from "../world/places";
+import { lampsNear } from "../world/streets";
 import { home as cameHome } from "../world/trips";
 import { POSTS, type P, type Party, type World } from "../world/types";
 import { act, newLines, pass, slip } from "./acts";
@@ -440,6 +441,12 @@ export class Running {
         if (h.lit) for (const [x, y] of this.lamps) lights.push({ x, y, r: 34 });
         for (const b of this.folk.list) if (b.who.startsWith("any:") ? w.siege && !w.siege.done : /^(post|watch)/.test(this.folk.doingOf(b.who))) lights.push({ x: b.x, y: b.y, r: 15 });
       }
+      // the street lamps round any power yard somebody's started up
+      for (const p of PLACES) if (STARTS[p.kind] === "power" && w.places[p.id].on != null) {
+        let l = this.litUp.get(p.id);
+        if (!l) this.litUp.set(p.id, (l = lampsNear(p.stand[0], p.stand[1])));
+        for (const [x, y] of l) if (this.shows([x, y], 24)) lights.push({ x, y, r: 21 });
+      }
       for (const [id, s] of Object.entries(GROUNDS)) if (w.camps[id]?.met && !w.camps[id].gone) lights.push({ x: s.fire[0], y: s.fire[1], r: 46, ...(w.camps[id].temper === "machines" ? { cold: true } : {}) });
     }
     if (w.siege && !w.siege.done) for (const post of POSTS) if (w.siege.on[post] > 0) trouble.push({ x: this.rim.along(post, 0, 1, 10)[0], y: this.rim.along(post, 0, 1, 10)[1], n: w.siege.on[post] });
@@ -447,6 +454,7 @@ export class Running {
     return { n, made, running: this.running, hour: hourOf(w.t + g.ahead), bodies, dead, lying: [...this.outside.lying, ...this.fallen.map(({ till: _, ...l }) => l)], out, foot, eyes, lights, trouble };
   }
   private lamps: P[] = [];
+  private litUp = new Map<string, P[]>();
   scenery(): Scenery {
     const s = sceneryOf(this.w, this.g.ui.stakes, this.yards, this.town.open, this.g.ui.run?.kind === "days");
     this.lamps = s.camps[0].lamps;

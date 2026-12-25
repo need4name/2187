@@ -4,7 +4,7 @@
   "short": 0.6,
   "store": { "food": 90, "water": 60 }, "room": 130, "tank": 18,
   "rot": 0.012, "rotStore": 0.005, "leak": 0.008,
-  "tankCatches": 13, "bedGives": 0.85, "panelGives": 1.1, "wellGives": 13,
+  "tankCatches": 13, "bedGives": 0.85, "panelGives": 1.1, "wellGives": 13, "yardGives": 6, "pumpGives": 14,
   "grows": { "spring": 0.7, "summer": 1.2, "autumn": 1.1, "winter": 0.34 },
   "glassGrows": { "spring": 1.05, "summer": 1.2, "autumn": 1.2, "winter": 0.85 },
   "bedsAtFirst": 14, "bedsRoom": 8,

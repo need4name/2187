@@ -1,7 +1,7 @@
 {
   "about": "Who else is still alive round Marlbrook, on real ground, drawn round real buildings by hand. ring, gate, middle and fire are map units. `wants` and `has` are what each sort always needs and always has to spare (design bible 11.2): how much it matters to them, 1 to 3. Leaders are made by hand: nature is brave, kind, generous, honest, patient, loyal from -2 to 2. `secret` is never shown until somebody's found it out.",
   "close": {
-    "name": "the Close", "temper": "holdouts", "people": 26, "wall": 74, "tier": 2, "smoke": "Smoke from the big school, and it's coal. Nobody has coal.",
+    "name": "the Close", "temper": "holdouts", "people": 26, "wall": 74, "tier": 2, "keys": ["sky"], "smoke": "Smoke from the big school, and it's coal. Nobody has coal.",
     "ring": [[1850, 10385], [1905, 10376], [1965, 10392], [1992, 10430], [1980, 10500], [1974, 10556], [1935, 10590], [1860, 10596], [1786, 10588], [1757, 10532], [1752, 10490], [1790, 10468], [1825, 10420]],
     "gate": [1770, 10557], "middle": [1815, 10535], "fire": [1800, 10520],
     "stores": { "food": 60, "water": 70, "medicine": 20, "timber": 20, "charge": 60, "rounds": 20, "parts": 40, "filters": 30, "plm": 4, "papers": 6 },
