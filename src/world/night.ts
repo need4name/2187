@@ -79,7 +79,7 @@ export function begin(w: World, n: number, how: { from?: Post; played?: boolean;
   placeGuards(w, s);
   return s;
 }
-const say = (w: World, s: Siege, says: string, bad = false) => {
+export const say = (w: World, s: Siege, says: string, bad = false) => {
   if (s.says.length && s.says[s.says.length - 1].says === says) return;
   s.says.push({ t: w.t, says, bad });
 };

@@ -244,6 +244,9 @@ export interface Party {
   orders: string | null; // the last thing you told them, for whoever's walking them: on, home, hide, run
   behind: number; // how many are coming along after them
   late: boolean;
+  walked?: number; // how far from home they are by the string, while they're being walked
+  holds?: number; // sitting it out behind a door that shuts, till then
+  rush?: boolean; // running for home, whatever's in the way
 }
 
 // --- somebody needs you

@@ -144,6 +144,11 @@ export class Running {
     if (indoors && !g.w.inside) this.outside_();
     this.heard.push(...this.ears_.indoors(g.w));
     if (asked && verb === "answer" && this.foot) this.answered(g.w.home.tally.killed - was);
+    if (this.foot && !asking(g.w) && (this.foot.party.holds || g.w.siege?.played)) {
+      // nobody can walk with them and see to the wall as well; and there's no walking with somebody who's sat on the stairs
+      this.letGo();
+      act(g, "look:home");
+    }
     if (g.ui.walking && !this.foot) this.takeUp(g.ui.walking);
     if (!g.ui.walking && this.foot) this.letGo();
     if (verb === "plan" && x === "send") this.heard.push({ what: "gate" });
@@ -181,6 +186,7 @@ export class Running {
   private takeUp(id: string) {
     const { w, g } = this, p = w.parties.find((q) => q.id === id), t = p && this.tracks.all.get(id);
     if (!p || !t || !partyPeople(w, p).length) return void (g.ui.walking = null);
+    delete p.holds;
     this.foot = new Foot(w, p, this.town, this.crowd, t.line, this.tracks.at(w, p, g.ahead));
     if (p.state === "there") {
       p.street = false;

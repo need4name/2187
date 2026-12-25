@@ -9,7 +9,7 @@ import { outsideNow } from "../world/night";
 import { abed, athome, heads, isChild, ours } from "../world/people";
 import { emptied, promises, whereIs } from "../world/places";
 import { GOODS, POSTS, type Good, type Post, type RoomKind, type World } from "../world/types";
-import { CALLED, amounts, cap, inWords, listed, plural, roughly } from "../world/words";
+import { clock, CALLED, amounts, cap, inWords, listed, plural, roughly } from "../world/words";
 import { head, tie, words, type Block, type Choice, type Goods, type Sheet, type Words } from "./blocks";
 import { face } from "./people";
 
@@ -267,9 +267,5 @@ export function townPage(w: World, want: Good | null): Sheet {
     blocks: [{ is: "goods", rows: l.map((p) => ({ good: KINDS[p.kind].sign ?? "door", name: cap(p.called), much: `${Math.round(p.far / 10) * 5} m`, says: `${p.where}${w.places[p.id].heard ? `, ${roughly(w.places[p.id].heard!)} in it` : ""}`, act: `go:place:${p.id}${want ? `:${want}` : ""}` })) }, words(want ? `Or ${tie("anywhere we know of", "open:town")}, or ${tie("somewhere nobody's been", "go:look")}.` : tie("Go somewhere nobody's been", "go:look"))],
   };
 }
-/** "half past three" */
-export function clock(h: number): string {
-  const q = Math.round((((h % 24) + 24) % 24) * 4) / 4, at = Math.floor(q), m = q - at, name = (x: number) => (x % 24 === 0 ? "midnight" : x === 12 ? "midday" : inWords(((x + 11) % 12) + 1));
-  return m === 0 ? name(at) : m === 0.25 ? `quarter past ${name(at).replace("midnight", "twelve").replace("midday", "twelve")}` : m === 0.5 ? `half past ${name(at).replace("midnight", "twelve").replace("midday", "twelve")}` : `quarter to ${name(at + 1).replace("midnight", "twelve").replace("midday", "twelve")}`;
-}
+export { clock };
 export { NEAR, bedsOf, roomsOf, seasonOf, whereIs };

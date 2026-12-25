@@ -46,3 +46,8 @@ export function hours(h: number): string {
   if (h < 20) return "most of a day";
   return `${inWords(Math.round(h / 24))} ${plural(h / 24, "day")}`;
 }
+/** "half past three" */
+export function clock(h: number): string {
+  const q = Math.round((((h % 24) + 24) % 24) * 4) / 4, at = Math.floor(q), m = q - at, name = (x: number) => (x % 24 === 0 ? "midnight" : x === 12 ? "midday" : inWords(((x + 11) % 12) + 1));
+  return m === 0 ? name(at) : m === 0.25 ? `quarter past ${name(at).replace("midnight", "twelve").replace("midday", "twelve")}` : m === 0.5 ? `half past ${name(at).replace("midnight", "twelve").replace("midday", "twelve")}` : `quarter to ${name(at + 1).replace("midnight", "twelve").replace("midday", "twelve")}`;
+}

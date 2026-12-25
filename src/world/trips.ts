@@ -99,6 +99,15 @@ export function partiesGo(w: World, h: number) {
     }
     if (w.t > g.due + 1.5 && !g.late) g.late = true;
     if (waiting(w, g)) continue;
+    if (g.holds) {
+      // sat on somebody's stairs with the door shut: the rest of the way's still to come
+      if (w.t < g.holds) {
+        g.since += h;
+        g.due += h;
+        continue;
+      }
+      delete g.holds;
+    }
     inTheHeat(w, g, h);
     if (g.street || waiting(w, g)) continue;
     if (g.state === "there") {
@@ -123,6 +132,7 @@ const put_street = (w: World, g: Party) => draw(w, "street", { party: g.id });
 
 export function turnBack(w: World, g: Party) {
   const people = partyPeople(w, g);
+  delete g.holds;
   if (!people.length || g.state === "back") return;
   const done = g.state === "out" ? clamp((w.t - g.since) / Math.max(0.1, g.far), 0.05, 1) : 1;
   g.state = "back";
@@ -341,7 +351,10 @@ function houses(w: World, g: Party) {
 export const atCamp: { go: (w: World, g: Party) => void } = { go: (w, g) => turnBack(w, g) };
 
 // ------------------------------------------------------------------------------------------ and home again
+/** Filled in by bell.ts, which knows what to do when there's a crowd between them and the gate. False if nobody got in. */
+export const atGate: { go: (w: World, g: Party) => boolean } = { go: () => true };
 export function home(w: World, g: Party) {
+  if (!atGate.go(w, g)) return;
   const people = partyPeople(w, g), h = w.t - g.left, before = w.news.length, s = w.home.stores, cap2 = capacity(w);
   w.parties.splice(w.parties.indexOf(g), 1);
   if (people.some((p) => p.id === w.passing?.who)) w.passing = null; // what's said on the road is said on the road

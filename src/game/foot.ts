@@ -13,6 +13,7 @@ import type { Tag } from "../street/plan";
 import { alongRoute, findRoute, locate } from "../walk/nav";
 import { makeWalk } from "../walk/walker";
 import { dayOf, isDark, outIn } from "../world/calendar";
+import { RUN } from "../world/bell";
 import { put } from "../world/calls";
 import { KINDS, LOTS, PLACE, PLACES } from "../world/content";
 import { learn } from "../world/people";
@@ -162,7 +163,7 @@ export class Foot {
     }
     party.turned = 1;
     party.since = w.t;
-    party.far = Math.max(0.05, hoursTo(w, at, people, party.how));
+    party.far = Math.max(0.05, hoursTo(w, at, people, party.how) / (party.rush ? RUN : 1));
     return { line: back, at };
   }
   private byId = new Map<number, Crowd["byDay"][number]>();
@@ -485,6 +486,7 @@ export class Foot {
     this.tell(happened);
     this.abroad ||= inside.includes(false);
     if (last.moving) this.string = this.string.length > 0 ? payOut(this.string, last.x, last.y) : inside[people.length - 1] || !home ? [] : [...home.gate, last.x, last.y];
+    if (this.steps % 10 === 0) this.party.walked = Math.round(lengthOf(this.string));
     this.order = order && going ? { ...order, going: { ...going, at } } : order;
     if (this.sayFor > 0 && --this.sayFor === 0) this.said = null;
     if (hushed && !this.said && !this.hushed) {

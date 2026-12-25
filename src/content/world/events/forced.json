@@ -863,5 +863,27 @@
       { "icon": "heart", "word": "Go out for {b}", "says": "now, and put a stone up", "do": "chance 0.72 { coat b; fame kind 4; mood 5 'A stone for {b}'; tired a 10 } { hurt a 20; strain a 8; say 'We couldn't get to {b}. There were others. {b} looked straight at me. I don't think it was at me.' a }" },
       { "icon": "wait", "word": "Leave {b} be", "says": "", "do": "strain a 6; mood -3 '{b}, by the post'" }
     ]
-  }
+  },
+
+  "bell": { "says": [
+    "That's our bell. I'd know it anywhere, it's got that crack in it. Do you want us?",
+    "Listen. That's ours. It isn't stopping. What do you want us to do?",
+    "Somebody's ringing our bell like they're trying to get out of it. Shall we come?",
+    "You can hear it from here. Not the bell. The wall."
+  ], "tags": [
+    { "icon": "run", "word": "Run for it", "says": "there by about {by}", "do": "rush", "best": "flag:bell" },
+    { "icon": "creep", "word": "Come in quietly", "says": "there by about {later}", "do": "comein" },
+    { "icon": "door", "word": "Find a door that shuts", "says": "and stay behind it till it's light", "do": "sitout", "best": "!flag:bell" },
+    { "icon": "wait", "word": "Carry on. We've got a wall", "says": "", "do": "goon" }
+  ] },
+  "bell_radio": { "says": [
+    "You've left the button down. We can hear all of it. Do you want us back?",
+    "Don't tell me it's fine. I can hear the wall behind you.",
+    "Is that them? Is that all of them? Say if you want us, and we'll come."
+  ], "tags": [
+    { "icon": "run", "word": "Run for it", "says": "there by about {by}", "do": "rush", "best": "flag:bell" },
+    { "icon": "creep", "word": "Come in quietly", "says": "there by about {later}", "do": "comein" },
+    { "icon": "door", "word": "Find a door that shuts", "says": "and stay behind it till it's light", "do": "sitout", "best": "!flag:bell" },
+    { "icon": "wait", "word": "Carry on. We've got a wall", "says": "", "do": "goon" }
+  ] }
 }

@@ -3,6 +3,7 @@
 import { dayOf, hourOf, light, nextPart } from "./calendar";
 import { answer, draw, put } from "./calls";
 import { daysCamps, nightRaids } from "./camps";
+import { bell } from "./bell";
 import { daysBeside } from "./beside";
 import { daysGrudges, evening } from "./grudges";
 import { daysHeld } from "./spies";
@@ -62,7 +63,10 @@ export function step(w: World, h = STEP) {
     if (!w.calls.length && !w.siege) something(w);
   }
   if (passed(from, w.t, dusk - 0.75)) evening(w);
-  if (!w.siege && passed(from, w.t, dusk + 0.25)) nightfall(w);
+  if (!w.siege && passed(from, w.t, dusk + 0.25)) {
+    nightfall(w);
+    bell(w);
+  }
   for (const c of w.calls.slice()) if (c.until != null && w.t >= c.until) answer(w, c.id, -1);
   if (!ours(w).length && !w.home.settlers && !w.over) w.over = { at: w.t, how: "Nobody's left." };
   if (w.news.length > 260) w.news.splice(0, w.news.length - 220);

@@ -32,7 +32,7 @@ export function walkView(g: Game, f: Foot, v: View): View {
     const by = f.striker(f.trick.id);
     if (by) tags.push({ icon: "blade", word: f.trick.is === "put" ? "Put it down" : "Let it come", says: `${w.people[by.who].name}. ${cap(likely(by.odds))}`, act: `foot:${f.trick.is}`, best: by.odds >= 0.6 });
   } else if (f.trick) tags.push({ icon: "throw", word: "Throw something", says: f.trick.ids.length === 1 ? "it'll go and look" : "they'll go and look", act: "foot:throw", best: true });
-  const extra: Choice[] = f.mode === "still" && !f.chased ? [{ icon: "wait", word: "Wait here", says: "stay low", act: "foot:wait" }, { icon: "home", word: "Leave them to it", says: "go up, and look on", act: "above" }] : [];
+  const extra: Choice[] = f.mode === "still" && !f.chased ? [{ icon: "wait", word: "Wait here", says: "stay low", act: "foot:wait" }, ...(out ? [{ icon: "home", word: "Leave them to it", says: "go up, and look on", act: "above" }] : [])] : [];
   return {
     ...v, mode: "walk", line, faces, tiles: null, facts: [], sheet: v.sheet, shut: v.shut, tags: tags.length ? tags : f.mode === "still" ? extra : [],
     note: f.said ? said(g, f.said) : f.mode === "there" || f.going ? v.note : null,

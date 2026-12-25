@@ -133,6 +133,8 @@ export function bagsPage(w: World, p: Plan): Sheet {
 /** Where they are, in words. */
 export function whereabouts(w: World, g: Party): string {
   const to = whereTo(w, g.to);
+  if (g.holds) return "behind a door that shuts, till it's light";
+  if (g.rush) return "running for home";
   if (g.state === "there") return g.to.kind === "camp" ? `with ${to}` : g.to.kind === "spot" ? `on ${to}` : `at ${PLACE[g.to.id].called}`;
   return g.state === "out" ? `on the way to ${g.to.kind === "place" ? PLACE[g.to.id].called : to}` : "coming home";
 }
