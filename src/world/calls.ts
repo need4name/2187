@@ -13,7 +13,7 @@ import { abed, ageOf, athome, canGo, everyone, firstPerson, isChild, makePerson,
 import { fillIn, holds, read, run } from "./script";
 import { unshut } from "./shut";
 import { bondKey } from "./ties";
-import type { Call, Person, Tag, World } from "./types";
+import { GOODS, type Call, type Good, type Person, type Tag, type World } from "./types";
 
 export interface Written {
   when?: string;
@@ -106,6 +106,9 @@ export function campFor(w: World, want: string | undefined): string | null | und
   return l.length ? dice(w).pick(l).id : undefined;
 }
 
+/** You can't give what you haven't got: whether an answer spends no more than there is. */
+export const canSpare = (w: World, script: string) => read(script).every((s) => !GOODS.includes(s.verb as Good) || Math.round(w.home.stores[s.verb as Good]) >= -Number(s.args[0]));
+
 /** A part nobody was found for. */
 const GAP = /\{\w+\}/;
 /** Put something written to you, now. `given` fills parts that are already settled: who's leading, how many there are. */
@@ -133,6 +136,8 @@ export function put(w: World, id: string, given: { who?: Record<string, string>;
   c.tags = (e.tags ?? []).filter((t) => !t.if || so(t.if)).map((t) => ({ icon: t.icon, word: fillIn(w, c, t.word), says: fillIn(w, c, t.says), do: t.do, ...(t.bad ? { bad: true } : {}), ...((typeof t.best === "string" ? so(t.best) : t.best) ? { best: true } : {}) }));
   // nothing's offered that's about somebody who isn't here
   c.tags = c.tags.filter((t) => !GAP.test(t.word) && !GAP.test(t.says));
+  // nor what there's nothing to do it with, as long as that leaves something to say
+  if (!given.tags && c.tags.some((t) => canSpare(w, t.do))) c.tags = c.tags.filter((t) => canSpare(w, t.do));
   // only ever one of them in gold
   c.tags.filter((t) => t.best).slice(1).forEach((t) => delete t.best);
   if (given.tags) c.tags = given.tags;

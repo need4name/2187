@@ -3,7 +3,7 @@ import { play } from "../game/player";
 import { situation } from "../../tools/world/situations";
 import { makeRng } from "../lineage/rng";
 import { pass } from "./advance";
-import { EVENTS, answer, put } from "./calls";
+import { EVENTS, answer, canSpare, put } from "./calls";
 import { athome, ours } from "./people";
 import { DOES, holds, read, type Step } from "./script";
 import { ICONS, SAME } from "../screen/icons";
@@ -72,6 +72,22 @@ describe("what's written", () => {
       { verb: "like", args: ["them", "3", "Bea's idea"], blocks: [] },
       { verb: "say", args: ["It's the wolves' tree, isn't it", "a"], blocks: [] },
     ]);
+  });
+});
+
+describe("what it costs", () => {
+  it("can't be paid with what you haven't got", () => {
+    const w = newWorld({ seed: 6, hard: 1, chipped: false }), words = () => put(w, "soap")!.tags.map((t) => t.do);
+    w.home.stores.water = 40;
+    expect(words().some((d) => d.startsWith("water -8"))).toBe(true);
+    w.calls = [];
+    w.home.stores.water = 2;
+    expect(words().some((d) => d.startsWith("water -8"))).toBe(false);
+    expect(w.calls.at(-1)!.tags.length).toBeGreaterThan(0);
+    // being given something, or losing it to chance, isn't a price
+    expect(canSpare(w, "food 6; mood 3 'x'")).toBe(true);
+    expect(canSpare(w, "chance 0.5 { food -9 } { food 3 }")).toBe(true);
+    expect(canSpare(w, "water -9")).toBe(false);
   });
 });
 

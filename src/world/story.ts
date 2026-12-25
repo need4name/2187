@@ -2,6 +2,7 @@
 // anyone's looking; some things you do hurry it and some hold it up. Nothing here is ever said on screen.
 import foundText from "../content/world/found.json";
 import { dayOf } from "./calendar";
+import { standsUp } from "./beside";
 import { put } from "./calls";
 import { KINDS, N, PLACES } from "./content";
 import { clamp, dice } from "./dice";
@@ -128,6 +129,7 @@ function theTurn(w: World) {
   w.flags.bigs = Math.max(w.flags.bigs ?? 0, 5);
   w.dead.town = Math.max(w.dead.town, w.dead.first * 0.55);
   put(w, "turn", {});
+  standsUp(w);
   for (const c of Object.values(w.camps)) if (!c.gone && c.temper !== "machines" && c.held > 58) {
     const was = c.pacts.length;
     c.pacts = [];
