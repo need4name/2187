@@ -73,6 +73,7 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
   if (lost) return say("lost", lost, {}, true);
   if (bitten) return say("bitten", bitten, {}, true);
   if (hurt) return say("hurt", hurt, {}, true);
+  const warm = of("warm").map((b) => i.others.find((q) => q.id === b.id)!).filter((o) => o && !o.down);
   if (bolts) return say("bolts", bolts, {}, true);
   if (leads) return say("leads", leads, { n: inWords(leads.n ?? 1) });
   if (spotted) return say("spotted", { ...spotted, who: undefined }, {}, true);
@@ -100,7 +101,8 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
     if (odd) return say(odd.o.kind === "guard" ? "seen_guard" : odd.o.is >= 2 ? "seen_awake" : `seen_${odd.o.kind}`, odd.b);
     return say(seen.length > 1 ? "seen_some" : "seen_one", seen[0].b, { n: inWords(seen.length) });
   }
-  if (curious) return say("curious", curious, {}, true);
+  if (warm.length) return { ...say(warm.length === 1 && warm[0].fails ? "warm_cold" : "warm", { ...of("warm")[0], at: undefined }, { n: inWords(warm.length) }), who: of("warm")[0].who ?? null };
+  if (curious) return say("curious", curious);
   if (bound) return say("bound", bound);
   const [locked] = of("locked"), [stuck] = of("stuck"), [full] = of("full"), [opened] = of("opened").filter((b) => b.of === "pick" || b.of === "drill"), [missed] = of("missed"), [down] = of("down"), [got] = of("got"), [stirs] = of("stirs").filter((b) => i.others.find((o) => o.id === b.id)?.seen), [thrown] = of("thrown"), out = of("out");
   if (locked) return say("locked", locked);

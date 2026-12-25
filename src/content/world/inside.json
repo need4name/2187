@@ -55,6 +55,7 @@
     "nestMost": 0.13,
     "awakeAtNight": 0.24,
     "hour": 0.035,
+    "warmEyes": [0, 3, 5, 8], "fails": 0.16, "failsHears": 2,
     "watchSees": 3, "watchHits": 0.2, "bind": 9, "bindGood": 18, "bindTurns": 3, "shoutHeard": 12, "leads": 9,
     "guards": { "see": 7, "seeDark": 4.5, "hears": 0.9, "hit": 0.2, "shout": 11, "stands": 3, "over": 10 },
     "warmth": 2.3,
@@ -110,6 +111,8 @@
       "Got {who}. {who} says it's about time. We'll do the rest of it outside."
     ],
     "thrown": ["That's got them looking.", "Off they go to see."],
+    "warm": ["There's {n} the other side of that. I can see it through the bricks, like a kettle.", "{n}, behind there. Don't ask me what it's like. It's like seeing a hand through a sheet.", "Warm, that way. {n}. Lying down, I think."],
+    "warm_cold": ["There's one through there that's hardly lit. It's going out, that one.", "One, behind there. Cold as a tap. You could walk right by it."],
     "bolts": ["{who}'s off. Look at {who} go.", "And that's the last we'll see of {who} today.", "{who}'s had enough of this."],
     "leads": ["That's {n} of them gone off after {who}, right down the road.", "{who}'s got {n} of them going. Quick, while it lasts."],
     "curious": ["{who}'s gone to have a look in there. Of course {who} has.", "I did say not to touch that one."],

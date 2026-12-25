@@ -6,11 +6,11 @@ import { newWorld } from "../world/start";
 import { send } from "../world/trips";
 import type { World } from "../world/types";
 import { playOut } from "./bot";
-import { gridOf, straight } from "./floor";
+import { gridOf, sound, straight } from "./floor";
 import { byTheDoor } from "./friend";
 import { give, halt, offersAt, offersFor, waysOut } from "./offers";
 import { overTheWall, raided } from "./raid";
-import { about, anOther, busy, comeOut, goInside, here, mine, outdoors, standing, turn } from "./rules";
+import { about, anOther, busy, comeOut, goInside, here, mine, noise, outdoors, standing, turn } from "./rules";
 import type { Inside, Mate, Role } from "./types";
 
 /** Two of yours and one of somebody else's, just through the door of somewhere. */
@@ -191,6 +191,56 @@ describe("somebody else's person, in there with you", () => {
     expect(w.camps.baths.towards.pool).toBeLessThan(had - 30);
     expect(w.news.some((x) => x.says.includes(`It's ${p.name} they saw`))).toBe(true);
     expect(w.camps.baths.war).toBeNull();
+  });
+});
+
+describe("eyes that see warmth", () => {
+  const with_ = (seed: number, grade: number | null) => {
+    const w = newWorld({ seed, hard: 1, chipped: false });
+    w.t = 24 * 20 + 12;
+    w.calls = [];
+    const two = athome(w).filter((p) => canGo(w, p) && p.id !== w.leader).slice(0, 2);
+    if (grade !== null) two[0].implants.push({ kind: "eyes", make: "Helix", grade: grade as 0, from: "taken", odd: false, looked: true });
+    w.places.chemist.asleep = 12;
+    const g = send(w, { to: { kind: "place", id: "chemist", at: PLACE.chemist.stand }, people: two.map((p) => p.id), why: "medicine", how: "quietly", trouble: "call" })!;
+    goInside(w, g);
+    return { w, i: w.inside!, known: w.inside!.others.filter((o) => o.seen).length };
+  };
+  it("know who's behind a wall, further the better they are; cheap ones only see in the dark", () => {
+    const seen = [null, 0, 1, 2, 3].map((grade) => Array.from({ length: 20 }, (_, k) => with_(k + 1, grade).known).reduce((a, b) => a + b, 0));
+    expect(seen[1]).toBe(seen[0]);
+    expect(seen[2]).toBeGreaterThanOrEqual(seen[1]);
+    expect(seen[3]).toBeGreaterThan(seen[2]);
+    expect(seen[4]).toBeGreaterThan(seen[3]);
+  });
+  it("only as warm shapes, for as long as they're near enough, and never a machine", () => {
+    const { w, i } = with_(4, 3), felt = i.others.filter((o) => o.felt === i.turn);
+    expect(felt.length).toBeGreaterThan(0);
+    for (const o of felt) expect(straight(i.w, o.at, i.mates[0].at)).toBeLessThanOrEqual(8);
+    turn(w);
+    expect(i.others.filter((o) => o.felt === i.turn).length).toBeGreaterThan(0);
+    for (const o of i.others) Object.assign(o, { iron: true, seen: false, felt: undefined });
+    turn(w);
+    expect(i.others.some((o) => o.felt !== undefined)).toBe(false);
+  });
+  it("and some of them are nearly out: colder, slower, and harder to wake", () => {
+    let woke = 0, others = 0, n = 0;
+    for (let seed = 1; seed < 60; seed++) {
+      const { w, i } = with_(seed, null), g = gridOf(i), at = i.room.flatMap((r, t) => (r > 1 && !g.solid[t] ? [t] : []));
+      empty(i);
+      const from = at[Math.min(at.length - 1, 9)], far = sound(g, from, 60), [a, b] = [at[3], at[4]].map((t) => anOther(w, i, t, 0, ""));
+      if (a.fails) n++;
+      a.fails = true;
+      b.fails = false;
+      // a noise that only just gets as far as both of them
+      noise(i, from, Math.max(far[a.at], far[b.at]) + 0.3);
+      if (a.is) woke++;
+      if (b.is) others++;
+    }
+    expect(n).toBeGreaterThan(2);
+    expect(n).toBeLessThan(20);
+    expect(others).toBe(59);
+    expect(woke).toBeLessThan(6);
   });
 });
 

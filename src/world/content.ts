@@ -25,7 +25,7 @@ export type Bits<K extends string> = Partial<Record<K, number>>;
 export const PASTS = pasts as unknown as Record<string, { says: string; stat: Bits<Stat>; skill: Bits<Skill> }>;
 export const MARKS = marks as unknown as Record<string, { name: string; says: string; stat: Bits<Stat>; days?: number; hidden?: boolean }>;
 export const WOUNDS = wounds as unknown as Record<string, { name: string; hurt: number; stat: Bits<Stat>; days?: number; fits?: string }>;
-export const IMPLANTS = implants as unknown as { grades: string[]; worth: number[] } & Record<string, { name: string; makes: string[]; says: string; stat: Bits<Stat>; skill?: Bits<Skill>; odd: number; cools?: boolean; lies?: boolean }>;
+export const IMPLANTS = implants as unknown as { grades: string[]; worth: number[] } & Record<string, { name: string; makes: string[]; says: string; better?: string; stat: Bits<Stat>; skill?: Bits<Skill>; odd: number; cools?: boolean; lies?: boolean }>;
 export const IMPLANT_KINDS = Object.keys(implants).filter((k) => !["about", "grades", "worth"].includes(k));
 
 export interface Kind {

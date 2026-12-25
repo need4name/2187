@@ -53,6 +53,7 @@ export function overTheWall(w: World, g: Party): Inside {
   const bunks = free(i, l, "the bunks").filter((t) => !outdoors(i, t));
   i.stairs = bunks[bunks.length - 1] ?? null;
   i.more = clamp(Math.round(c.people * 0.16), 1, 5);
+  if (c.temper === "machines") for (const o of i.others) o.iron = true;
   look(i, true);
   w.inside = i;
   return i;

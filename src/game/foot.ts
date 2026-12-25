@@ -16,6 +16,7 @@ import { dayOf, isDark, outIn } from "../world/calendar";
 import { RUN } from "../world/bell";
 import { put } from "../world/calls";
 import { KINDS, LOTS, PLACE, PLACES } from "../world/content";
+import { wears } from "../world/fights";
 import { isMachine, learn } from "../world/people";
 import { clamp, dice, inTurn } from "../world/dice";
 import { strikeOdds } from "../inside/rules";
@@ -198,7 +199,8 @@ export class Foot {
     this.street.dark = isDark(this.w.t);
     const { sees, heard } = outIn(this.w, this.w.t);
     this.street.loud = clamp(1.14 - quietness(this.w, people, this.party.how) * 0.045, 0.7, 1.16) * heard;
-    this.street.sees = sees;
+    // some eyes don't mind the dark
+    this.street.sees = sees * (this.street.dark && people.some((p) => wears(p, "eyes")) ? 1.35 : 1);
     this.street.kinds = R.kinds.many(dayOf(this.w.t), this.w.below.phase);
     if (this.street.home) this.street.home.far = lookout(sees);
   }

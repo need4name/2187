@@ -2,7 +2,7 @@
   "about": "What can be fitted, who made it, and what it does at each grade (salvage, mass, premium, military). `odd` is how often one off the dead isn't quite what it seems. `lies`: it does less than it says.",
   "grades": ["salvaged", "ordinary", "fine", "military"],
   "worth": [0.6, 1, 1.6, 2.4],
-  "eyes":    { "name": "eyes", "makes": ["Patchwork", "Tianxia", "Helix", "Volkov"], "says": "Sees in the dark.", "stat": { "senses": 1.6 }, "odd": 0.4 },
+  "eyes":    { "name": "eyes", "makes": ["Patchwork", "Tianxia", "Helix", "Volkov"], "says": "Sees in the dark.", "better": "Sees in the dark, and sees anything warm, through a wall if it's near enough.", "stat": { "senses": 1.6 }, "odd": 0.4 },
   "arm":     { "name": "a labour arm", "makes": ["Patchwork", "Tianxia", "Helix", "Volkov"], "says": "Lifts what two people can't.", "stat": { "strength": 2 }, "odd": 0.2 },
   "hand":    { "name": "a fine hand", "makes": ["Patchwork", "Kizuna", "Kizuna", "Volkov"], "says": "Doesn't shake.", "stat": { "hands": 2 }, "odd": 0.25 },
   "legs":    { "name": "balance legs", "makes": ["Patchwork", "Tianxia", "Helix", "Volkov"], "says": "Runs without thinking about it.", "stat": { "speed": 2 }, "odd": 0.2 },

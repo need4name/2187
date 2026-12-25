@@ -76,6 +76,7 @@ export interface Mate {
   friend?: Role;
   machine?: boolean; // and it isn't anybody, quite: none of the dead ever look at it
   off?: "bolts" | "slips"; // they're leaving, whatever you say
+  warm?: number; // eyes that see anything warm through a wall, this far
   shouts?: number; // how often they've made a noise out there and had nothing come
 }
 export type Role = "with" | "door" | "noise";
@@ -102,6 +103,9 @@ export interface Other {
   down: boolean;
   name?: string; // who they are, or who they were, if it's anybody you know
   stopped?: boolean; // stopped dead, where they stood
+  iron?: boolean; // a machine: there's no warmth in it to see
+  fails?: boolean; // there's hardly anything left in this one: cold, slow, and hard to wake
+  felt?: number; // the turn somebody last saw it by its warmth, through whatever was in the way
   ajar?: number; // a door they've noticed stood open, on their way to see to it
 }
 /** Something laid out by hand to be used, or somebody to talk to: the opening has them, other buildings don't. */
@@ -116,7 +120,7 @@ export interface Use {
 }
 /** Something that happened this turn, for the screen to show and for whoever's speaking to mention. */
 export interface Beat {
-  is: "bolts" | "leads" | "curious" | "bound" | "through" | "ajar" | "shuts" | "heard" | "noise" | "blow" | "hurt" | "bitten" | "lost" | "down" | "shot" | "missed" | "woke" | "stirs" | "after" | "seen" | "goods" | "full" | "got" | "opened" | "broke" | "stuck" | "there" | "out" | "bang" | "arrive" | "spotted" | "calls" | "thrown" | "round" | "locked" | "wary" | "used" | "turned" | "freed";
+  is: "warm" | "bolts" | "leads" | "curious" | "bound" | "through" | "ajar" | "shuts" | "heard" | "noise" | "blow" | "hurt" | "bitten" | "lost" | "down" | "shot" | "missed" | "woke" | "stirs" | "after" | "seen" | "goods" | "full" | "got" | "opened" | "broke" | "stuck" | "there" | "out" | "bang" | "arrive" | "spotted" | "calls" | "thrown" | "round" | "locked" | "wary" | "used" | "turned" | "freed";
   at?: number;
   to?: number;
   r?: number; // how far a noise carries

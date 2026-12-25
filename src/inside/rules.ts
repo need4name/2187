@@ -75,6 +75,13 @@ export function sight(i: Inside): Uint8Array {
 /** Anybody new come into sight? */
 export function look(i: Inside, quiet = false) {
   const now = sight(i);
+  // some eyes don't need the wall to be out of the way
+  for (const m of about(i)) if (m.warm) for (const o of standing(i)) if (!now[o.at] && o.kind !== "folk" && !o.iron && straight(i.w, m.at, o.at) <= m.warm) {
+    o.felt = i.turn;
+    if (o.seen) continue;
+    o.seen = true;
+    if (!quiet) i.beats.push({ is: "warm", at: o.at, id: o.id, who: m.who });
+  }
   for (let t = 0; t < now.length; t++) if (now[t]) i.seen[t] = 1;
   for (const o of standing(i)) if (now[o.at] && !o.seen) {
     o.seen = true;
@@ -111,7 +118,7 @@ export function noise(i: Inside, at: number, r: number, theirs = false) {
 }
 function hear(i: Inside, o: Other, far: number, r: number, at: number) {
   if (o.kind === "folk") return;
-  const guard = o.kind === "guard", d = far * (o.kind === "hears" ? 0.6 : guard ? I.guards.hears : 1);
+  const guard = o.kind === "guard", d = far * (o.kind === "hears" ? 0.6 : guard ? I.guards.hears : o.fails && o.is < 2 ? I.failsHears : 1);
   if (!(d <= r + 0.001)) return;
   if (o.is === 3) {
     if (!o.prey) o.goal = at;
@@ -710,7 +717,7 @@ function theyGo(w: World, i: Inside, o: Other) {
     o.left = m.at % i.w < o.at % i.w || (m.at % i.w === o.at % i.w && o.left);
     return hurtBy(w, i, o, m);
   }
-  shuffle(i, o, prey ? m.at : (o.goal ?? m.at), o.kind === "quick" ? I.theirs.quick : o.kind === "big" ? I.theirs.big : I.theirs.after, false);
+  shuffle(i, o, prey ? m.at : (o.goal ?? m.at), o.kind === "quick" ? I.theirs.quick : o.kind === "big" || o.fails ? I.theirs.big : I.theirs.after, false);
 }
 /** Where somebody on their round will be over the next few turns, if nothing puts them off it. */
 export function roundAhead(i: Inside, o: Other, n: number): { at: number; face: number }[] {
@@ -907,10 +914,16 @@ export const layoutOf = (w: World, id: string): Layout => {
 function anOther(w: World, i: Inside, at: number, is: 0 | 1 | 2 | 3, kind?: Other["kind"]): Other {
   const r = dice(w), bad = clamp(0.05 + w.below.phase * 0.02 + w.hard * 0.02, 0, 0.2), what = kind ?? r.weighted(["", "quick", "big", "hears"] as const, [1 - bad * 2.4, bad, bad * 0.9, bad * 0.5]);
   const o: Other = { id: i.others.length ? Math.max(...i.others.map((q) => q.id)) + 1 : 1, at, was: at, trail: [], is, kind: what, hp: what === "big" ? 3 : what === "guard" ? 2 : 1, calm: is ? I.awakeFor : 0, goal: null, prey: null, round: [], leg: 0, face: 2, left: r.chance(0.5), rags: r.int(0, 4), hair: r.int(0, 4), seen: false, down: false };
+  if (what === "" && is === 0 && r.chance(I.fails)) o.fails = true;
   i.others.push(o);
   return o;
 }
 export { anOther };
+/** Good eyes, if they've got a pair: how far off something warm shows through a wall. */
+const warmEyes = (p: Person): Pick<Mate, "warm"> => {
+  const far = Math.max(0, ...p.implants.filter((x) => x.kind === "eyes").map((x) => I.warmEyes[x.grade]));
+  return far ? { warm: far } : {};
+};
 /** An empty floor to start from, with a group standing at the front of it. */
 export function setOut(w: World, l: Layout, g: Party, o: Pick<Inside, "place" | "camp" | "called" | "kind" | "want" | "clear"> & { dark?: boolean }): Inside {
   const i: Inside = {
@@ -920,7 +933,7 @@ export function setOut(w: World, l: Layout, g: Party, o: Pick<Inside, "place" | 
   // down the side of the place, from the street, you can see there's a lane behind it and a door on to it
   if (i.round) i.room.forEach((r, t) => r === i.room[i.round!.back] && (i.seen[t] = 1));
   const people = partyPeople(w, g), row = Array.from({ length: l.w }, (_, x) => ((l.start / l.w) | 0) * l.w + x).sort((a, b) => Math.abs(a - l.start) - Math.abs(b - l.start) || a - b);
-  people.forEach((p, k) => i.mates.push({ who: p.id, at: row[k], was: row[k], trail: [], left: row[k] > l.start, way: [], pace: "creep", job: null, bag: newBag(), out: false, away: 0, loud: false, ...(g.friend?.who === p.id ? { friend: "with" as const, ...(p.looks.shape === "machine" ? { machine: true } : {}) } : {}) }));
+  people.forEach((p, k) => i.mates.push({ who: p.id, at: row[k], was: row[k], trail: [], left: row[k] > l.start, way: [], pace: "creep", job: null, bag: newBag(), out: false, away: 0, loud: false, ...warmEyes(p), ...(g.friend?.who === p.id ? { friend: "with" as const, ...(p.looks.shape === "machine" ? { machine: true } : {}) } : {}) }));
   return i;
 }
 /** Things put where they'd be kept: most of it deep in the building, a little by the door. */

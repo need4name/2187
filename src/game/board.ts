@@ -8,7 +8,7 @@ import { scarfOf, tinted } from "../camp/tint";
 import type { Camera } from "../map/camera";
 import { col, darker } from "../map/palette";
 import { gridOf, sound, straight } from "../inside/floor";
-import { deadAt, machineAt, personAt, type Pose } from "../inside/figures";
+import { deadAt, machineAt, personAt, warmth, type Pose } from "../inside/figures";
 import { corner, EDGE, gilded, paintFloor, paintPile, paintThing, sizeOf, T, TOP, type Sprite } from "../inside/paint";
 import type { Beat } from "../inside/types";
 import { dressOf, type Dress, type Figure } from "../people/figure";
@@ -315,9 +315,9 @@ export class Board {
     return [ax + (bx - ax) * k + T / 2, ay + (by - ay) * k + 15, d * T];
   }
   private figures(u: number): Drawn[] {
-    const f = this.floor!, out: Drawn[] = [], put = (fig: Figure, x: number, y: number, level: Level = 3) => {
+    const f = this.floor!, out: Drawn[] = [], put = (fig: Figure, x: number, y: number, level: Level = 3, over = 0) => {
       const X = Math.round(x), Y = Math.round(y);
-      out.push({ art: fig, x: X - fig.fx, y: Y - fig.fy, foot: Y, level });
+      out.push({ art: fig, x: X - fig.fx, y: Y - fig.fy, foot: Y + over, level });
     };
     const turned = (trail: readonly number[], d: number, left: boolean) => {
       const n = trail.length - 1, i = Math.min(n - 1, Math.floor(d / T));
@@ -344,7 +344,11 @@ export class Board {
       const [tx, ty] = blow ? corner(f.w, blow.to!) : [0, 0], [hx, hy] = corner(f.w, at), x = x0 + Math.sign(tx - hx) * (blow ? lunge : 0), y = y0 + Math.sign(ty - hy) * (blow ? lunge : 0);
       // one that fell this turn is still up for the first half of it
       const felled = o.is === "down" && u < 0.5 && !!f.beats.find((b) => b.is === "down" && b.id === o.id), is = felled ? 2 : o.is, level: Level = o.clear ? 3 : 1;
-      if (o.kind === "guard") {
+      if (o.glow && is !== "down") {
+        // seen by its warmth, through whatever's in the way
+        const step = going && Math.floor(d / 8) % 2 === 1, man = o.kind === "guard";
+        put(this.one(`q${is}/${o.kind}/${step}/${going}/${left}/${o.glow}`, () => warmth(man ? personAt(anyDress("any:1"), is === 0 ? "laid" : going ? (step ? "step" : "step2") : "stand", left) : deadAt(is, o.kind, step, 0, 0, left), o.glow === "cold")), x, y, 3, 9999);
+      } else if (o.kind === "guard") {
         if (o.cold) put(is === "down" ? this.one("mdown", () => machineAt(false, false)) : this.one(`g${left}/${is === 3}`, () => machineAt(left, is === 3)), x, y, is === "down" ? 1 : level);
         else {
           const dress: Dress = { ...anyDress(`any:${o.id * 7 + o.rags}`), shape: o.rags % 2 ? "hood" : "plain", cloth: GUARDS[(o.id + o.rags) % GUARDS.length] }, pose: Pose = is === "down" ? "laid" : is === 0 ? "laid" : blow ? (u < 0.45 ? "raise" : "swing") : going ? (Math.floor(d / 9) % 2 ? "step" : "step2") : "stand";

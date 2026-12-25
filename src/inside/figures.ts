@@ -68,6 +68,16 @@ export function personAt(me: Dress, pose: Pose, left: boolean, o: { yours?: bool
   if (o.chip && !low && pose !== "laid") for (const [x, y, c] of [[5, 3, "cyan:3"], [5, 4, "cyan:3"], [4, 3, "cyan:2"], [5, 2, "cyan:2"], [4, 4, "cyan:1"], [6, 3, "cyan:1"]] as const) p.px[(y + 2) * p.w + x + 2] = col(c);
   return turned(p, left, pose === "laid" ? 9 : 8);
 }
+/** Something warm, seen through whatever's in the way: only the shape of it, hot in the middle. `cold`: nearly out. */
+export function warmth(f: Figure, cold: boolean): Figure {
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < f.w && y < f.h && f.px[y * f.w + x] !== 0, steps = (cold ? ["sea:0", "sea:0", "sea:1", "sea:2"] : ["rust:0", "rust:1", "rust:2", "rust:3"]).map(col), px = new Uint32Array(f.px.length);
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (on(x, y)) {
+    let d = 1;
+    for (; d < 4; d++) if (!(on(x - d, y) && on(x + d, y) && on(x, y - d) && on(x, y + d))) break;
+    px[y * f.w + x] = steps[d - 1];
+  }
+  return { ...f, px };
+}
 export const machineAt = (left: boolean, rim: boolean): Figure =>
   turned(cut(MACHINE[0], { D: col("dust:4"), d: col("dust:2"), k: col("ink:1"), C: col("cyan:3"), s: col("dust:1") }, rim ? col("red:3") : 0), left, 8);
 

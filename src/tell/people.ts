@@ -130,6 +130,8 @@ export function tiesWords(w: World, p: Person): string[] {
 }
 
 export const metalSays = (i: Implant) => `${cap(IMPLANTS[i.kind].name)}. ${i.make}, ${IMPLANTS.grades[i.grade]}.`;
+/** What it's for: some of them do something more, if they're any good. */
+export const metalDoes = (i: Implant) => (i.grade > 0 && IMPLANTS[i.kind].better) || IMPLANTS[i.kind].says;
 /** What's known about it, past what's stamped on the side: from having it in bits, or from the last one like it. */
 export function metalKnown(w: World, i: Implant): string {
   const lies = IMPLANTS[i.kind].lies, l: string[] = [];
@@ -180,7 +182,7 @@ export function personPage(w: World, id: string): Sheet {
   for (const t of tiesWords(w, p)) blocks.push(words(t));
   if (p.implants.length) {
     blocks.push(head("What's been fitted"));
-    for (const i of p.implants) blocks.push(words(`${metalSays(i)} ${IMPLANTS[i.kind].says} ${metalKnown(w, i)}`.trim()));
+    for (const i of p.implants) blocks.push(words(`${metalSays(i)} ${metalDoes(i)} ${metalKnown(w, i)}`.trim()));
   }
   const could = w.home.implants.map((i, k) => ({ i, k })).filter(({ i }) => !canFit(w, p, i));
   if (could.length && !p.out && !p.away && !child) blocks.push(words(`There's metal in the stores that would fit. ${tie("Have a look", `open:fit:${id}`)}`, { soft: true }));
@@ -198,7 +200,7 @@ export function jobsPage(w: World, id: string): Sheet {
 export function fitPage(w: World, id: string): Sheet {
   const p = w.people[id], d = doctorFor(w, p), items: Choice[] = w.home.implants.map((i, k) => {
     const no = canFit(w, p, i);
-    return { icon: "implant", word: metalSays(i), says: no ?? `${IMPLANTS[i.kind].says} ${metalKnown(w, i) || (i.looked ? "" : "Nobody's had a proper look at it.")} It'd ${words2(fitOdds(w, p, i, d))}.`.replace("  ", " "), act: `fit:${id}:${k}`, off: !!no };
+    return { icon: "implant", word: metalSays(i), says: no ?? `${metalDoes(i)} ${metalKnown(w, i) || (i.looked ? "" : "Nobody's had a proper look at it.")} It'd ${words2(fitOdds(w, p, i, d))}.`.replace("  ", " "), act: `fit:${id}:${k}`, off: !!no };
   });
   return { id: `fit:${id}`, title: `Fitted to ${p.name}?`, blocks: [words(d ? `${d.name} would do it. It takes a clean table, medicine and a week in bed.` : "There's nobody here who'd dare."), { is: "choices", items: d ? items : items.map((x) => ({ ...x, off: true })) }] };
 }
