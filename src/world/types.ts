@@ -219,6 +219,7 @@ export type For = "food" | "water" | "medicine" | "timber" | "charge" | "rounds"
 export interface Party {
   id: string;
   people: string[]; // the first leads
+  all?: string[]; // whoever set out: at home nobody knows any different till they're missed
   to: { kind: "place" | "camp" | "spot"; id: string; at: P };
   why: For;
   how: How;

@@ -101,6 +101,8 @@ export function campFor(w: World, want: string | undefined): string | null | und
   return l.length ? dice(w).pick(l).id : undefined;
 }
 
+/** A part nobody was found for. */
+const GAP = /\{\w+\}/;
 /** Put something written to you, now. `given` fills parts that are already settled: who's leading, how many there are. */
 export function put(w: World, id: string, given: { who?: Record<string, string>; camp?: string | null; party?: string; where?: string; tags?: Tag[] } = {}): Call | null {
   const e = EVENTS[id];
@@ -118,11 +120,14 @@ export function put(w: World, id: string, given: { who?: Record<string, string>;
   const c: Call = { id: newId(w, "c"), what: id, at: w.t, from: who.a ?? null, camp, where: "", says: "", tags: [], who, until: e.until ? w.t + e.until : null, then: e.then ?? "" };
   if (e.when?.includes("them") && camp && !holds(w, e.when.replace(/them/g, camp))) return null;
   c.where = fillIn(w, c, given.where ?? e.where ?? (who.a ? "{a}" : camp ? "{camp}" : ""));
+  if (GAP.test(c.where)) return null; // whoever would have said it isn't here
   c.says = fillIn(w, c, inTurn(w, id, e.says));
   w.last[id] = w.t;
   if (e.now) run(w, c, read(e.now));
   const so = (x: string) => holds(w, x.replace(/them/g, camp ?? "nobody"));
   c.tags = (e.tags ?? []).filter((t) => !t.if || so(t.if)).map((t) => ({ icon: t.icon, word: fillIn(w, c, t.word), says: fillIn(w, c, t.says), do: t.do, ...(t.bad ? { bad: true } : {}), ...((typeof t.best === "string" ? so(t.best) : t.best) ? { best: true } : {}) }));
+  // nothing's offered that's about somebody who isn't here
+  c.tags = c.tags.filter((t) => !GAP.test(t.word) && !GAP.test(t.says));
   // only ever one of them in gold
   c.tags.filter((t) => t.best).slice(1).forEach((t) => delete t.best);
   if (given.tags) c.tags = given.tags;

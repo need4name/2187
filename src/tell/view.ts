@@ -2,7 +2,7 @@
 // does, the note, the answers and the page that's open. The interface draws this and nothing else.
 import { asking, answersTo, idle, noteOf } from "./calls";
 import type { Choice, Face, Note, Sheet, Words } from "./blocks";
-import { along, facts, sentence, toPick, whereabouts, whySays } from "./going";
+import { along, facts, sentence, setOut, toPick, whereabouts, whySays } from "./going";
 import { daysWork, line, lineParts, today } from "./home";
 import { insideView } from "./inside";
 import { openingView } from "./opening";
@@ -102,7 +102,7 @@ function make(g: Game, kept: Kept | undefined, foot: Foot | null): View {
   if (w.inside) return insideView(g, base);
   if (w.siege?.played) {
     const s = w.siege;
-    const v: View = { ...base, mode: "siege", line: siegeLine(w), faces: siegeFaces(g), note: siegeNote(w), tags: siegeTags(g), small: null, big: s.done ? { what: "sun", word: "Morning", act: "siege:over" } : ui.run ? { what: "stop", word: "Hold on", act: "siege:hold" } : { what: "lamp", word: "Go on", act: "siege:go" } };
+    const v: View = { ...base, mode: "siege", line: siegeLine(w, g.ui.moving), faces: siegeFaces(g), note: siegeNote(w), tags: siegeTags(g), small: null, big: s.done ? { what: "sun", word: "Morning", act: "siege:over" } : ui.run ? { what: "stop", word: "Hold on", act: "siege:hold" } : { what: "lamp", word: "Go on", act: "siege:go" } };
     return c ? { ...v, ...ask(g, v) } : withPage(g, v, top, kept);
   }
   if (ui.stakes) {
@@ -161,8 +161,8 @@ function tiles(g: Game): Tile[] {
   const { w } = g, n = heads(w) - w.parties.reduce((a, p) => a + p.people.length, 0), t = w.t + g.ahead;
   return [
     { id: "home", who: "home", with: [], name: "Home", says: `${inWords(n)} in`, late: false, bad: false, act: g.ui.look.at === "home" ? "open:home" : "look:home", on: g.ui.look.at === "home" },
-    ...w.parties.map((p) => {
-      const l = p.people.map((id) => w.people[id]).filter((q) => q && !q.dead), lead = l[0] ?? w.people[p.people[0]], late = t > p.due + 0.5;
+    ...w.parties.filter((p) => setOut(w, p).length).map((p) => {
+      const l = setOut(w, p), lead = l[0], late = t > p.due + 0.5;
       return { id: p.id, who: lead.id, with: l.slice(1).map((q) => q.id), name: lead.name, says: late ? "late" : p.state === "back" ? "coming home" : p.why === "talk" || p.why === "trade" || p.why === "look" || p.why === "raid" || p.why === "clear" || p.why === "take" ? { talk: "talking", trade: "trading", look: "looking", raid: "raiding", clear: "clearing", take: "clearing" }[p.why] : p.why === "anything" ? "scavenging" : p.why, late, bad: l.some((q) => q.hurt > 42 || (q.bite && !q.bite.gone && q.bite.known)), act: g.ui.look.at === "party" && g.ui.look.id === p.id ? `open:party:${p.id}` : `look:party:${p.id}`, on: g.ui.look.at === "party" && g.ui.look.id === p.id };
     }),
   ];

@@ -6,7 +6,7 @@ import { GROUNDS, KINDS, PLACE } from "../world/content";
 import { POST_GIVES } from "../world/home";
 import { inside } from "../world/land";
 import { ageOf, athome, canGo } from "../world/people";
-import { emptied, promises } from "../world/places";
+import { emptied, partyPeople, promises } from "../world/places";
 import { streetAt } from "../world/streets";
 import { hoursTo, reckon, standAt, wayTo } from "../world/trips";
 import type { For, Good, How, Party, Person, Trouble, World } from "../world/types";
@@ -122,16 +122,21 @@ export function whereabouts(w: World, g: Party): string {
   if (g.state === "there") return g.to.kind === "camp" ? `with ${to}` : g.to.kind === "spot" ? `on ${to}` : `at ${PLACE[g.to.id].called}`;
   return g.state === "out" ? `on the way to ${g.to.kind === "place" ? PLACE[g.to.id].called : to}` : "coming home";
 }
+/** Who's in a group, as far as anybody at home knows: if none of them's coming back, nobody knows that yet. */
+export function setOut(w: World, g: Party): Person[] {
+  const l = partyPeople(w, g);
+  return l.length ? l : (g.all ?? []).map((x) => w.people[x]).filter(Boolean);
+}
 export function partyPage(w: World, id: string): Sheet | null {
   const g = w.parties.find((x) => x.id === id);
   if (!g) return null;
-  const people = g.people.map((x) => w.people[x]).filter((p) => p && !p.dead), lead = people[0], got = amounts(g.got), tomorrow = dayOf(g.due) > dayOf(w.t), items: Choice[] = [], late = w.t > g.due + 0.5;
+  const people = setOut(w, g), lead = people[0], there = lead && !lead.dead, got = there ? amounts(g.got) : "", tomorrow = dayOf(g.due) > dayOf(w.t), items: Choice[] = [], late = w.t > g.due + 0.5;
   if (!lead) return null;
-  items.push({ icon: "walk", word: "Walk with them", says: "street by street", act: `walk:${id}`, best: true });
+  if (there) items.push({ icon: "walk", word: "Walk with them", says: "street by street", act: `walk:${id}`, best: true });
   if (g.state !== "back") items.push({ icon: "home", word: "Call them home", says: w.radio ? "by radio" : "no way to reach them without one", act: `party:${id}:home`, off: !w.radio });
   if (late && !isDark(w.t)) items.push({ icon: "eye", word: "Go and look for them", says: "somebody has to", act: `go:spot:${Math.round(standAt(g.to)[0])}:${Math.round(standAt(g.to)[1])}` });
   const blocks: Block[] = [
-    { is: "faces", faces: people.map((p) => ({ who: p.id, name: p.name, says: state(w, p).bad ? state(w, p).says : p === lead ? "leads" : "", bad: state(w, p).bad, act: `open:person:${p.id}` })) },
+    { is: "faces", faces: people.map((p) => ({ who: p.id, name: p.name, says: there && state(w, p).bad ? state(w, p).says : p === lead ? "leads" : "", bad: there && state(w, p).bad, act: `open:person:${p.id}` })) },
     words(`${cap(whereabouts(w, g))}. ${late ? `*They should have been back by ${clock(g.due)}.*` : `Back ${tomorrow ? "tomorrow, " : ""}about ${clock(g.due)}.`}`),
     ...(got ? [words(`Carrying ${got}.`)] : []),
     { is: "choices", items },

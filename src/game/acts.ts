@@ -16,6 +16,7 @@ import { able, athome, canGo, stat } from "../world/people";
 import { tieUp, thinker } from "../world/story";
 import { streetAt } from "../world/streets";
 import { reckon, send, standAt, turnBack } from "../world/trips";
+import { partyPeople } from "../world/places";
 import { GOODS, POSTS, type For, type Good, type How, type Job, type Person, type Post, type Trouble, type World } from "../world/types";
 import { cap, capitals } from "../world/words";
 import { clock } from "../tell/home";
@@ -216,6 +217,7 @@ export function act(g: Game, a: string): void {
     case "party": {
       const p = w.parties.find((q) => q.id === x);
       if (!p || y !== "home" || !w.radio || p.state === "back") return;
+      if (!partyPeople(w, p).length) return say(g, null, "It's only hissing. Nobody's picking up.");
       turnBack(w, p);
       ui.pages = [];
       return say(g, p.people[0], pick(w, said.called), p.id);
@@ -497,6 +499,7 @@ function siege(g: Game, what: string, which: string) {
   }
   switch (what) {
     case "go":
+      w.flags.posts = 1;
       ui.run = { kind: "part", from: w.t, till: s.till + 1 };
       return;
     case "hold":
@@ -507,7 +510,7 @@ function siege(g: Game, what: string, which: string) {
       return;
     case "post": {
       const p = ui.moving ? w.people[ui.moving] : null;
-      if (p && !p.dead && POSTS.includes(which as Post)) s.guards[p.id] = which as Post;
+      if (p && !p.dead && POSTS.includes(which as Post)) [s.guards[p.id], w.flags.posts] = [which as Post, 1];
       ui.moving = null;
       return;
     }

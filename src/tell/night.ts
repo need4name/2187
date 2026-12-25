@@ -11,8 +11,10 @@ import { clock } from "./home";
 const NAME: Record<Post, string> = { gate: "the gate", north: "north", east: "east", south: "south", west: "west" };
 const holding = (h: number) => (h <= 0 ? "it's down" : h < 22 ? "going" : h < 45 ? "bad" : h < 75 ? "worn" : "holding");
 
-export function siegeLine(w: World): Words {
+export function siegeLine(w: World, moving: string | null): Words {
   const s = w.siege!, at = POSTS.filter((p) => s.on[p] >= 1).sort((a, b) => s.on[b] - s.on[a]), out = s.coming;
+  // the first time anybody's run a night, and never again: how to move people about
+  if (!s.done && !w.flags.posts) return moving ? "And then **where they ought to be**." : "**Touch a face** to move them along the wall.";
   if (s.done) return s.done === "fell" ? "*It's over. They've got the yard.*" : s.done === "clear" ? "There's none left. That's all of them." : "It's getting light. They're going.";
   const big = s.bigs[0];
   const says = [s.inside > 0 ? `*${cap(roughly(s.inside))} in the yard.*` : "", big ? `*${s.bigs.length > 1 ? `${cap(inWords(s.bigs.length))} big ones` : "A big one"} ${s.bigs.every((b) => b.at === big.at) ? SIDE[big.at] : "at the wall"}.*` : "", ...(at.length ? at.slice(0, 2).map((p) => `${cap(roughly(s.on[p]))} ${SIDE[p]}.`) : ["None at the wall."]), out >= 1 ? `${cap(roughly(out))} still out there.` : ""];

@@ -65,14 +65,18 @@ describe("what's going on underneath", () => {
     expect(seen).toEqual([0, 1, 2, 3, 4, 5]);
   });
   it("is held up by people who work things out, and hurried along by people who hand things over", () => {
-    const w = copy(start), plain = lasts(w), [a, b] = ["cables", "quietstreet"];
+    const w = copy(start), [a, b] = ["cables", "quietstreet"];
+    // whatever they'd worked out by then, they haven't
+    w.tied = [];
+    w.below.slowed = 0;
+    const plain = lasts(w);
     discover(w, a, null);
     discover(w, b, null);
     expect(tieUp(w, a, b, null)).toBe(pairOf(a, b)!.says);
     expect(lasts(w)).toBeGreaterThan(plain);
-    const helped = copy(start);
-    helped.below.helped += 20;
-    expect(lasts(helped)).toBeLessThan(plain);
+    const helped = copy(w), before = lasts(w);
+    helped.below.helped = 20;
+    expect(lasts(helped)).toBeLessThan(before);
   });
   it("comes to a head: friends stop answering, and what others built for you comes down", () => {
     const guards = Object.values(last.camps).find((c) => c.temper === "guards")!, glass = Object.values(last.camps).find((c) => c.temper === "machines")!;

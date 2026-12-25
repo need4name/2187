@@ -197,4 +197,4 @@ export const heads = (w: World) => ours(w).length + w.home.settlers;
 /** Whether somebody could be sent out: old enough, whole enough, and not already gone. */
 /** Too ill, too hurt or too newly bitten to be anywhere but in bed. */
 export const abed = (p: Person) => p.sick > 30 || p.hurt > 42 || !!(p.bite && !p.bite.gone && p.bite.known);
-export const canGo = (w: World, p: Person) => alive(p) && p.camp === "home" && !p.out && !p.away && ageOf(w, p) >= 14 && ageOf(w, p) < 74 && p.sick < 35 && p.hurt < 60 && p.tired < 92 && !(p.baby && p.baby.due - w.t < 24 * 60);
+export const canGo = (w: World, p: Person) => alive(p) && p.camp === "home" && !p.out && !p.away && ageOf(w, p) >= 14 && ageOf(w, p) < 74 && p.sick < 35 && p.hurt < 60 && !(p.bite && p.bite.known && !p.bite.gone) && p.tired < 92 && !(p.baby && p.baby.due - w.t < 24 * 60);

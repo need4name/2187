@@ -63,7 +63,7 @@ export function send(w: World, g: Going): Party | null {
   const r = reckon(w, g);
   if (r.stop) return null;
   const p: Party = {
-    id: newId(w, "g"), people: g.people.slice(), to: { ...g.to, at: standAt(g.to) }, why: g.why, how: g.how, trouble: g.trouble, left: w.t, due: r.due, state: "out", since: w.t, far: r.there, got: noStores(), keys: [], implants: [], papers: [],
+    id: newId(w, "g"), people: g.people.slice(), all: g.people.slice(), to: { ...g.to, at: standAt(g.to) }, why: g.why, how: g.how, trouble: g.trouble, left: w.t, due: r.due, state: "out", since: w.t, far: r.there, got: noStores(), keys: [], implants: [], papers: [],
     with: g.with ?? null, stay: r.stay, street: false, orders: null, behind: 0, late: false,
   };
   for (const id of g.people) {
@@ -188,7 +188,8 @@ export function runFor(w: World, g: Party, n: number) {
 }
 function nobodyBack(w: World, g: Party) {
   w.parties.splice(w.parties.indexOf(g), 1);
-  tell(w, "death", `Nobody's come back from ${nameTo(w, g.to)}. We'll leave a lamp in the gate anyway.`);
+  const l = (g.all ?? []).map((id) => w.people[id]).filter(Boolean);
+  tell(w, "death", `${l.length ? `${called(l)} ${l.length > 1 ? "haven't" : "hasn't"}` : "Nobody's"} come back from ${nameTo(w, g.to)}. We'll leave a lamp in the gate anyway.`);
 }
 export const nameTo = (w: World, to: Party["to"]) => (to.kind === "place" ? PLACE[to.id].called : to.kind === "camp" ? (w.camps[to.id]?.name ?? GROUNDS[to.id].name) : to.id || "out there");
 

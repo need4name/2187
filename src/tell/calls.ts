@@ -50,20 +50,23 @@ export function ideas(w: World): Idea[] {
     out.push({ who: who?.id ?? null, much, says: id ? say(tie(`${PLACE[id].called} ${PLACE[id].where}`, `go:place:${id}:${g}`), tie(cap(PLACE[id].called), `go:place:${id}:${g}`)) : `We want ${CALLED[g]}, and there's nowhere left we know of. ${tie("Somebody should have a look round", "go:look")}.` });
   };
   const food = lasts(w, "food"), water = lasts(w, "water");
+  // said a different way every day, till every way's been used
+  const way = (what: string, ...l: string[]) => nextOf(l, hashSeed(w.seed, what), day);
   if (!dark) {
-    fetch("water", cook, 9.5 - water * 2.4, (at) => `Water ${forDays(water)}. There's ${at}, and there'll be something in the cellar.`.replace("something in the cellar", PLACE[nearest(w, "water")!].kind === "pub" ? "something in the cellar" : "some in there"));
-    fetch("food", cook, 9 - food * 1.6, (at) => `Food ${forDays(food)}, if nobody has seconds. There's ${at}.`);
+    fetch("water", cook, 9.5 - water * 2.4, (at, it) => way("water", `Water ${forDays(water)}. There's ${at}, and there'll be ${PLACE[nearest(w, "water")!].kind === "pub" ? "something in the cellar" : "some in there"}.`, `I've had the lid off the tank. Water ${forDays(water)}. ${it} might still have some.`, `Water ${forDays(water)}, and that's with nobody washing. There's ${at}.`, `Water ${forDays(water)}. I'd sooner not get to the end of it and then start looking. There's ${at}.`));
+    fetch("food", cook, 9 - food * 1.6, (at, it) => way("food", `Food ${forDays(food)}, if nobody has seconds. There's ${at}.`, `Food ${forDays(food)}. I counted it twice, in case that helped. There's ${at}.`, `I can do a lot with a tin of beans, but I do need the tin. ${it} might have one.`, `Food ${forDays(food)}, and one of those is mostly turnip. There's ${at}.`));
     const ill = by(athome(w).filter((p) => p.sick > 26 || p.hurt > 40), (p) => p.sick + p.hurt * 0.6);
-    if (ill) fetch("medicine", nurse?.id === ill.id ? null : nurse, 7.5 - s.medicine * 1.2, (_, it) => `${ill.name}'s ${ill.sick > 26 ? `fever is ${ill.sick > 40 ? "worse" : "no better"}` : "cut's gone hot"}. ${it} might still have something.`);
-    if (s.timber < 7) fetch("timber", hands, 4.4 - s.timber * 0.3, (at) => `There's nothing to mend with. There's ${at}, and nobody ever robs one for the planks.`);
+    if (ill) fetch("medicine", nurse?.id === ill.id ? null : nurse, 7.5 - s.medicine * 1.2, (at, it) => way("medicine", `${ill.name}'s ${ill.sick > 26 ? `fever is ${ill.sick > 40 ? "worse" : "no better"}` : "cut's gone hot"}. ${it} might still have something.`, `I've nothing to give ${ill.name} but a wet flannel. There's ${at}.`, ill.sick > 40 ? `${ill.name}'s talking to people who aren't here. ${it} might still have something.` : `${ill.name} says it's nothing. It isn't nothing. There's ${at}.`));
+    if (s.timber < 7) fetch("timber", hands, 4.4 - s.timber * 0.3, (at) => way("timber", `There's nothing to mend with. There's ${at}, and nobody ever robs one for the planks.`, `I'm using nails for pegs and pegs for nails. There's ${at}. It's got a floor.`, `I could do with some planks. There's ${at}, and nobody'd miss them.`));
   }
-  const low = worst(w);
-  if (low.health < 55 && !athome(w).some((p) => p.job === "mend")) out.push({ who: (hands ?? eyes)?.id ?? null, much: 7.5 - low.health * 0.08, says: `${low.post === "gate" ? "The gate" : `The ${low.post} side`} won't take many more nights. ${tie("Somebody ought to mend it", `open:wall:${low.post}`)}.` });
+  const low = worst(w), side = low.post === "gate" ? "The gate" : `The ${low.post} side`;
+  if (low.health < 55 && !athome(w).some((p) => p.job === "mend")) out.push({ who: (hands ?? eyes)?.id ?? null, much: 7.5 - low.health * 0.08, says: `${way("wall", `${side} won't take many more nights.`, `I leaned on ${side.replace("The", "the")} and it leaned back.`, `You can see daylight through ${side.replace("The", "the")}.`)} ${tie("Somebody ought to mend it", `open:wall:${low.post}`)}.` });
   if (!w.home.works.length) {
     const first = (["tank", "bed", "glass", "radio", "traps", "tower", "well"] as const).find((k) => !costOf(w, k).stop && (k !== "tank" || w.home.yard.tanks < 3) && (k !== "bed" || (w.home.yard.beds < heads(w) * 0.7 && seasonOf(day) !== "winter")) && (k !== "radio" || day > 4) && (k !== "glass" || ["autumn", "winter"].includes(seasonOf(day))));
-    if (first) out.push({ who: hands?.id ?? null, much: 3.6, says: `I could be ${tie(first === "tank" ? "putting up another tank" : first === "bed" ? "digging another bed" : first === "glass" ? "getting glass over the beds" : first === "radio" ? "making a radio" : "building something", "open:works")}. If anybody wanted.` });
+    const doing = first && tie(first === "tank" ? "putting up another tank" : first === "bed" ? "digging another bed" : first === "glass" ? "getting glass over the beds" : first === "radio" ? "making a radio" : "building something", "open:works");
+    if (first) out.push({ who: hands?.id ?? null, much: 3.6, says: way("build", `I could be ${doing}. If anybody wanted.`, `My hands are doing nothing. They could be ${doing}.`, `Say the word, and I'll be out there ${doing}.`) });
   }
-  if (bedsOf(w) < heads(w)) out.push({ who: cook?.id ?? null, much: 3.4, says: `There's people sleeping in the pews. ${tie("We need more room", "open:works")}.` });
+  if (bedsOf(w) < heads(w)) out.push({ who: cook?.id ?? null, much: 3.4, says: `${way("beds", "There's people sleeping in the pews.", "Somebody slept on the altar last night, and they were glad of it.", "It's three to a pew, and one of them kicks.")} ${tie("We need more room", "open:works")}.` });
   const smoke = Object.values(w.camps).find((c) => c.met === 1 && !c.gone && (c.last.looked == null || w.t - c.last.looked > 24 * 6));
   if (smoke && day > 1 && !dark) out.push({ who: eyes?.id ?? null, much: 3.2, says: `${GROUNDS[smoke.id].smoke} ${tie("Somebody ought to go and say hello", `go:camp:${smoke.id}:talk`)}.` });
   if (w.found.length >= 2 && !w.tied.length) out.push({ who: nosy?.id ?? null, much: 2.6, says: `Come and look at ${tie("what's on the table", "open:found")}. It's probably nothing.` });

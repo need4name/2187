@@ -7,6 +7,7 @@ import { page } from "../tell/pages";
 import { view, type View } from "../tell/view";
 import { EVENTS } from "../world/calls";
 import { PLACE } from "../world/content";
+import { die } from "../world/lives";
 import { athome, canGo } from "../world/people";
 import { newWorld } from "../world/start";
 import { arrive, send } from "../world/trips";
@@ -122,6 +123,40 @@ const sensible = (c: Call) => {
   const can = c.tags.map((t, i) => ({ t, i })).filter(({ t }) => t.do !== "board" && t.do !== "takewall");
   return (can.find(({ t }) => t.best) ?? can[0]).i;
 };
+describe("a group nobody comes back from", () => {
+  it("is only late, as far as anybody at home knows, until it's too late to be only late", () => {
+    const g = lived(4, 9), { w } = g;
+    w.calls = [];
+    w.parties = [];
+    w.siege = null;
+    w.radio = true;
+    const who = athome(w).filter((q) => canGo(w, q) && q.id !== w.leader).slice(0, 2), p = send(w, { to: { kind: "place", id: "chemist", at: PLACE.chemist.stand }, people: who.map((q) => q.id), why: "medicine", how: "quietly", trouble: "call" })!;
+    for (const q of who) die(w, q, "outside");
+    expect(p.people).toEqual([]);
+    const v = check(g);
+    expect(v.tiles!.find((t) => t.id === p.id)).toMatchObject({ who: who[0].id, with: [who[1].id] });
+    // everything there is to press about them
+    for (const a of [`look:party:${p.id}`, `open:party:${p.id}`, `party:${p.id}:home`, `walk:${p.id}`]) {
+      const h = structuredClone(g);
+      act(h, a);
+      for (const b of touchable(check(h))) {
+        const k = structuredClone(h);
+        act(k, b);
+        check(k);
+      }
+    }
+    for (let k = 0; k < 60 && w.parties.includes(p); k++) {
+      for (const c of [...w.calls]) act(g, `answer:${c.id}:${sensible(c)}`);
+      if (w.table) act(g, "table:leave");
+      act(g, "sun");
+      for (let i = 0; i < 40 && g.ui.run; i++) pass(g, 0.5);
+      check(g);
+    }
+    expect(w.parties).not.toContain(p);
+    expect(w.news.find((n) => /come back from/.test(n.says))!.says).toMatch(new RegExp(`${who[0].name} and ${who[1].name} haven't come back`));
+  });
+});
+
 describe("taking them in yourself", () => {
   const atTheDoor = (seed: number, id: string, n = 3) => {
     const g = lived(3, seed), { w } = g;
