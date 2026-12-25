@@ -9,6 +9,7 @@ import { inside } from "../world/land";
 import { ageOf, athome, canGo, isMachine } from "../world/people";
 import { heldBy } from "../world/held";
 import { emptied, partyPeople, promises } from "../world/places";
+import { MORNINGS } from "../world/mornings";
 import { knownThere, passOdds, wouldPass } from "../world/spies";
 import { streetAt } from "../world/streets";
 import { hoursTo, reckon, standAt, wayTo } from "../world/trips";
@@ -95,6 +96,7 @@ export function about(w: World, to: Plan["to"]): string {
   says.push(p.known === 0 ? "Nobody's been near it." : p.known === 1 ? "Seen from the road. Nobody's been in." : p.known === 2 ? (emptied(p) ? "Been in. Nothing much left." : "Been in. There's more in there.") : "Been through every room.");
   if (p.mine) says.push("It's ours.");
   else if (p.heard != null) says.push(p.asleep < 1 && p.known > 1 ? "Nothing asleep in there, last time." : p.heard ? `${cap(roughly(p.heard))} asleep in there, last anybody heard.` : "Not a sound from it.");
+  if (p.told) says.push(MORNINGS[p.told.what].told);
   if (p.loud > 45) says.push("The street's all stirred up.");
   if (KINDS[PLACE[to.id].kind].watched && p.known) says.push("There's a light on.");
   return says.join(" ");

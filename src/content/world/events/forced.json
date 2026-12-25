@@ -914,5 +914,57 @@
       { "icon": "parts", "word": "Say we kept the parts", "says": "eight of them", "do": "parts 8; like them -7 'You kept the parts'" },
       { "icon": "eye", "word": "Ask if they mind", "says": "", "do": "say 'It thought about it for exactly as long as it always does. Then it said, we have made a note of the question.'" }
     ]
+  },
+
+  "morning_1": {
+    "where": "{a}, {clock}", "says": ["{line}"],
+    "tags": [
+      { "icon": "eye", "word": "Keep watching", "says": "", "do": "slower 0.1; morning on", "best": true },
+      { "icon": "back", "word": "Come out of it", "says": "", "do": "morning out; strain a 2" }
+    ]
+  },
+  "morning_2": {
+    "where": "{a}, {clock}", "says": ["{line}"],
+    "tags": [
+      { "icon": "eye", "word": "Keep watching", "says": "", "do": "slower 0.1; morning on" },
+      { "icon": "back", "word": "Come out of it", "says": "that's worth knowing", "do": "morning out" }
+    ]
+  },
+  "morning_3": {
+    "where": "{a}, {clock}", "says": ["{line}"],
+    "tags": [
+      { "icon": "back", "word": "Come out of it", "says": "", "do": "morning back", "best": true }
+    ]
+  },
+  "morning_today": {
+    "where": "{a}, {clock}", "says": ["{line}"],
+    "tags": [
+      { "icon": "eye", "word": "Keep watching", "says": "", "do": "morning coat", "best": true },
+      { "icon": "back", "word": "Come out of it", "says": "", "do": "morning coat" }
+    ]
+  },
+  "morning_coat": {
+    "where": "{a}, {clock}", "says": ["{line}"],
+    "tags": [
+      { "icon": "back", "word": "Turn round", "says": "", "do": "morning turn", "best": true },
+      { "icon": "stop", "word": "Don't turn round", "says": "", "do": "morning still" }
+    ]
+  },
+  "peaches": {
+    "who": { "c": "new 11 child boy" }, "where": "{a}, in the school kitchen",
+    "says": ["There's a boy in here. He's built a house out of peach tins, with a door in it, and a letter box. He's got one of those toys on a strap round his head. He wants to know if the others are with us."],
+    "tags": [
+      { "icon": "home", "word": "Bring him home", "says": "", "do": "adopt c; slower 0.4; mood 7 '{c}, out of the tins'; fame kind 3; nature a kind 2; say 'He locked the door of it, and posted the key back in. In case they come.' a", "best": true },
+      { "icon": "talk", "word": "Say they sent us", "says": "it isn't true", "do": "adopt c; slower 0.2; strain a 9; mood 5 '{c}, out of the tins'; say 'He said, all three of them? I said yes. He was on his feet before I'd finished saying it.' a" },
+      { "icon": "walk", "word": "Leave him to it", "says": "he's managed so far", "do": "strain a 16; nature a kind -3; fame kind -3; say 'He said it was all right. He said he'd better stay in case.' a" }
+    ]
+  },
+  "peaches_late": {
+    "who": { "c": "new 11 child boy" }, "where": "{a}, in the school kitchen",
+    "says": ["Somebody's built a house in here out of peach tins. It's got a door, and a letter box. There's nobody in it. There's a toy on a strap, hung on a nail, and the bed's cold."],
+    "tags": [
+      { "icon": "eye", "word": "Look for him", "says": "an hour, maybe", "do": "slower 1; chance 0.35 { adopt c; mood 7 '{c}, off the roof'; fame kind 3; say 'He was on the roof. He'd gone up for the ball.' a } { strain a 10; say 'There's a ball on the roof. There's nobody up there with it.' a }", "best": true },
+      { "icon": "walk", "word": "Come away", "says": "", "do": "strain a 9; say 'I left the door how it was.' a" }
+    ]
   }
 }

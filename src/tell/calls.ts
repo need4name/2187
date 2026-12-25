@@ -7,6 +7,7 @@ import { dayOf, hourOf, isDark, light, lying, partOf, seasonOf, weatherOf } from
 import { GROUNDS, KINDS, PLACE, PLACES } from "../world/content";
 import { bedsOf, costOf, lasts, worst } from "../world/home";
 import { toStart } from "../world/keys";
+import { stillThere } from "../world/mornings";
 import { outsideNow } from "../world/night";
 import { abed, ageOf, athome, heads, isChild, stat } from "../world/people";
 import { emptied, promises, whereIs } from "../world/places";
@@ -20,7 +21,7 @@ import { whereabouts, whereTo } from "./going";
 /** Which call is being put to you. One at a time, the oldest first: nobody dies while you're looking elsewhere. */
 export const asking = (w: World): Call | null => w.calls[0] ?? null;
 export function noteOf(w: World, c: Call): Note {
-  return { who: c.from && w.people[c.from] ? c.from : c.camp ? (w.camps[c.camp]?.leader ?? null) : null, where: c.where, words: c.says, party: c.who.party, bad: c.tags.some((t) => t.bad) && !c.tags.some((t) => !t.bad) };
+  return { who: c.from && w.people[c.from] ? c.from : c.camp ? (w.camps[c.camp]?.leader ?? null) : null, where: c.where, words: c.says, party: c.who.party, ...(c.who.morning ? { screen: true } : {}), bad: c.tags.some((t) => t.bad) && !c.tags.some((t) => !t.bad) };
 }
 export const answersTo = (c: Call): Choice[] =>
   c.tags.map((t, i) => ({ icon: t.icon, word: t.word, says: t.says, act: `${t.do === "board" ? "inside" : "answer"}:${c.id}:${i}`, ...(t.bad ? { bad: true } : {}), ...(t.best ? { best: true } : {}) }));
@@ -40,7 +41,7 @@ export function nearest(w: World, g: Good | "keys"): string | null {
     const at = w.places[p.id], gives = g === "keys" ? KINDS[p.kind].keys : promises(p.id).includes(g);
     return gives && at.known > 0 && !at.mine && !(at.known > 1 && (g === "keys" ? !at.keys.length : (at.left[g] ?? 0) < 1)) && !(at.known === 3 && emptied(at));
   });
-  const cost = (id: string) => PLACE[id].far + (w.places[id].heard ?? KINDS[PLACE[id].kind].asleep[0] * 1.6) * 34 + w.places[id].loud * 7;
+  const cost = (id: string) => PLACE[id].far + (w.places[id].heard ?? KINDS[PLACE[id].kind].asleep[0] * 1.6) * 34 + w.places[id].loud * 7 - (w.places[id].told ? 500 : 0);
   return l.sort((a, b) => cost(a.id) - cost(b.id))[0]?.id ?? null;
 }
 /** What wants doing, most pressing first. */
@@ -71,6 +72,12 @@ export function ideas(w: World): Idea[] {
     if (first) out.push({ who: hands?.id ?? null, much: 3.6, says: way("build", `I could be ${doing}. If anybody wanted.`, `My hands are doing nothing. They could be ${doing}.`, `Say the word, and I'll be out there ${doing}.`) });
   }
   if (bedsOf(w) < heads(w)) out.push({ who: cook?.id ?? null, much: 3.4, says: `${way("beds", "There's people sleeping in the pews.", "Somebody slept on the altar last night, and they were glad of it.", "It's three to a pew, and one of them kicks.")} ${tie("We need more room", "open:works")}.` });
+  // something somebody's seen put away, or somebody: they can't leave it alone
+  const saw = early && !w.parties.length ? stillThere(w) : null;
+  if (saw) {
+    const boy = !saw.what.there, who = here.find((p) => p.id === saw.by) ?? here.find((p) => p.chip) ?? nosy, at = tie(`${PLACE[saw.place].called} ${PLACE[saw.place].where}`, `go:place:${saw.place}:${boy ? "anything" : saw.what.good}`);
+    out.push({ who: who?.id ?? null, much: boy ? 6.4 : 4.5, out: true, says: way("saw", `I keep thinking about ${at}. ${saw.what.told}`, `${saw.what.told} That's ${at}. I'd know it if I was stood in it.`) });
+  }
   const lock = early && !w.parties.length ? toStart(w) : null;
   if (lock) out.push({ who: nosy?.id ?? hands?.id ?? null, much: 4.3, out: true, says: way("lock", `That key's got a little picture stamped on it. ${lock.kind === "power" ? "A lightning bolt" : "A tap"}. ${tie(`There's ${whereIs(lock.id)}`, `go:place:${lock.id}:look`)}.`, `I keep taking that key down off the hook to look at it. ${lock.kind === "power" ? "It's for something with cables" : "It's for something with pipes"}. ${tie(`There's ${whereIs(lock.id)}`, `go:place:${lock.id}:look`)}, and nobody's ever been in.`) });
   const smoke = Object.values(w.camps).find((c) => c.met === 1 && !c.gone && (c.last.looked == null || w.t - c.last.looked > 24 * 6));

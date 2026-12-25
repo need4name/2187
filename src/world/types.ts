@@ -178,6 +178,7 @@ export interface Place {
   heard: number | null; // how many somebody thought they could hear in there
   mine: boolean; // it's been kept, as an outpost or behind the wall
   on?: number; // somebody's started it up, since when
+  told?: { what: string; by: string; at: number }; // somebody's seen something put away in there, or somebody
 }
 
 export type Temper = "holdouts" | "boats" | "guards" | "gang" | "believers" | "machines" | "rest";

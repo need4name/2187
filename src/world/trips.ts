@@ -15,6 +15,7 @@ import { inTheHeat, ON_THEM } from "./metal";
 import { able, against, canGo, hasMark, isMachine, learn, makeImplant, skill, stat, strainOn } from "./people";
 import { best, canCarry, partyPeople, quiet, searchPlace, wakes, whereIs, type Search } from "./places";
 import { holds, teach } from "./script";
+import { whereTheySaid } from "./mornings";
 import { discover } from "./story";
 import { together } from "./ties";
 import { GOODS, type Call, type For, type Good, type How, type Lent, type Party, type Person, type Stores, type Trouble, type World } from "./types";
@@ -283,6 +284,7 @@ export function cameOut(w: World, g: Party, s: Search) {
     if (g.trouble === "call" && put(w, "shut", { party: g.id, where: `{a}, at ${PLACE[g.to.id].called}`, who: { a: left[0].id, place: PLACE[g.to.id].called } })) return;
     return turnBack(w, g);
   }
+  if (whereTheySaid(w, g, s)) return;
   if (s.left && s.fight && s.fight.left > 0) {
     if (g.trouble === "call" && s.fight.left > 1 && put(w, "woken", { party: g.id, where: `{a}, at ${PLACE[g.to.id].called}`, who: { a: left[0].id, n: String(s.fight.left), about: roughly(s.fight.left), ...roadOdds(w, g, s.fight.left) } })) return;
     runFor(w, g, s.fight.left);

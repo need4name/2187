@@ -216,5 +216,14 @@
       { "icon": "tools", "word": "Open all of them", "says": "it'll be loud", "do": "chance 0.5 { bags parts 5 medicine 2 plm 2 charge 3; tired a 6 } { bags parts 3; scrap 5 }" },
       { "icon": "walk", "word": "Leave them shut", "says": "", "do": "strain b 5; say 'It's fine. It was probably only slippers.' b" }
     ]
+  },
+
+  "box": {
+    "when": "day>4 & mornings", "again": 7, "odds": 2.6, "who": { "a": "chipped" }, "where": "{a}, with a hand flat on a wall",
+    "says": ["There's a box on this wall, under the ivy. It's warm. It's still got somebody's morning in it, going round and round. It wants me to look.", "Here's another one, up on the lamp post. Somebody else's morning. It's like standing next to a room with a screen on.", "Give me a minute. There's one of those boxes in this doorway. Somebody's morning. It's just started again."],
+    "tags": [
+      { "icon": "eye", "word": "Let it", "says": "it'll take a few minutes", "do": "slower 0.1; morning start", "best": true },
+      { "icon": "walk", "word": "Walk past it", "says": "", "do": "strain a 2" }
+    ]
   }
 }

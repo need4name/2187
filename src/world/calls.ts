@@ -68,7 +68,7 @@ export function cast(w: World, spec: string, so: Record<string, string>, camp: s
     case "chipped": return some(grown.filter((p) => p.chip || p.id === w.leader && w.chipped));
     case "goes": return some(grown.filter((p) => canGo(w, p) && p.id !== w.leader));
     case "new": {
-      const [age, past, how] = of.split(" "), p = makePerson(w, { camp: "", age: age ? Number(age) + r.int(-3, 3) : undefined, past: past || undefined, sex: how === "expecting" ? "F" : undefined });
+      const [age, past, how] = of.split(" "), p = makePerson(w, { camp: "", age: age ? Number(age) + r.int(-3, 3) : undefined, past: past || undefined, sex: how === "expecting" ? "F" : how === "boy" ? "M" : undefined });
       if (how === "expecting") p.baby = { with: "", due: w.t + 24 * r.int(18, 45) };
       return p.id;
     }

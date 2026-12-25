@@ -79,6 +79,8 @@ export interface Note {
   where: string;
   words: Words;
   bad?: boolean;
+  /** they're seeing it, not looking at it: where they are is written the way a screen would */
+  screen?: boolean;
   /** which day hour it's tied to, if it's tied to somebody out there */
   party?: string;
 }

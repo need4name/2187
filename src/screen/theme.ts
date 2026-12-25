@@ -93,7 +93,7 @@ export function piecesFor(name: Theme["name"], dpr: number): Record<string, stri
     "--down": url(madeOf(2, 1, (a) => (a.dot(0, 0, STRING.gold), a.dot(1, 0, STRING.under))), s),
     "--hole": url(madeOf(3, 3, (a) => [[1, 1], [0, 1], [2, 1], [1, 0], [1, 2]].forEach(([x, y]) => a.dot(x, y, t.card.edge))), s),
     "--ink": css(t.ink), "--soft": css(t.soft), "--faint": css(t.offInk), "--bad": css(t.bad), "--line": css(t.line), "--face": css(t.card.face), "--edge": css(t.card.edge), "--gold-ink": css(c("ink:2")), "--gold-soft": css(c("ink:3")), "--gold-bad": css(c("red:0")),
-    "--string": css(c("gold:2")), "--string-under": css(c("gold:0")),
+    "--screen": css(c(name === "day" ? "cyan:1" : "cyan:2")), "--string": css(c("gold:2")), "--string-under": css(c("gold:0")),
   };
   made.set(key, out);
   return out;

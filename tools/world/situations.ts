@@ -39,6 +39,7 @@ export function situation(w0: World, id: string): { w: World; c: Call | null } {
     n: "4", party: "g1", side: "on the north side", about: "a dozen", days: "Three days", place: "the chemist's", ears: "likely", rounds: "likely", blame: "might", water: "unlikely", price: "twenty food", pays: "food 20", hides: "likely", runs: "likely", fights: "somebody would get hurt", sleeps: "something might wake", clears: "they'd manage that", creeps: "likely", by: "nine", later: "half past ten", cut: "could go either way", limb: "likely enough", what: "4 food", trace: "", them: "station", other: "station", how: "by force", was: "Celia", one: "the tape", two: "the wire", p: `${PAIRS[0].a}|${PAIRS[0].b}`,
     ...Object.fromEntries([...new Set(JSON.stringify([e.says, e.where, e.tags]).match(/\{\w\}|\b[a-d]\b/g) ?? [])].map((x) => x.replace(/[{}]/g, "")).filter((x) => /^[a-dl]$/.test(x) && !e.who?.[x]).map((x, i) => [x, (id.startsWith("turns_") || (id === "born" && x === "c") ? people[3] : (people.slice(3)[i] ?? people[0])).id])),
   };
+  if (id.startsWith("morning_")) Object.assign(given, { morning: "till", at: "chemist", clock: "10:36. 212 people watching", line: "It's a shop. It's very bright." });
   if (id.startsWith("lent_") && k) {
     // it's one of theirs it's about
     const p = w.people[k.seconds[0]];

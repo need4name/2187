@@ -62,6 +62,9 @@
   color: var(--bad);
 }
 
+.game .screen {
+  color: var(--screen);
+}
 .game .soft {
   color: var(--soft);
 }

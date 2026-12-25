@@ -374,8 +374,9 @@ export class Running {
     if (changed) this.settle();
     const now = asking(w)?.id ?? null;
     if (now && now !== was) {
-      this.heard.push({ what: "call" });
       const c = asking(w)!;
+      // what's seen in one of the old boxes comes on, and stops, the way it did that day
+      this.heard.push({ what: c.what === "morning_3" ? "stop" : c.who.morning ? "eye" : "call" });
       if (c.who.party && !this.foot) this.g.ui.look = { n: g.ui.look.n + 1, at: "party", id: c.who.party };
       changed = true;
     }

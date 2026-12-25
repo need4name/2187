@@ -225,7 +225,7 @@ export function Note({ note, calling, at }: { note: NoteSays; calling: boolean; 
     <div className={`note block card ${calling && note.who ? "calling" : ""} ${note.who ? "" : "nobody"}`} role="status">
       {note.who && (calling ? <div className="bust"><Bust who={note.who} /></div> : <div className="note-face"><FaceTile who={note.who} at={at} /></div>)}
       <div className="note-words">
-        {name && <><b>{name}</b> {where && <span className="soft">{where}</span>}</>}
+        {name && <><b>{name}</b> {where && <span className={note.screen ? "screen" : "soft"}>{where}</span>}</>}
         <p className={note.bad ? "bad" : ""}><Words words={note.words} act={act} /></p>
       </div>
     </div>
