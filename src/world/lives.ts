@@ -4,12 +4,12 @@ import { put } from "./calls";
 import { IMPLANTS, MARKS, N, WOUNDS } from "./content";
 import { clamp, dice, sum } from "./dice";
 import { biteLeft, cut, scuffle } from "./fights";
-import { cap as big, mood, roomsOf } from "./home";
+import { mood, roomsOf } from "./home";
 import { able, against, ageOf, athome, canGo, hasMark, isChild, learn, looksFor, makeChild, makePerson, mark, ours, skill, stat, strainOn } from "./people";
 import { teach } from "./script";
 import { bond, bondKey, closest, partnerOf, together } from "./ties";
 import type { Implant, Person, World } from "./types";
-import { called, listed } from "./words";
+import { called, cap as big, listed } from "./words";
 
 export const tell = (w: World, kind: World["news"][number]["kind"], says: string, who: string | null = null) => w.news.push({ at: w.t, kind, says, who });
 

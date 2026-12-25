@@ -14,7 +14,8 @@ export function since(w: World, t: number, most = 40): News[] {
   return keep.sort((a, b) => b.v - a.v).slice(0, most).sort((a, b) => a.i - b.i).map((x) => x.n);
 }
 export function reportPage(w: World, from: number, title: string): Sheet {
-  const l = since(w, from, 26), blocks: Block[] = [];
+  // the latest day first, and each day in the order it happened
+  const l = since(w, from, 26).map((n, i) => ({ n, i })).sort((a, b) => dayOf(b.n.at) - dayOf(a.n.at) || a.i - b.i).map((x) => x.n), blocks: Block[] = [];
   let day = -999;
   for (const n of l) {
     const d = dayOf(n.at);

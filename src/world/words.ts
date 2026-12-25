@@ -23,9 +23,14 @@ export const listed = (l: readonly string[], and = "and") => (l.length < 2 ? (l[
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const plural = (n: number, one: string, many = `${one}s`) => (Math.round(n) === 1 ? one : many);
 
+/** "is" or "are", for whatever it's called: the allotments are, the car works is. */
+export const isAre = (called: string) => (/\b(allotments|offices)$/.test(called) ? "are" : "is");
+/** "It" or "They", for the same. */
+export const itThey = (called: string) => (isAre(called) === "are" ? "They" : "It");
+
 export const CALLED: Record<Good, string> = { food: "food", water: "water", medicine: "medicine", timber: "timber", charge: "charge", rounds: "rounds", parts: "parts", filters: "filters", plm: "PLM", papers: "papers" };
 /** "22 food, 3 medicine and 4 parts" */
-export const amounts = (s: Partial<Stores>, most = 9) => listed(GOODS.filter((g) => Math.round(s[g] ?? 0) >= 1).slice(0, most).map((g) => `${Math.round(s[g]!)} ${CALLED[g]}`));
+export const amounts = (s: Partial<Stores>, most = 9) => listed(GOODS.filter((g) => Math.round(s[g] ?? 0) >= 1).slice(0, most).map((g) => `${Math.round(s[g]!)} ${Math.round(s[g]!) === 1 ? CALLED[g].replace(/^(part|round|filter)s$/, "$1") : CALLED[g]}`));
 export const names = (w: World, ids: readonly string[]) => listed(ids.map((id) => w.people[id]?.name ?? "somebody"));
 export const called = (l: readonly Person[]) => listed(l.map((p) => p.name));
 

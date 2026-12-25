@@ -89,7 +89,10 @@ export function beat(w: World): Siege {
     const at = r.weighted(POSTS, POSTS.map((p) => (p === s.from ? 3.2 : 0.55) + (p === "gate" ? 0.5 : 0) + (p === weak ? s.sharp * 7 : 0) + (p === s.lure ? 6 : 0)));
     if (h.yard.traps && r.chance(Math.min(0.42, h.yard.traps * 0.075))) {
       s.killed++;
-      if (r.chance(1 / 16)) h.yard.traps--; // there's one of them in it, and it won't come out
+      if (r.chance(1 / 24)) {
+        h.yard.traps--; // there's one of them in it, and it won't come out till somebody sees to it
+        w.flags.torn = (w.flags.torn ?? 0) + 1;
+      }
       continue;
     }
     s.on[at]++;
@@ -375,7 +378,7 @@ teach({
       w.home.stores.food = Math.max(0, w.home.stores.food - 5);
       w.camps[c.camp!].reasons.push({ why: "You said good evening", worth: 9, fades: 0.2 });
       tell(w, "camp", `${p.name} said good evening. They came down off the ladder. We gave them something to eat and they took the ladder home with them.`, p.id);
-    } else tell(w, "camp", `They took ${steal(w, c.camp!, 0.2) || "what they could reach"}. ${p?.name ?? "The watch"} was still talking.`, c.from);
+    } else tell(w, "camp", `${cap(w.camps[c.camp!].name)} took ${steal(w, c.camp!, 0.2) || "what they could reach"}. ${p?.name ?? "The watch"} was still talking.`, c.from);
   },
   takein: (w, c, [n]) => {
     const much = Number(c.who[n] ?? n);
@@ -410,12 +413,12 @@ teach({
     camp.reasons.push({ why: "Their dead, at your wall", worth: -8 - f.killed * 3, fades: 0.12 });
     if (f.won) {
       mood(w, "We saw them off", 5);
-      tell(w, "camp", `They ran. ${f.killed ? `${cap(inWords(f.killed))} of theirs ${f.killed > 1 ? "are" : "is"} still here.` : "Nobody killed. Nobody's sorry about that."}${f.hurt.length ? ` ${called([...new Set(f.hurt.map((x) => x.who))].map((x) => w.people[x]))} got hurt.` : ""}`);
+      tell(w, "camp", `${cap(camp.name)} came for what we've got, and ran. ${f.killed ? `${cap(inWords(f.killed))} of theirs ${f.killed > 1 ? "are" : "is"} still here.` : "Nobody killed. Nobody's sorry about that."}${f.hurt.length ? ` ${called([...new Set(f.hurt.map((x) => x.who))].map((x) => w.people[x]))} got hurt.` : ""}`);
       if (f.killed && r.chance(0.3)) w.home.stores.rounds += 6;
-    } else tell(w, "camp", `We couldn't hold them. They took ${steal(w, c.camp!, 0.32) || "what they wanted"}.`);
+    } else tell(w, "camp", `We couldn't keep ${camp.name} out. They took ${steal(w, c.camp!, 0.32) || "what they wanted"}.`);
   },
   letthem: (w, c) => {
-    tell(w, "camp", `They took ${steal(w, c.camp!, 0.26) || "what they could find"}, and went. Nobody was hurt.`);
+    tell(w, "camp", `${cap(w.camps[c.camp!].name)} took ${steal(w, c.camp!, 0.26) || "what they could find"}, and went. Nobody was hurt.`);
     mood(w, "We let them rob us", -9);
   },
 });

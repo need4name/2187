@@ -15,7 +15,7 @@ import { holds, teach } from "./script";
 import { discover } from "./story";
 import { together } from "./ties";
 import { GOODS, type Call, type For, type Good, type How, type Party, type Person, type Stores, type Trouble, type World } from "./types";
-import { amounts, called, cap, inWords, likely, listed, roughly } from "./words";
+import { amounts, called, cap, inWords, isAre, itThey, likely, listed, roughly } from "./words";
 
 export interface Going {
   people: string[];
@@ -256,7 +256,7 @@ export function cameOut(w: World, g: Party, s: Search) {
   if (g.why === "take" || g.why === "clear") {
     const p = w.places[g.to.id];
     if (p.asleep === 0) {
-      tell(w, "found", `${cap(whereIs(g.to.id))} is empty. ${left[0].name} walked every room.`, left[0].id);
+      tell(w, "found", `${cap(whereIs(g.to.id))} ${isAre(PLACE[g.to.id].called)} empty. ${left[0].name} walked every room.`, left[0].id);
       if (g.why === "take" && !w.home.taken.some((t) => t.id === g.to.id)) keep(w, g.to.id);
     }
   }
@@ -267,7 +267,7 @@ export function keep(w: World, id: string) {
   w.places[id].mine = true;
   w.places[id].asleep = 0;
   w.home.taken.push(taking(w, id));
-  tell(w, "home", `We're keeping ${PLACE[id].called}. It'll want people in it.`);
+  tell(w, "home", `We're keeping ${PLACE[id].called}. ${itThey(PLACE[id].called)}'ll want people in ${isAre(PLACE[id].called) === "are" ? "them" : "it"}.`);
 }
 /** Going somewhere, you see what's on the way. */
 export function see(w: World, g: Party) {
@@ -342,7 +342,8 @@ export function home(w: World, g: Party) {
   together(w, people, h, 1.5);
   const got = [amounts(g.got), g.keys.length ? (g.keys.length > 1 ? `${inWords(g.keys.length)} keys` : "a key") : "", g.implants.length ? (g.implants.length > 1 ? `${inWords(g.implants.length)} implants` : "an implant") : ""].filter(Boolean);
   const hurt = people.filter((p) => p.hurt > 24), bad = people.filter((p) => p.bite && !p.bite.gone && p.bite.known && p.bite.at > g.left);
-  const says = [`${called(people)} ${people.length > 1 ? "are" : "is"} back${got.length ? ` with ${listed(got)}` : g.why === "look" || g.why === "talk" || g.why === "clear" || g.why === "take" ? "" : ", with nothing"}.`];
+  const from = g.why === "talk" && GROUNDS[g.to.id] ? ` from ${GROUNDS[g.to.id].name}` : (g.why === "clear" || g.why === "take") && PLACE[g.to.id] ? ` from ${PLACE[g.to.id].called}` : "";
+  const says = [`${called(people)} ${people.length > 1 ? "are" : "is"} back${from}${got.length ? ` with ${listed(got)}` : g.why === "look" || g.why === "talk" || g.why === "clear" || g.why === "take" ? "" : ", with nothing"}.`];
   if (over.food || over.water) says.push(`There's nowhere to put it all.`);
   if (hurt.length) says.push(`${called(hurt)}${hurt.length > 1 ? " are" : "'s"} hurt.`);
   if (bad.length) says.push(`${called(bad)}${bad.length > 1 ? " have" : "'s"} been bitten.`);
@@ -465,7 +466,7 @@ teach({
     const g = of(w, c), at = g ? standAt(g.to) : w.home.gate, p = PLACES.filter((x) => !w.places[x.id].known).sort((a, b) => apart(a.stand, at) - apart(b.stand, at))[0];
     if (p) {
       w.places[p.id].known = 1;
-      tell(w, "found", `There's ${whereIs(p.id)}. Nobody's touched it, they said.`, c.from);
+      tell(w, "found", `Word of ${whereIs(p.id)}. Nobody's touched ${isAre(p.called) === "are" ? "them" : "it"}, by all accounts.`, c.from);
     }
   },
   scrap: (w, c, [n]) => {

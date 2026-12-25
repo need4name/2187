@@ -46,7 +46,7 @@ export function discover(w: World, id: string, who: string | null) {
   w.found.push(id);
   w.last.found = w.t;
   w.home.stores.papers += 1;
-  tell(w, "found", FOUND[id].called, who);
+  tell(w, "found", `Something for [the table|open:found]. "${FOUND[id].called}".`, who);
 }
 
 /** Two things tied together. If they belong, somebody says so, and it's a little harder for whatever it is. */

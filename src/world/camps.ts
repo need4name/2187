@@ -2,7 +2,7 @@
 // to. Each one eats, drinks, quarrels and plans whether or not you're looking.
 import { dayOf, seasonOf } from "./calendar";
 import { put } from "./calls";
-import { CAMP_IDS, GROUNDS, N, type Someone } from "./content";
+import { CAMP_IDS, GROUNDS, N, PLACE, type Someone } from "./content";
 import { clamp, dice, sum, whole } from "./dice";
 import { battle } from "./fights";
 import { addStores, mood, weigh } from "./home";
@@ -14,7 +14,7 @@ import { teach } from "./script";
 import { bond } from "./ties";
 import { atCamp, smoke, turnBack } from "./trips";
 import { GOODS, NATURES, type Camp, type Good, type Pact, type Party, type Person, type Stores, type Table, type Temper, type World } from "./types";
-import { amounts, cap, inWords, likely, roughly } from "./words";
+import { amounts, cap, inWords, isAre, likely, roughly } from "./words";
 import voices from "../content/world/voices.json";
 
 interface Sort {
@@ -542,7 +542,7 @@ export function uncover(w: World, id: string, who: string | null): boolean {
   for (const s of [g.leader, ...g.seconds]) {
     const p = Object.values(w.people).find((x) => x.camp === id && x.name === s.name && !x.dead);
     if (!p) continue;
-    all.push([`wants_${s.name.toLowerCase()}`, `What ${s.name} wants: ${s.ambition.charAt(0).toLowerCase()}${s.ambition.slice(1)}`], [`secret_${s.name.toLowerCase()}`, `About ${s.name}. ${s.secret}`]);
+    all.push([`wants_${s.name.toLowerCase()}`, `Somebody told us what ${s.name} wants, over at ${c.name}. ${s.ambition}`], [`secret_${s.name.toLowerCase()}`, `Something about ${s.name}, at ${c.name}, that's not meant to get about. ${s.secret}`]);
   }
   const l = all.filter(([k]) => !c.uncovered.includes(k)), at = l.filter(([k]) => k.startsWith("wants")).concat(dice(w).chance(0.45) ? l.filter(([k]) => k.startsWith("secret")) : []);
   if (!at.length) return false;
@@ -789,7 +789,7 @@ export function gossip(w: World, id: string, who: string | null) {
   if (p.length) {
     const k = r.pick(p);
     w.places[k].known = 1;
-    return void tell(w, "found", `They told us about ${whereIs(k)}. They won't go near it themselves.`, who);
+    return void tell(w, "found", `${cap(c.name)} told us about ${whereIs(k)}. They won't go near ${isAre(PLACE[k].called) === "are" ? "them" : "it"} themselves.`, who);
   }
-  tell(w, "camp", "They talked about the weather. Everyone's very interested in the weather.", who);
+  tell(w, "camp", `${cap(c.name)} talked about the weather. Everyone's very interested in the weather.`, who);
 }

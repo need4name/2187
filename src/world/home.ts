@@ -8,6 +8,7 @@ import { hashSeed } from "../lineage/rng";
 import { area, inside, onRing, stretches } from "./land";
 import { able, ageOf, athome, heads, isChild, learn, mouths, ours, skill, stat, strainOn } from "./people";
 import { GOODS, POSTS, type Good, type Home, type Job, type Person, type Post, type Room, type RoomKind, type Stores, type Taken, type Work, type World } from "./types";
+import { cap, isAre } from "./words";
 
 export const noStores = (): Stores => Object.fromEntries(GOODS.map((g) => [g, 0])) as Stores;
 export const addStores = (to: Stores, from: Partial<Stores>, times = 1) => {
@@ -167,7 +168,16 @@ function settlersWork(w: World, share: number) {
 
 export const worst = (w: World) => POSTS.map((post) => ({ post, ...w.home.wall[post] })).sort((a, b) => a.health - b.health)[0];
 function mendWall(w: World, go: number) {
-  const at = worst(w);
+  const at = worst(w), torn = w.flags.torn ?? 0;
+  // spikes and wire that came down in the night go back up, once the wall itself is sound
+  if (torn > 0 && at.health > 80 && w.home.stores.timber >= 3) {
+    const did = Math.min(1.5, (w.flags.putback ?? 0) + go / 0.8), back = Math.min(torn, Math.floor(did), Math.floor(w.home.stores.timber / 3));
+    w.flags.putback = did - back;
+    w.flags.torn = torn - back;
+    w.home.yard.traps += back;
+    w.home.stores.timber -= back * 3;
+    return;
+  }
   if (at.health >= 99.5) return buildOn(w, go);
   const need = Math.min(go * N.mendDay * (at.tier > 1 ? 0.7 : 1), 100 - at.health), cost = (need / N.mendDay) * N.mendTimber, have = w.home.stores.timber;
   const does = cost > have ? need * (0.35 + 0.65 * (have / Math.max(0.01, cost))) : need; // with nothing to mend it with, they make do
@@ -206,7 +216,7 @@ export function costOf(w: World, what: string): { name: string; says: string; ti
   });
   const [verb, rest = ""] = what.split(/:(.*)/), [a, at = ""] = what.split("@");
   if ((YARD as readonly string[]).includes(what)) {
-    const k = WORKS[what], have = what === "radio" ? (w.radio ? 1 : 0) : (h.yard as unknown as Record<string, number>)[YARD_AS[what]] + h.works.filter((x) => x.what === what).length;
+    const k = WORKS[what], have = what === "radio" ? (w.radio ? 1 : 0) : (h.yard as unknown as Record<string, number>)[YARD_AS[what]] + h.works.filter((x) => x.what === what).length + (what === "traps" ? (w.flags.torn ?? 0) : 0);
     const most = what === "glass" ? Math.floor(h.yard.beds / 4) : k.most ?? Math.floor(k.roof ? roofOf(w) / k.roof : yardOf(h) / k.yard!);
     return enough({ name: k.name, says: k.says, timber: k.timber, parts: k.parts, days: k.days }, have >= most ? (what === "glass" ? (most ? "every bed's under glass" : "needs four beds first") : k.roof ? "no roof left for one" : k.yard ? "no ground left for one" : "that's all it needs") : null);
   }
@@ -257,8 +267,8 @@ function finished(w: World, what: string) {
   const h = w.home, [a, at = ""] = what.split("@");
   let says = "";
   if (YARD_AS[what]) {
-    h.yard[YARD_AS[what]]++;
-    says = `There's ${WORKS[what].name} now.`;
+    const again = h.yard[YARD_AS[what]]++ > 0, name = WORKS[what].name;
+    says = !again ? `There's ${name} now.` : what === "traps" ? "There's more wire out there now." : `There's ${name.startsWith("a ") ? name.replace(/^a /, "another ") : name.replace("over", "over another")} now.`;
   } else if (what === "radio") {
     w.radio = true;
     says = "The radio's working. Nothing on it yet but weather.";
@@ -275,22 +285,21 @@ function finished(w: World, what: string) {
   } else if (a === "shut") {
     const t = h.taken.find((x) => x.id === at);
     if (t) t.shut++;
-    says = `${cap(buildingOf(at).called)} is ${SHUT.names[t?.shut ?? 1]}.`;
+    says = `${cap(buildingOf(at).called)} ${isAre(buildingOf(at).called)} ${SHUT.names[t?.shut ?? 1]}.`;
   } else if (a === "take") {
     if (!h.taken.some((t) => t.id === at)) h.taken.push(taking(w, at));
-    says = `${cap(buildingOf(at).called)} is ours.`;
+    says = `${cap(buildingOf(at).called)} ${isAre(buildingOf(at).called)} ours.`;
   } else if (a === "down") {
     const b = buildingOf(at);
     h.stores.timber += Math.round(b.area * DOWN.timber);
     h.stores.parts += Math.round(b.area * DOWN.parts);
     h.taken = h.taken.filter((t) => t.id !== at);
     w.flags[`down:${at}`] = w.t;
-    says = `${cap(b.called)} is gone. You can see further.`;
+    says = `${cap(b.called)} ${isAre(b.called)} gone. You can see further.`;
   }
   w.news.push({ at: w.t, kind: "home", says, who: null });
   mood(w, "Something built", 3, 0.5);
 }
-export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const taking = (w: World, id: string): Taken => ({ id, since: w.t, rooms: [], most: roomsIn(id), shut: 0, post: !inside(w.home.ring, buildingOf(id).middle[0], buildingOf(id).middle[1]), crew: 0 });
 
 /** The staked-out wall is up: that's home now. The stretches keep what shape they were in, thinned by how much is new. */
@@ -332,7 +341,7 @@ export function foreman(w: World) {
   if (poorly) take("doctor", poorly > 5 ? 2 : 1, (p) => able(w, p, "hands", "medicine") + p.nature.kind);
   take("watch", Math.max(1, watchersWanted(w) - settlersWatching(w)), (p) => stat(w, p, "senses") + stat(w, p, "nerve") * 0.7 - p.tired * 0.06 - (ageOf(w, p) < 17 ? 4 : 0) - skill(w, p, "building") * 0.5);
   if (h.yard.beds && w.home.settlers * 0.4 < h.yard.beds / 5) take("grow", Math.ceil(h.yard.beds / 7), (p) => (p.past === "grower" ? 6 : 0) + p.nature.patient);
-  if (worst(w).health < 78) take("mend", worst(w).health < 45 ? 3 : 1, (p) => able(w, p, "strength", "building"));
+  if (worst(w).health < 78 || (w.flags.torn ?? 0) > 0) take("mend", worst(w).health < 45 ? 3 : 1, (p) => able(w, p, "strength", "building"));
   if (h.works.length) take("build", Math.min(3, 1 + h.works.length), (p) => able(w, p, "strength", "building"));
   if (w.found.length > 1 || h.implants.some((i) => !i.looked) || h.stores.papers >= 1) take("study", 1, (p) => able(w, p, "wits", "machines") + (ageOf(w, p) > 60 ? 3 : 0));
   if (home.some((p) => ageOf(w, p) < 18) && roomsOf(w, "school")) take("teach", 1, (p) => ageOf(w, p) * 0.1 + p.nature.patient);

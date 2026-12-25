@@ -190,6 +190,7 @@
   height: calc(20 * var(--u));
   padding: calc(1 * var(--u)) calc(8 * var(--u)) 0;
   overflow: hidden;
+  overflow: clip;
   font-size: 15.5px;
   line-height: calc(19 * var(--u));
 }
@@ -1060,14 +1061,15 @@ button.good .good-words b {
 }
 
 .side .stores {
-  padding: calc(4 * var(--u)) calc(4 * var(--u)) 0;
-  font-size: 12.5px;
+  padding: calc(4 * var(--u)) calc(3 * var(--u)) 0;
+  font-size: 11.5px;
 }
 
 .side .stores > div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  gap: calc(3 * var(--u));
   line-height: 26px;
   white-space: nowrap;
 }

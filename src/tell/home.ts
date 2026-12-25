@@ -116,9 +116,11 @@ export function storesPage(w: World): Sheet {
 }
 
 // ------------------------------------------------------------------------------------------ building
+/** "a day's work", "four days' work" */
+export const daysWork = (n: number) => (Math.round(n) <= 1 ? "a day's work" : `${inWords(Math.round(n))} days' work`);
 const price = (c: { timber: number; parts: number; days: number }) => {
-  const l = [c.timber ? `${c.timber} timber` : "", c.parts ? `${c.parts} parts` : ""].filter(Boolean);
-  return `${l.length ? listed(l) : "nothing"}, ${c.days < 1.3 ? "a day" : `${inWords(Math.round(c.days))} days`}${"'"} work`.replace("a day' work", "a day's work");
+  const l = [c.timber ? `${c.timber} timber` : "", c.parts ? `${c.parts} ${plural(c.parts, "part")}` : ""].filter(Boolean);
+  return `${l.length ? listed(l) : "nothing"}, ${daysWork(c.days)}`;
 };
 const toBuild = (w: World, what: string, icon: string, best = false): Choice => {
   const c = costOf(w, what);
@@ -136,7 +138,7 @@ export function worksPage(w: World): Sheet {
   const t = h.taken.filter((x) => !x.post);
   blocks.push(words(t.length ? `${listed(t.map((x) => tie(buildingOf(x.id).called, `open:building:${x.id}`)))}. ${sum(t.map((x) => x.most - x.rooms.length))} rooms with nothing in them.`.replace(/^\[(\w)/, (m) => m.toUpperCase()) : "Nothing with a roof on it is ours."));
   blocks.push(words(`Any building inside the wall can be taken in, or pulled down for what's in it. Touch it. ${tie("A longer wall", "stake:begin")} would take in more of them.`, { soft: true }));
-  return { id: "works", title: "Build", under: `${Math.floor(h.stores.timber)} timber and ${Math.floor(h.stores.parts)} parts. ${roomLeft(w)}`, blocks };
+  return { id: "works", title: "Build", under: `${Math.floor(h.stores.timber)} timber and ${Math.floor(h.stores.parts)} ${plural(Math.floor(h.stores.parts), "part")}. ${roomLeft(w)}`, blocks };
 }
 const roomLeft = (w: World) => {
   const n = Math.floor((yardOf(w.home) - w.home.yard.beds * 90 - w.home.yard.tanks * 12) / 260);

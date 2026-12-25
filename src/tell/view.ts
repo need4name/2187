@@ -3,7 +3,7 @@
 import { asking, answersTo, idle, noteOf } from "./calls";
 import type { Choice, Face, Note, Sheet, Words } from "./blocks";
 import { along, facts, sentence, toPick, whereabouts, whySays } from "./going";
-import { line, lineParts, today } from "./home";
+import { daysWork, line, lineParts, today } from "./home";
 import { insideView } from "./inside";
 import { openingView } from "./opening";
 import { page, type Kept } from "./pages";
@@ -89,7 +89,7 @@ export function view(g: Game, kept?: Kept, foot: Foot | null = null): View {
 function make(g: Game, kept: Kept | undefined, foot: Foot | null): View {
   const { w, ui } = g, t = w.t + g.ahead, day = dayOf(t), lit = light(day), days = ui.run?.kind === "days" ? Math.floor((w.t - ui.run.from) / 24) : null, dark = isDark(t) && days === null, c = asking(w), top = ui.pages[ui.pages.length - 1];
   const base: View = {
-    mode: "home", dark, clock: days === null ? hourOf(t) : 12, dawn: lit.dawn, dusk: lit.dusk, today: today(w), due: [], line: days === null ? line(w) : `**${cap(inWords(days))} ${days === 1 ? "day" : "days"} gone.** It's ${dateOf(day).says}.`, stores: lineParts(w).stores, rest: days === null ? [lineParts(w).outside, lineParts(w).rest].filter(Boolean).join(" ") : "", facts: [], faces: [], tiles: null,
+    mode: "home", dark, clock: days === null ? hourOf(t) : 12, dawn: lit.dawn, dusk: lit.dusk, today: today(w), due: [], line: days === null ? line(w) : `**${cap(inWords(days))} ${days === 1 ? "day" : "days"} gone.** It's ${dateOf(day).says}.`, stores: lineParts(w).stores, rest: days === null ? [lineParts(w).outside, lineParts(w).rest].filter(Boolean).join(" ") || today(w) : "", facts: [], faces: [], tiles: null,
     big: { what: "sun", word: sunWord(w.t), act: "sun" }, small: { icon: "home", word: "Home", act: "open:home" }, note: null, tags: [], sheet: null, shut: null, dim: false, said: ui.answered, running: !!ui.run, days,
   };
   for (const p of w.parties) {
@@ -109,7 +109,7 @@ function make(g: Game, kept: Kept | undefined, foot: Foot | null): View {
     const s = ui.stakes, l = Math.round(around(s.ring)), days = Math.max(1, s.long * TIERS[0].days), wood = Math.round(s.long * TIERS[0].timber), stop = s.more.length ? (stakeStop(w, s.ring) ?? (w.home.works.some((x) => x.what === "long") ? "There's one being built already." : w.home.stores.timber + 0.5 < wood ? `It wants ${wood} timber.` : null)) : null;
     return {
       ...base, mode: "stake", faces: [], note: null,
-      line: s.more.length ? `Round ${namesOf(s.more.map((m) => (m.id ? buildingOf(m.id).called : "that bit of ground")))}. ${s.long} metres of new wall${s.long ? `, ${wood} timber and ${inWords(Math.round(days))} days' work` : ""}.` : "Touch a building, or a bit of open ground, for the wall to go round.",
+      line: s.more.length ? `Round ${namesOf(s.more.map((m) => (m.id ? buildingOf(m.id).called : "that bit of ground")))}. ${s.long} metres of new wall${s.long ? `, ${wood} timber and ${daysWork(days)}` : ""}.` : "Touch a building, or a bit of open ground, for the wall to go round.",
       facts: stop ? [{ says: stop, bad: true }] : s.more.length ? [{ says: `${l} metres to hold, all told.`, bad: false }] : [{ says: `It's ${Math.round(around(w.home.ring))} metres now.`, bad: false }],
       tags: s.more.length ? [{ icon: "wait", word: "Pull the last one up", says: "and think again", act: "stake:undo" }] : [],
       big: { what: "build", word: "Build it", act: "stake:build", off: !s.more.length || !!stop || s.long < 1 }, small: { icon: "back", word: "Leave it", act: "stake:leave" },
@@ -160,7 +160,7 @@ const homeFaces = (g: Game): Face[] => {
 function tiles(g: Game): Tile[] {
   const { w } = g, n = heads(w) - w.parties.reduce((a, p) => a + p.people.length, 0), t = w.t + g.ahead;
   return [
-    { id: "home", who: "home", with: [], name: "Home", says: inWords(n).length > 5 ? inWords(n) : `${inWords(n)} ${n === 1 ? "person" : "people"}`, late: false, bad: false, act: g.ui.look.at === "home" ? "open:home" : "look:home", on: g.ui.look.at === "home" },
+    { id: "home", who: "home", with: [], name: "Home", says: `${inWords(n)} in`, late: false, bad: false, act: g.ui.look.at === "home" ? "open:home" : "look:home", on: g.ui.look.at === "home" },
     ...w.parties.map((p) => {
       const l = p.people.map((id) => w.people[id]).filter((q) => q && !q.dead), lead = l[0] ?? w.people[p.people[0]], late = t > p.due + 0.5;
       return { id: p.id, who: lead.id, with: l.slice(1).map((q) => q.id), name: lead.name, says: late ? "late" : p.state === "back" ? "coming home" : p.why === "talk" || p.why === "trade" || p.why === "look" || p.why === "raid" || p.why === "clear" || p.why === "take" ? { talk: "talking", trade: "trading", look: "looking", raid: "raiding", clear: "clearing", take: "clearing" }[p.why] : p.why === "anything" ? "scavenging" : p.why, late, bad: l.some((q) => q.hurt > 42 || (q.bite && !q.bite.gone && q.bite.known)), act: g.ui.look.at === "party" && g.ui.look.id === p.id ? `open:party:${p.id}` : `look:party:${p.id}`, on: g.ui.look.at === "party" && g.ui.look.id === p.id };
