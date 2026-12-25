@@ -55,6 +55,7 @@
     "nestMost": 0.13,
     "awakeAtNight": 0.24,
     "hour": 0.035,
+    "watchSees": 3, "watchHits": 0.2, "bind": 9, "bindGood": 18, "bindTurns": 3, "shoutHeard": 12, "leads": 9,
     "guards": { "see": 7, "seeDark": 4.5, "hears": 0.9, "hit": 0.2, "shout": 11, "stands": 3, "over": 10 },
     "warmth": 2.3,
     "warm": 0.035
@@ -109,6 +110,10 @@
       "Got {who}. {who} says it's about time. We'll do the rest of it outside."
     ],
     "thrown": ["That's got them looking.", "Off they go to see."],
+    "bolts": ["{who}'s off. Look at {who} go.", "And that's the last we'll see of {who} today.", "{who}'s had enough of this."],
+    "leads": ["That's {n} of them gone off after {who}, right down the road.", "{who}'s got {n} of them going. Quick, while it lasts."],
+    "curious": ["{who}'s gone to have a look in there. Of course {who} has.", "I did say not to touch that one."],
+    "bound": ["That'll hold till we're home.", "It's a sleeve. It'll do.", "Keep it up above your heart. No, higher than that."],
     "out": ["That's {who} out.", "{who}'s clear."]
   },
   "offers": {
@@ -131,6 +136,12 @@
     "guard": "{who} takes them from behind",
     "shoot": "{who} shoots it",
     "ring": "Set the bell going",
+    "watch": "Keep watch here",
+    "bind": "See to {who}",
+    "bind_me": "Tie it up",
+    "role_with": "{who} stays with us",
+    "role_door": "{who} watches the way in",
+    "role_noise": "{who} makes a noise out front",
     "out_creep": "Creep out",
     "out_walk": "Walk out",
     "out_run": "Run"

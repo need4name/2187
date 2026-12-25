@@ -7,7 +7,7 @@ import { clamp, inTurn } from "./dice";
 import { scuffle } from "./fights";
 import { mood } from "./home";
 import { say, SIDE } from "./night";
-import { isChild, stat, strainOn } from "./people";
+import { isChild, isMachine, stat, strainOn } from "./people";
 import { partyPeople } from "./places";
 import { teach } from "./script";
 import { together } from "./ties";
@@ -91,7 +91,7 @@ atGate.go = (w, g) => {
     after(w, g, f);
     s.on[at] = Math.max(0, s.on[at] - f.killed);
   }
-  const left = partyPeople(w, g), up = left.filter((p) => !isChild(w, p) && p.hurt < 60), short = were.length - left.length;
+  const left = partyPeople(w, g), up = left.filter((p) => !isChild(w, p) && !isMachine(p) && p.hurt < 60), short = were.length - left.length;
   if (!left.length) {
     w.parties.splice(w.parties.indexOf(g), 1);
     say(w, s, `${called(were)} got as far as the ladder.`, true);

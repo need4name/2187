@@ -10,7 +10,7 @@ import { pointerPixels } from "../art/pointer";
 import { signPixels } from "../art/signs";
 import { gateOf } from "../camp/draw";
 import { NOTHING, type Scenery } from "../camp/look";
-import { inTint, shaded } from "../camp/tint";
+import { inTint, scarfOf, shaded } from "../camp/tint";
 import type { Camera, LevelN } from "../map/camera";
 import { col } from "../map/palette";
 import { fillRings } from "../map/raster";
@@ -172,8 +172,8 @@ export class Painter {
     for (const p of b.bodies) {
       const old = were.get(p.who), was: Body = old && Math.hypot(old.x - p.x, old.y - p.y) < 30 ? old : p, far = p.low ? STRIDE.creep : pace === "run" ? STRIDE.run : STRIDE.walk;
       const stride = p.moving && Math.floor(mid(was.walked, p.walked) / far) % 2 === 1, { dress, key } = this.dress(p.who), how: Shade = shade(p.x, p.y) ? "dark" : "", tint = warm(p) ? undefined : p.tint;
-      out.push({ ...feet(was, p), figure: this.figure(`${key}/${!!p.low}/${stride}/${p.left}/${p.yours}/${tint ?? ""}/${how}`, () => {
-        const f = figureOf(dress, !!p.low, stride, p.left, p.yours);
+      out.push({ ...feet(was, p), figure: this.figure(`${key}/${!!p.low}/${stride}/${p.left}/${p.scarf ?? p.yours}/${tint ?? ""}/${how}`, () => {
+        const f = figureOf(dress, !!p.low, stride, p.left, p.scarf ? scarfOf(p.scarf) : p.yours);
         return inDark(tint ? { ...f, ...inTint(tint, f) } : f, how, true);
       }) });
     }

@@ -159,7 +159,7 @@ const homeFaces = (g: Game): Face[] => {
   });
 };
 function tiles(g: Game): Tile[] {
-  const { w } = g, n = heads(w) - w.parties.reduce((a, p) => a + p.people.length, 0), t = w.t + g.ahead;
+  const { w } = g, n = heads(w) - w.parties.reduce((a, p) => a + p.people.length - Number(!!p.friend), 0), t = w.t + g.ahead;
   return [
     { id: "home", who: "home", with: [], name: "Home", says: `${inWords(n)} in`, late: false, bad: false, act: g.ui.look.at === "home" ? "open:home" : "look:home", on: g.ui.look.at === "home" },
     ...w.parties.filter((p) => setOut(w, p).length).map((p) => {

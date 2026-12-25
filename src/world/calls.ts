@@ -38,7 +38,7 @@ export const EVENTS: Record<string, Written> = Object.assign({}, ...Object.value
 /** Find somebody for a part: "watch", "past:grower", "most brave", "friend a", "child", "new 30", "leader", "seconds". */
 export function cast(w: World, spec: string, so: Record<string, string>, camp: string | null, party?: string): string | null {
   const r = dice(w), [what, of = ""] = spec.split(/[ :](.*)/), used = new Set(Object.values(so));
-  const from = (party ? (w.parties.find((g) => g.id === party)?.people ?? []).map((id) => w.people[id]) : athome(w)).filter((p) => p && !p.dead && !used.has(p.id));
+  const from = (party ? (w.parties.find((g) => g.id === party)?.people ?? []).map((id) => w.people[id]).filter((p) => p?.camp === "home") : athome(w)).filter((p) => p && !p.dead && !used.has(p.id));
   // anybody grown up, and out of bed if there's anybody out of bed
   const old = from.filter((p) => !isChild(w, p)), up = old.filter((p) => !abed(p)), grown = what === "worst" || !up.length ? old : up, some = (l: Person[]) => (l.length ? r.pick(l).id : null), by = (l: Person[], f: (p: Person) => number) => (l.length ? l.reduce((a, b) => (f(b) > f(a) ? b : a)).id : null);
   const tied = (min: number, ties?: string[]) => grown.filter((p) => {

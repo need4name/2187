@@ -190,6 +190,8 @@ export const everyone = (w: World) => Object.values(w.people).filter(alive);
 /** Your own people, wherever they are today. */
 export const ours = (w: World) => everyone(w).filter((p) => p.camp === "home");
 /** Those behind the wall right now. */
+/** One of the ones from the Glass Hall that walks about. */
+export const isMachine = (p: Person) => p.looks.shape === "machine";
 export const athome = (w: World) => ours(w).filter((p) => !p.out && !p.away);
 /** How many mouths that comes to. The others find a good part of their own: gardens, snares, a line in the brook. */
 export const mouths = (w: World) => athome(w).reduce((n, p) => n + (isChild(w, p) ? N.child : 1), 0) + w.home.settlers * N.settler;

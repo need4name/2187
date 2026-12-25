@@ -6,7 +6,7 @@ import type { Game } from "../game/types";
 import type { Offer } from "../inside/offers";
 import { gridOf, straight } from "../inside/floor";
 import { about, busy, here, laden, personOf, roomIn, standing, threat, up } from "../inside/rules";
-import type { Beat, Doing, Inside, Mate, PileOf } from "../inside/types";
+import type { Beat, Doing, Inside, Mate, PileOf, Role } from "../inside/types";
 import { hashSeed } from "../lineage/rng";
 import { hourOf } from "../world/calendar";
 import { GOODS, type Good, type World } from "../world/types";
@@ -69,9 +69,12 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
     return { who: self ?? m?.who ?? null, words: filled(oneOf(w, i, kind, b?.id ?? 0, pointed), { ...(b?.who ? { who: w.people[b.who]?.name } : {}), ...(b?.at !== undefined && more.where === undefined ? { where: whereAt(i, b.at, m?.at ?? null) } : {}), ...more }), ...(bad ? { bad } : {}) };
   };
   const [lost] = of("lost"), [bitten] = of("bitten"), [hurt] = of("hurt"), [spotted] = of("spotted"), after = of("after"), [broke] = of("broke"), [arrive] = of("arrive"), woke = of("woke"), [wary] = of("wary"), [freed] = of("freed"), [ajar] = of("ajar").filter((b) => i.others.find((o) => o.id === b.id)?.seen);
+  const [bolts] = of("bolts"), [leads] = of("leads"), [curious] = of("curious"), [bound] = of("bound");
   if (lost) return say("lost", lost, {}, true);
   if (bitten) return say("bitten", bitten, {}, true);
   if (hurt) return say("hurt", hurt, {}, true);
+  if (bolts) return say("bolts", bolts, {}, true);
+  if (leads) return say("leads", leads, { n: inWords(leads.n ?? 1) });
   if (spotted) return say("spotted", { ...spotted, who: undefined }, {}, true);
   if (wary) return say("wary", { ...wary, who: undefined }, {}, true);
   if (ajar) return say("ajar", { ...ajar, who: undefined }, {}, true);
@@ -97,6 +100,8 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
     if (odd) return say(odd.o.kind === "guard" ? "seen_guard" : odd.o.is >= 2 ? "seen_awake" : `seen_${odd.o.kind}`, odd.b);
     return say(seen.length > 1 ? "seen_some" : "seen_one", seen[0].b, { n: inWords(seen.length) });
   }
+  if (curious) return say("curious", curious, {}, true);
+  if (bound) return say("bound", bound);
   const [locked] = of("locked"), [stuck] = of("stuck"), [full] = of("full"), [opened] = of("opened").filter((b) => b.of === "pick" || b.of === "drill"), [missed] = of("missed"), [down] = of("down"), [got] = of("got"), [stirs] = of("stirs").filter((b) => i.others.find((o) => o.id === b.id)?.seen), [thrown] = of("thrown"), out = of("out");
   if (locked) return say("locked", locked);
   if (missed) return say("missed", { ...missed, who: undefined }, {}, true);
@@ -128,16 +133,20 @@ export function settled(w: World, pointed: Set<string>): Whisper | null {
 }
 
 // ------------------------------------------------------------------------------------------ how it stands
-const WORKING: Record<Doing, string> = { fill: "filling up", grab: "sweeping up", open: "at the door", shut: "at the door", pick: "at the lock", kick: "at the door", drill: "drilling", strike: "going for it", shoot: "aiming", throw: "throwing", round: "going round", ring: "at the bell", drop: "putting it down", brace: "holding it", use: "busy" };
+const WORKING: Record<Doing, string> = { fill: "filling up", grab: "sweeping up", open: "at the door", shut: "at the door", pick: "at the lock", kick: "at the door", drill: "drilling", strike: "going for it", shoot: "aiming", throw: "throwing", round: "going round", ring: "at the bell", drop: "putting it down", brace: "holding it", use: "busy", watch: "keeping watch", bind: "seeing to it", shout: "shouting" };
+/** What somebody else's person says for themselves. */
+const ASKED: Record<Role, string> = { with: "with us", door: "at the way in", noise: "out front" };
 export function doing(w: World, i: Inside, m: Mate): { says: string; bad: boolean } {
   const p = personOf(w, m), poorly = p.hurt > 42;
   if (m.out) return { says: "outside", bad: false };
-  if (m.away) return { says: "going round", bad: false };
+  if (m.away) return { says: m.friend ? "off down the road" : "going round", bad: false };
+  if (m.off) return { says: "leaving", bad: true };
   if (threat(i, gridOf(i), m)) return { says: "fighting", bad: true };
   if (i.bitten.includes(m.who)) return { says: "bitten", bad: true };
-  if (m.job && !m.way.length) return { says: WORKING[m.job.do], bad: false };
+  if (m.job && !m.way.length && !(m.friend && m.job.do === "watch")) return { says: WORKING[m.job.do], bad: false };
   if (m.way.length) return { says: { creep: "creeping", walk: "walking", run: "running" }[m.pace], bad: false };
   if (poorly) return { says: "hurt", bad: true };
+  if (m.friend) return { says: ASKED[m.friend], bad: false };
   return { says: roomIn(w, m) < 1 ? "full" : laden(w, m) ? "loaded" : "ready", bad: false };
 }
 /** What they've got between them, so far. */
@@ -170,7 +179,7 @@ export function insideLine(w: World): Words {
 }
 
 // ------------------------------------------------------------------------------------------ the whole view
-const ICON: Record<string, string> = { creep: "creep", walk: "walk", run: "run", throw: "throw", round: "walk", open: "door", shut: "door", brace: "lean", pick: "keys", kick: "kick", drill: "tools", fill: "bag", grab: "sweep", take: "bag", strike: "blade", guard: "blade", shoot: "gun", ring: "bell", "out:creep": "creep", "out:walk": "walk", "out:run": "run" };
+const ICON: Record<string, string> = { creep: "creep", walk: "walk", run: "run", throw: "throw", round: "walk", open: "door", shut: "door", brace: "lean", pick: "keys", kick: "kick", drill: "tools", fill: "bag", grab: "sweep", take: "bag", strike: "blade", guard: "blade", shoot: "gun", ring: "bell", watch: "eye", bind: "heart", "role:with": "bag", "role:door": "door", "role:noise": "bell", "out:creep": "creep", "out:walk": "walk", "out:run": "run" };
 export const offerTag = (o: Offer, k: number): Choice => ({ icon: ICON[o.id] ?? "step", word: o.says, says: o.note, act: `in:do:${k}`, ...(o.bad ? { bad: true } : k === 0 ? { best: true } : {}) });
 export function insideView(g: Game, v: View): View {
   const { w } = g, i = w.inside!, ui = (g.ui.indoors ??= newIndoors(w)), faces: Face[] = i.mates.filter((m) => up(i, m) || m.out).map((m) => {

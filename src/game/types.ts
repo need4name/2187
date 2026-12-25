@@ -1,6 +1,6 @@
 // The game somebody's playing: the world, and what they're in the middle of doing to it. Only the world is saved.
 import type { Indoors } from "./indoors";
-import type { For, How, P, Post, Stores, Trouble, World } from "../world/types";
+import type { For, How, Lent, P, Post, Stores, Trouble, World } from "../world/types";
 
 /** The sentence that sends people out, while it's being put together. */
 export interface Plan {
@@ -10,6 +10,7 @@ export interface Plan {
   how: How;
   trouble: Trouble;
   with: Stores;
+  friend?: Lent | null; // somebody from another camp, to come with them
 }
 /** A longer wall, while it's being staked out: the buildings and spots it's to go round. */
 export interface Stakes {

@@ -12,12 +12,12 @@ import { apart, onRing } from "./land";
 import { keyFor } from "./keys";
 import { die, tell } from "./lives";
 import { inTheHeat, ON_THEM } from "./metal";
-import { able, against, canGo, hasMark, learn, makeImplant, skill, stat, strainOn } from "./people";
+import { able, against, canGo, hasMark, isMachine, learn, makeImplant, skill, stat, strainOn } from "./people";
 import { best, canCarry, partyPeople, quiet, searchPlace, wakes, whereIs, type Search } from "./places";
 import { holds, teach } from "./script";
 import { discover } from "./story";
 import { together } from "./ties";
-import { GOODS, type Call, type For, type Good, type How, type Party, type Person, type Stores, type Trouble, type World } from "./types";
+import { GOODS, type Call, type For, type Good, type How, type Lent, type Party, type Person, type Stores, type Trouble, type World } from "./types";
 import { amounts, called, cap, capitals, inWords, isAre, itThey, likely, listed, roughly } from "./words";
 
 export interface Going {
@@ -27,6 +27,7 @@ export interface Going {
   how: How;
   trouble: Trouble;
   with?: Stores | null;
+  friend?: Lent | null;
 }
 
 /** How fast a group goes, against an ordinary walk. The slowest of them sets it. */
@@ -54,8 +55,8 @@ export const standAt = (to: { kind: Party["to"]["kind"]; id: string; at: [number
 const stays = (w: World, g: Going, people: Person[]) => (g.why === "look" ? 0.6 : g.why === "talk" ? 1.2 : g.why === "listen" ? 2.6 : g.why === "trade" ? 1.4 : g.to.kind === "place" ? 0.4 + canCarry(w, people) / N.goodsHour / Math.max(1, people.length * 0.45) : 1);
 /** What sending them would mean, before you do. */
 export function reckon(w: World, g: Going): { there: number; back: number; stay: number; due: number; dark: boolean; carry: number; wake: number; stop: string | null } {
-  const people = g.people.map((id) => w.people[id]).filter(Boolean), stop = !people.length ? "nobody's going" : people.find((p) => !canGo(w, p)) ? `${people.find((p) => !canGo(w, p))!.name} isn't fit to go` : null;
-  if (!people.length) return { there: 0, back: 0, stay: 0, due: w.t, dark: false, carry: 0, wake: 0, stop };
+  const mine = g.people.map((id) => w.people[id]).filter(Boolean), stop = !mine.length ? "nobody's going" : mine.find((p) => !canGo(w, p)) ? `${mine.find((p) => !canGo(w, p))!.name} isn't fit to go` : null, people = g.friend ? [...mine, w.people[g.friend.who]] : mine;
+  if (!mine.length) return { there: 0, back: 0, stay: 0, due: w.t, dark: false, carry: 0, wake: 0, stop };
   const far = wayTo(w, g.to), there = hoursTo(w, far, people, g.how), stay = stays(w, g, people), back = hoursTo(w, far, people, g.how, w.t + there + stay), due = w.t + there + stay + back;
   let dark = false;
   for (let t = w.t; t < due; t += 0.5) if (isDark(t)) dark = true;
@@ -66,11 +67,12 @@ export function send(w: World, g: Going): Party | null {
   const r = reckon(w, g);
   if (r.stop) return null;
   if (g.people.includes(w.passing?.who ?? "")) w.passing = null;
+  const all = g.friend ? [...g.people, g.friend.who] : g.people.slice();
   const p: Party = {
-    id: newId(w, "g"), people: g.people.slice(), all: g.people.slice(), to: { ...g.to, at: standAt(g.to) }, why: g.why, how: g.how, trouble: g.trouble, left: w.t, due: r.due, state: "out", since: w.t, far: r.there, got: noStores(), keys: [], implants: [], papers: [],
+    id: newId(w, "g"), people: all.slice(), all, ...(g.friend ? { friend: { ...g.friend } } : {}), to: { ...g.to, at: standAt(g.to) }, why: g.why, how: g.how, trouble: g.trouble, left: w.t, due: r.due, state: "out", since: w.t, far: r.there, got: noStores(), keys: [], implants: [], papers: [],
     with: g.with ?? null, stay: r.stay, street: false, orders: null, behind: 0, late: false,
   };
-  for (const id of g.people) {
+  for (const id of all) {
     w.people[id].out = p.id;
     w.people[id].last.out = w.t;
   }
@@ -94,7 +96,8 @@ export function partiesGo(w: World, h: number) {
   for (const g of w.parties.slice()) {
     const people = partyPeople(w, g);
     if (!people.length) {
-      if (w.t > g.due + 2) nobodyBack(w, g);
+      if (g.friend && w.t >= g.due) partWays.alone(w, g);
+      else if (w.t > g.due + 2) nobodyBack(w, g);
       continue;
     }
     if (w.t > g.due + 1.5 && !g.late) g.late = true;
@@ -353,8 +356,11 @@ export const atCamp: { go: (w: World, g: Party) => void } = { go: (w, g) => turn
 // ------------------------------------------------------------------------------------------ and home again
 /** Filled in by bell.ts, which knows what to do when there's a crowd between them and the gate. False if nobody got in. */
 export const atGate: { go: (w: World, g: Party) => boolean } = { go: () => true };
+/** Somebody of another camp's who came along: what they take, and what's said, before they go home. Put in by lent.ts. */
+export const partWays: { go: (w: World, g: Party) => void; alone: (w: World, g: Party) => void } = { go: () => {}, alone: () => {} };
 export function home(w: World, g: Party) {
   if (!atGate.go(w, g)) return;
+  if (g.friend) partWays.go(w, g);
   const people = partyPeople(w, g), h = w.t - g.left, before = w.news.length, s = w.home.stores, cap2 = capacity(w);
   w.parties.splice(w.parties.indexOf(g), 1);
   if (people.some((p) => p.id === w.passing?.who)) w.passing = null; // what's said on the road is said on the road
@@ -444,7 +450,7 @@ teach({
   drawoff: (w, c) => {
     const g = of(w, c), n = facing(c);
     if (!g) return;
-    const people = partyPeople(w, g), p = best(people, (x) => stat(w, x, "speed") + x.nature.brave), r = dice(w), was = asTheyWere(w, g);
+    const people = partyPeople(w, g), p = best(people, (x) => (isMachine(x) ? -99 : stat(w, x, "speed") + x.nature.brave)), r = dice(w), was = asTheyWere(w, g);
     against(p, { brave: 2, kind: 1 }, 4);
     learn(p, "scouting", 0.3);
     if (r.chance(clamp(runOdds(w, [p], n) + 0.12, 0.1, 0.95))) {

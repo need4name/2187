@@ -36,9 +36,9 @@ const wordsOf = (line: Line) => lines[line] as { by: string; says?: string; one?
 
 /** One of them says something. `n` picks between the words for one and for more; `not` can't be the one speaking. */
 export function say(people: Person[], line: Line, with_: { in?: string; count?: string; who?: string; n?: number; not?: string } = {}): Said {
-  const l = wordsOf(line);
-  const able = people.filter((p) => p.who !== with_.not);
-  const speaker = able.find((p) => jobOf(people.indexOf(p), people.length) === l.by) ?? able[0] ?? people[0];
+  const l = wordsOf(line), all = people.filter((p) => !p.it);
+  const able = all.filter((p) => p.who !== with_.not);
+  const speaker = able.find((p) => jobOf(all.indexOf(p), all.length) === l.by) ?? able[0] ?? all[0] ?? people[0];
   const words = l.says ?? (with_.n === 1 ? l.one! : l.more!);
   return { line, who: speaker.who, says: words.replace("{in}", with_.in ?? "").replace("{count}", with_.count ?? "").replace("{who}", with_.who ?? "") };
 }

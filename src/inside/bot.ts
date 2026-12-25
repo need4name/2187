@@ -5,13 +5,13 @@ import { N } from "../world/content";
 import type { Rng } from "../lineage/rng";
 import { gridOf, reach, SHUT, straight, WALL } from "./floor";
 import { getOut, give, halt, offersAt, type Offer } from "./offers";
-import { about, busy, canGet, here, lightness, outdoors, personOf, pickTurns, roomIn, standing, strikeOdds, turn } from "./rules";
+import { busy, canGet, here, lightness, outdoors, personOf, pickTurns, mine, roomIn, standing, strikeOdds, turn } from "./rules";
 import { creepOn, lanterns } from "./thief";
 import type { Beat, Inside, Mate } from "./types";
 
 export type Manner = "careful" | "careless" | "monkey";
 /** Things that make anybody stop and think again. */
-export const STOPS: ReadonlySet<Beat["is"]> = new Set(["woke", "after", "seen", "hurt", "bitten", "lost", "arrive", "spotted", "locked", "stuck", "broke", "full", "wary"]);
+export const STOPS: ReadonlySet<Beat["is"]> = new Set(["woke", "after", "seen", "hurt", "bitten", "lost", "arrive", "spotted", "locked", "stuck", "broke", "full", "wary", "bolts", "leads"]);
 
 export class Own {
   private left = new Set<number>();
@@ -20,7 +20,7 @@ export class Own {
 
   /** Give everybody their next orders. */
   think(w: World): void {
-    const i = w.inside!, all = about(i);
+    const i = w.inside!, all = mine(i);
     if (i.over || !all.length) return;
     if (i.camp && this.manner === "careful") return this.thieve(w);
     halt(w);
@@ -49,7 +49,7 @@ export class Own {
   }
   /** Over somebody's wall: the two lightest on their feet go in, and the rest keep out of the light. */
   private thieve(w: World): void {
-    const i = w.inside!, all = about(i), team = all.slice().sort((a, b) => lightness(w, personOf(w, b)) - lightness(w, personOf(w, a))).slice(0, 2);
+    const i = w.inside!, all = mine(i), team = all.slice().sort((a, b) => lightness(w, personOf(w, b)) - lightness(w, personOf(w, a))).slice(0, 2);
     if (i.spotted.length || i.turn > 260 || all.some((m) => personOf(w, m).hurt > 45)) return this.leave(w, i.spotted.length > 0);
     // one lock and nobody's yard to cross: they go round the back, if there's anybody with them who could get it open
     if (i.round && !this.rounds && all.every((m) => outdoors(i, m.at) && i.room[m.at] === i.room[i.round!.front])) {
@@ -108,7 +108,7 @@ export class Own {
     return this.waits % 9 !== 0;
   }
   private leave(w: World, quick = false) {
-    const i = w.inside!, near = standing(i).some((o) => o.seen && o.is < 2 && about(i).some((m) => straight(i.w, m.at, o.at) < 7)), o = getOut(w, quick ? "run" : this.manner === "careful" && near ? "creep" : "walk");
+    const i = w.inside!, near = standing(i).some((o) => o.seen && o.is < 2 && mine(i).some((m) => straight(i.w, m.at, o.at) < 7)), o = getOut(w, quick ? "run" : this.manner === "careful" && near ? "creep" : "walk");
     if (o) give(w, o);
     else i.over = i.over || !here(i).length;
   }
@@ -118,7 +118,7 @@ export class Own {
     return l.find((o) => o.id === "grab") ?? l.find((o) => o.id === "walk") ?? l.find((o) => !["throw", "ring", "run"].includes(o.id)) ?? null;
   }
   private next(w: World): Offer | null {
-    const i = w.inside!, careful = this.manner === "careful", all = about(i), g = gridOf(i), lead = all[0];
+    const i = w.inside!, careful = this.manner === "careful", all = mine(i), g = gridOf(i), lead = all[0];
     const { far } = reach(g, [lead.at], (a, b, what) => (what === WALL || (g.solid[b] && b !== lead.at) ? Infinity : what === SHUT ? 4 : outdoors(i, b) && !outdoors(i, a) ? 30 : 1));
     // first anything asleep that they came to deal with
     if (i.clear) for (const o of standing(i).filter((q) => q.seen && !this.left.has(-q.id - 1)).sort((a, b) => straight(i.w, lead.at, a.at) - straight(i.w, lead.at, b.at))) {
@@ -170,7 +170,7 @@ export class Own {
     if (r.chance(0.02) || i.turn > 300) return this.leave(w, r.chance(0.5));
     if (r.chance(0.1)) return;
     for (let k = 0; k < 12; k++) {
-      const t = r.chance(0.35) && i.piles.length ? r.pick(i.piles).at : r.chance(0.3) && i.others.length ? r.pick(i.others).at : r.int(0, i.w * i.h - 1), l = offersAt(w, t, r.chance(0.4) ? r.pick(about(i)).who : null, r.chance(0.2) ? r.pick(i.doors) : null);
+      const t = r.chance(0.35) && i.piles.length ? r.pick(i.piles).at : r.chance(0.3) && i.others.length ? r.pick(i.others).at : r.int(0, i.w * i.h - 1), l = offersAt(w, t, r.chance(0.4) ? r.pick(mine(i)).who : null, r.chance(0.2) ? r.pick(i.doors) : null);
       if (l.length) return give(w, r.pick(l));
     }
   }
@@ -182,7 +182,7 @@ function opensSafely(i: Inside, m: Mate): boolean {
   const { lit, door } = lanterns(i, d);
   Object.assign(d, { lock, open });
   if (door[1][m.job!.on] || door[2][m.job!.on]) return false;
-  return about(i).every((q) => !lit[1][q.at] && !lit[2][q.at] && (q !== m || (!lit[3][q.at] && !lit[4][q.at])));
+  return mine(i).every((q) => !lit[1][q.at] && !lit[2][q.at] && (q !== m || (!lit[3][q.at] && !lit[4][q.at])));
 }
 /** The whole visit, start to finish. Always ends. */
 export function playOut(w: World, own = new Own(), each?: (beats: Beat[]) => void, most = 700): number {

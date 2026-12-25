@@ -4,7 +4,8 @@ import { dateOf, dayOf } from "../world/calendar";
 import { IMPLANTS, MARKS, PASTS, PLACE, WOUNDS } from "../world/content";
 import { canFit, doctorFor, fitOdds } from "../world/lives";
 import { lastOne } from "../world/metal";
-import { abed, ageOf, athome, canGo, heavy, isChild, ours, skill, stat } from "../world/people";
+import { shareSays } from "../world/lent";
+import { abed, ageOf, athome, canGo, heavy, isChild, isMachine, ours, skill, stat } from "../world/people";
 import { bond } from "../world/ties";
 import { SKILLS, STATS, type Implant, type Job, type Nature, type Person, type Skill, type Stat, type World } from "../world/types";
 import { cap, inWords, isAre, likely, listed } from "../world/words";
@@ -58,7 +59,15 @@ const NATURE: Record<Nature, [string, string, string, string]> = {
 /** What they're like, in the two or three words anybody would use. */
 export function likeWords(p: Person): string {
   const l = (Object.keys(NATURE) as Nature[]).filter((n) => p.nature[n]).sort((a, b) => Math.abs(p.nature[b]) - Math.abs(p.nature[a])).slice(0, 3);
-  return l.length ? listed(l.map((n) => NATURE[n][p.nature[n] < 0 ? p.nature[n] + 2 : p.nature[n] + 1])) : "hard to say what they're like";
+  return l.length ? listed(l.map((n) => (n === "loyal" && p.nature.loyal === 2 && p.camp !== "home" ? "would die for theirs" : NATURE[n][p.nature[n] < 0 ? p.nature[n] + 2 : p.nature[n] + 1]))) : "hard to say what they're like";
+}
+/** What people say they're like to have beside you in a dark shop: the same things src/inside/friend.ts goes by. */
+export function besideYou({ nature: n }: Person): string {
+  const all: [boolean, string][] = [
+    [n.honest < 0 || n.loyal < 0, "count the spoons after"], [n.brave < 0, "won't stop if it goes wrong"], [n.generous < 0 && n.patient <= 0, "takes it with both arms"],
+    [n.patient < 0, "can't leave a shut door alone"], [n.loyal > 0, "last out of anywhere"], [n.brave > 0, "won't run"],
+  ];
+  return listed(all.filter(([is]) => is).slice(0, 2).map(([, says]) => says)) || "nobody's got a bad word to say";
 }
 const DOING: Record<Skill, string> = {
   lockwork: "locks", climbing: "climbing", medicine: "medicine", building: "building", shooting: "shooting", fighting: "fighting", scavenging: "finding things", hacking: "getting into machines", bargaining: "driving a bargain", scouting: "going quietly", machines: "how things work",
@@ -132,7 +141,18 @@ export function metalKnown(w: World, i: Implant): string {
   return l.join(" ");
 }
 
+/** Somebody else's: only what anybody walking beside them could tell. */
+function theirsPage(w: World, p: Person): Sheet {
+  const c = w.camps[p.camp], g = w.parties.find((q) => q.friend?.who === p.id), it = isMachine(p), age = Math.floor(ageOf(w, p)), blocks: Block[] = [];
+  blocks.push({ is: "portrait", who: p.id, words: it ? `Comes from ${c.name}. Nobody's asked how old it is.` : `From ${c.name}. ${cap(inWords(Math.round(age / 5) * 5))} or so.`, soft: it ? "" : `${cap(likeWords(p))}.` });
+  if (p.dead) return { id: `person:${p.id}`, title: p.name, blocks: [...blocks, words(`Died on ${dateOf(dayOf(p.dead.at)).says}.`)] };
+  if (!it) for (const h of health(w, p)) blocks.push(words(h.words, { bad: h.bad }));
+  if (g) blocks.push(words(`Out with ${listed(g.people.filter((x) => x !== p.id).map((x) => w.people[x].name))}, for ${shareSays(g.friend!.share)}. ${tie("Look for them", `look:party:${g.id}`)}`));
+  if (!it) for (const m of p.marks) if (MARKS[m] && !MARKS[m].hidden) blocks.push(words(`**${MARKS[m].name}.** ${MARKS[m].says}`));
+  return { id: `person:${p.id}`, title: p.name, blocks };
+}
 export function personPage(w: World, id: string): Sheet {
+  if (w.people[id].camp !== "home" && !w.people[id].away && w.camps[w.people[id].camp]) return theirsPage(w, w.people[id]);
   const p = w.people[id], age = Math.floor(ageOf(w, p)), past = PASTS[p.past], lead = p.id === w.leader, blocks: Block[] = [], child = isChild(w, p);
   const years = age < 1 ? "Not a year old yet" : `${cap(inWords(age))}`;
   blocks.push({

@@ -79,5 +79,11 @@
     "Somebody asked me my sister's name. I haven't got a sister. I went out over the back. They know my face now.",
     "They had me by the sleeve. They've still got the sleeve.",
     "A child said who's that, and everybody looked. I ran. I'm still running."
-  ]
+  ],
+  "lent_share": ["{b} counted it out on the gate, took {share}, and went home with {got}. Fair's fair.", "{share}, as agreed: {got}. {b} wouldn't stop for tea.", "{b}'s gone home with {got}. That was the deal.", "We split it on the church steps. {b} took {got}, and left us the better sack."],
+  "lent_none": ["There was nothing to count out. {b} counted it anyway.", "{b}'s gone home with what we came home with, which is wet feet.", "Nothing to split. {b} shook hands on it all the same."],
+  "lent_it": ["{b} put the bags down inside the gate, squared them up, and left. It didn't want any of it.", "{b} didn't want anything for it. It asked how many of us there'd been, this time last week.", "{b} walked them to the gate, and stood there a while after it shut.", "Not one of them looked at {b} all day. Nobody's said so out loud."],
+  "lent_alone": ["{b}'s at the gate, with one bag and nobody behind. {them} didn't get out of there.", "{b} came all the way back here first, to say it to our faces. {them} didn't get out."],
+  "lent_bolted": ["{b} went out of there like a cork, and won't have stopped till {camp}. With {what}.", "Last anybody saw of {b} was the soles of two boots, going over a wall. {b} had {what}."],
+  "lent_slipped": ["{b} isn't here. Neither's {what}.", "We counted up outside and came out one short. Then we went to look at {what}. Two short."]
 }

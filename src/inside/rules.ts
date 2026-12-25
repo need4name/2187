@@ -11,9 +11,11 @@ import { bite, cools, wound } from "../world/fights";
 import { free } from "../world/held";
 import { noStores } from "../world/home";
 import { able, against, hasMark, learn, skill, stat, strainOn } from "../world/people";
+import { wentOff } from "../world/lent";
 import { canCarry, emptied, partyPeople, type Search } from "../world/places";
 import { GOODS, type Good, type Party, type Person, type Place, type World } from "../world/types";
 import { beside, between, doorAt, doorIs, gridOf, inReach, OPEN, reach, sees, SHUT, sides, sound, steps, straight, WALL, wayBack, type Grid } from "./floor";
+import { friendGoes } from "./friend";
 import { layOut, spots, type Layout } from "./plans";
 import type { Bag, Beat, Door, Inside, Job, Mate, Other, Pace, Pile, PileOf } from "./types";
 
@@ -26,6 +28,8 @@ export const personOf = (w: World, m: Mate): Person => w.people[m.who];
 export const up = (i: Inside, m: Mate) => !m.out && !i.lost.includes(m.who);
 export const here = (i: Inside) => i.mates.filter((m) => up(i, m));
 export const about = (i: Inside) => i.mates.filter((m) => up(i, m) && !m.away);
+/** The ones who'll do as you say. */
+export const mine = (i: Inside) => about(i).filter((m) => !m.friend);
 export const standing = (i: Inside) => i.others.filter((o) => !o.down);
 /** Outside altogether: the street, or round the back. It's where you can leave from. */
 export const outdoors = (i: Inside, t: number) => !!i.rooms[i.room[t]]?.out;
@@ -54,13 +58,13 @@ export function treadOf(w: World, m: Mate, pace: Pace): number {
 const lit = (i: Inside, t: number) => !i.dark && !!i.rooms[i.room[t]]?.lit;
 /** What anybody of yours can see from where they are now: 1 for each tile. */
 export function sight(i: Inside): Uint8Array {
-  const g = gridOf(i), out = new Uint8Array(i.w * i.h), eyes = about(i).map((m) => m.at);
+  const g = gridOf(i), out = new Uint8Array(i.w * i.h), eyes = about(i).map((m) => m.at), sharp = new Set(about(i).filter((m) => m.job?.do === "watch").map((m) => m.at));
   for (let t = 0; t < out.length; t++) {
     if (i.room[t] < 0) continue;
     for (const a of eyes) {
       const d = straight(i.w, a, t);
       // a camp's wall is one you can get your eyes over
-      if ((d <= (lit(i, t) ? I.far : i.dark ? I.lamp : I.dayDark) && sees(g, a, t)) || (i.camp && d < I.guards.over && i.rooms[i.room[t]].name === "their yard" && outdoors(i, a) && i.rooms[i.room[a]].name !== "their yard")) {
+      if ((d <= (lit(i, t) ? I.far : (i.dark ? I.lamp : I.dayDark) + (sharp.has(a) ? I.watchSees : 0)) && sees(g, a, t)) || (i.camp && d < I.guards.over && i.rooms[i.room[t]].name === "their yard" && outdoors(i, a) && i.rooms[i.room[a]].name !== "their yard")) {
         out[t] = 1;
         break;
       }
@@ -233,7 +237,7 @@ function walk(w: World, i: Inside, m: Mate) {
     if (m.pace === "creep") pullTo(i, m, came);
     const r = treadOf(w, m, m.pace) + more;
     m.loud = r > 1;
-    noise(i, land, r);
+    noise(i, land, m.machine && !i.camp ? 0 : r); // they none of them stir for one of those
   } else if (!opened) m.way = []; // everywhere they could stand is taken: here will do
 }
 
@@ -266,6 +270,8 @@ export function filling(w: World, m: Mate, p: Pile, how: "fill" | "grab"): { tur
   const much = Math.min(p.much, Math.floor(roomIn(w, m) / N.heavy[p.of] + 0.001));
   return { turns: Math.max(1, Math.ceil((much * N.heavy[p.of]) / fillEach(w, m, how) - 0.05)), much };
 }
+/** Something awake that hasn't noticed them, close enough to hit: only if they're looking out for it. */
+const comes = (i: Inside, g: Grid, m: Mate) => (m.job?.do === "watch" && !m.machine ? standing(i).find((o) => o.is === 2 && o.kind !== "guard" && o.kind !== "folk" && beside(g, m.at, o.at)) : undefined);
 export const strikeOdds = (w: World, p: Person, o: Other) =>
   o.is === 0 || (o.kind === "guard" && o.is < 2)
     ? clamp(I.asleep + able(w, p, "strength", "fighting") * I.asleepEach + skill(w, p, "scouting") * 0.01 - (o.kind === "big" ? 0.16 : 0) - (o.kind === "guard" ? 0.18 : 0), 0.3, 0.97)
@@ -287,7 +293,7 @@ function fell(w: World, i: Inside, o: Other, m: Mate) {
 }
 /** One blow at one of them. */
 function strike(w: World, i: Inside, m: Mate, o: Other) {
-  const r = dice(w), p = personOf(w, m), quiet = o.is === 0 || (o.kind === "guard" && o.is < 2), hit = r.chance(strikeOdds(w, p, o));
+  const r = dice(w), p = personOf(w, m), quiet = o.is === 0 || (o.kind === "guard" && o.is < 2), hit = r.chance(clamp(strikeOdds(w, p, o) + (m.job?.do === "watch" ? I.watchHits : 0), 0, 0.98));
   learn(p, "fighting", 0.05);
   m.left = o.at % i.w < m.at % i.w || (o.at % i.w === m.at % i.w && m.left);
   say(i, { is: "blow", at: m.at, to: o.at, who: m.who, id: o.id });
@@ -445,6 +451,29 @@ function work(w: World, i: Inside, m: Mate) {
       dropAll(i, m);
       noise(i, m.at, 2);
       return void done();
+    case "watch":
+      return; // stood where they were put, looking at the way in
+    case "bind": {
+      // a sleeve, or something better if there's any in the bags
+      const q = i.mates[j.on], who = q && w.people[q.who];
+      if (!q || !up(i, q) || q.bound || (q !== m && !inReach(g, m.at, q.at))) return void done();
+      m.left = q.at % i.w < m.at % i.w || (q.at % i.w === m.at % i.w && m.left);
+      noise(i, m.at, 1);
+      if (--j.turns > 0) return;
+      const has = i.mates.find((x) => (x.bag.goods.medicine ?? 0) >= 1 && up(i, x));
+      if (has) has.bag.goods.medicine! -= 1;
+      who.hurt = Math.max(0, who.hurt - (has ? I.bindGood : I.bind) - skill(w, p, "medicine") * 0.8);
+      q.bound = true;
+      learn(p, "medicine", 0.15);
+      say(i, { is: "bound", who: q.who, at: q.at });
+      return void done();
+    }
+    case "shout":
+      noise(i, m.at, I.shoutHeard);
+      m.loud = true;
+      if (--j.turns > 0) return;
+      m.shouts = (m.shouts ?? 0) + 1;
+      return void done();
   }
 }
 
@@ -453,6 +482,7 @@ function work(w: World, i: Inside, m: Mate) {
 function noticed(i: Inside, g: Grid, o: Other): Mate | null {
   let best: Mate | null = null, near = Infinity;
   for (const m of about(i)) {
+    if (m.machine) continue;
     const d = straight(i.w, o.at, m.at), far = (m.loud ? I.notice.loud : I.notice.still) + (o.is === 3 ? 6 : 0);
     if (d > far || d >= near || !sees(g, o.at, m.at)) continue;
     best = m;
@@ -606,7 +636,7 @@ function theyGo(w: World, i: Inside, o: Other) {
     let warm = 0, by: Mate | null = null;
     for (const m of about(i)) {
       const d = straight(i.w, o.at, m.at);
-      if (d > I.warmth || !sees(g, o.at, m.at)) continue;
+      if (m.machine || d > I.warmth || !sees(g, o.at, m.at)) continue;
       warm += (d < 1.6 ? 2 : 1) * (cools(personOf(w, m)) ? 0.2 : 1);
       by ??= m;
     }
@@ -785,7 +815,8 @@ function guardGoes(w: World, i: Inside, o: Other) {
 /** Whichever of them is close enough to hit back at, the ones doing the hitting first. */
 export const threat = (i: Inside, g: Grid, m: Mate) => standing(i).filter((o) => o.is === 3 && beside(g, m.at, o.at)).sort((a, b) => Number(b.prey === m.who) - Number(a.prey === m.who) || a.hp - b.hp)[0];
 /** Everybody has something to do, or nobody's been told anything. */
-export const busy = (i: Inside) => here(i).some((m) => m.way.length > 0 || (m.job && m.job.do !== "brace") || m.away > 0);
+const STAYS: ReadonlySet<string> = new Set(["brace", "watch"]); // jobs that go on till they're told otherwise
+export const busy = (i: Inside) => here(i).some((m) => !m.friend && (m.way.length > 0 || (m.job && !STAYS.has(m.job.do)) || m.away > 0));
 export function turn(w: World): Beat[] {
   const i = w.inside!;
   if (i.over) return [];
@@ -800,19 +831,20 @@ export function turn(w: World): Beat[] {
     o.was = o.at;
     o.trail = [];
   }
-  if (i.going) for (const m of here(i)) if (!m.way.length && !m.away) leaveBy(i, m);
+  for (const m of about(i)) if (m.friend) friendGoes(w, i, m);
+  if (i.going) for (const m of here(i)) if (!m.friend && !m.way.length && !m.away) leaveBy(i, m);
   // the ones with the least far to go first, so nobody's held up behind them
   for (const m of about(i).slice().sort((a, b) => a.way.length - b.way.length)) {
     if (i.lost.includes(m.who)) continue;
-    const near = threat(i, gridOf(i), m);
+    const near = m.machine ? undefined : (threat(i, gridOf(i), m) ?? comes(i, gridOf(i), m));
     if (m.way.length) {
       walk(w, i, m);
       if (!m.way.length && !m.job) say(i, { is: "there", who: m.who, at: m.at });
-      if (i.going && outdoors(i, m.at)) {
+      if ((m.friend ? !!m.off || i.going : i.going) && outdoors(i, m.at)) {
         m.out = true;
         say(i, { is: "out", who: m.who, at: m.at });
       }
-    } else if (near && (!m.job || ["strike", "fill", "grab", "brace"].includes(m.job.do))) strike(w, i, m, near);
+    } else if (near && (!m.job || ["strike", "fill", "grab", "brace", "watch", "bind"].includes(m.job.do))) strike(w, i, m, near);
     else if (m.job) work(w, i, m);
   }
   for (const m of here(i)) if (m.away > 0 && --m.away === 0) {
@@ -834,7 +866,8 @@ export function turn(w: World): Beat[] {
   }
   look(i);
   if (i.held) letGo(w, i);
-  if (!here(i).length) i.over = true;
+  // it's over once the last of yours is out of it: anybody else catches them up
+  if (!here(i).some((m) => !m.friend)) i.over = true;
   return i.beats;
 }
 /** One of yours has got to whoever they were keeping. They get up, and they're one of the group. */
@@ -887,7 +920,7 @@ export function setOut(w: World, l: Layout, g: Party, o: Pick<Inside, "place" | 
   // down the side of the place, from the street, you can see there's a lane behind it and a door on to it
   if (i.round) i.room.forEach((r, t) => r === i.room[i.round!.back] && (i.seen[t] = 1));
   const people = partyPeople(w, g), row = Array.from({ length: l.w }, (_, x) => ((l.start / l.w) | 0) * l.w + x).sort((a, b) => Math.abs(a - l.start) - Math.abs(b - l.start) || a - b);
-  people.forEach((p, k) => i.mates.push({ who: p.id, at: row[k], was: row[k], trail: [], left: row[k] > l.start, way: [], pace: "creep", job: null, bag: newBag(), out: false, away: 0, loud: false }));
+  people.forEach((p, k) => i.mates.push({ who: p.id, at: row[k], was: row[k], trail: [], left: row[k] > l.start, way: [], pace: "creep", job: null, bag: newBag(), out: false, away: 0, loud: false, ...(g.friend?.who === p.id ? { friend: "with" as const, ...(p.looks.shape === "machine" ? { machine: true } : {}) } : {}) }));
   return i;
 }
 /** Things put where they'd be kept: most of it deep in the building, a little by the door. */
@@ -991,6 +1024,12 @@ export function comeOut(w: World): { search: Search; grade: Grade; chased: numbe
   const s: Search = { got, keys: [], implants: [], papers: [], hours: 0.2 + i.turn * I.hour, woke: i.woke, fight: null, left: false, noise: i.noise, shut: false };
   for (const m of i.mates) {
     if (i.lost.includes(m.who)) continue;
+    if (m.off) {
+      // gone, and what they had with them
+      const g = w.parties.find((x) => x.id === i.party);
+      if (g) wentOff(w, g, m.bag);
+      continue;
+    }
     for (const g of GOODS) got[g] += m.bag.goods[g] ?? 0;
     s.keys.push(...m.bag.keys);
     s.implants.push(...m.bag.implants);
@@ -1006,7 +1045,7 @@ export function comeOut(w: World): { search: Search; grade: Grade; chased: numbe
     p.keys = p.keys.filter((k) => !keys.has(k.id));
     p.implants = p.implants.filter((k) => !fitted.has(k));
     p.paper = p.paper.filter((k) => !read.has(k));
-    p.asleep = Math.max(0, p.asleep - i.killed - chased);
+    p.asleep = Math.max(0, p.asleep - i.killed - chased - (i.led ?? 0));
     if (i.doors.some((d) => (outdoors(i, d.a) || outdoors(i, d.b)) && doorIs(d))) p.open = true;
     p.known = Math.max(p.known, i.seen.some((v, t) => v && !outdoors(i, t)) ? 2 : 1) as Place["known"];
     if (emptied(p)) p.known = 3;
@@ -1045,7 +1084,7 @@ export function foretell(w: World, who: readonly { m: Mate; way: number[]; job: 
   let turns = 0, looked = false;
   const close = new Set<number>(), heard = new Set<number>(), eyes = standing(i).filter((o) => o.kind === "guard" && o.is > 0 && o.is < 3 && o.seen).map((o) => [{ at: o.at, face: o.face }, ...roundAhead(i, o, 40)]);
   marking = heard;
-  for (; turns < 40 && movers.some((q) => q.c.way.length || (q.c.job && q.c.job.do !== "brace")); turns++) {
+  for (; turns < 40 && movers.some((q) => q.c.way.length || (q.c.job && !STAYS.has(q.c.job.do))); turns++) {
     for (const q of movers.slice().sort((a, b) => a.c.way.length - b.c.way.length)) {
       if (turns) for (const o of copy.others) if (!o.down && o.is < 2 && o.kind !== "folk" && straight(copy.w, o.at, q.c.at) < 1.6) close.add(o.id);
       if (q.c.way.length) walk(w2, copy, q.c);

@@ -45,7 +45,7 @@ const turned = (p: Pixels, left: boolean, fx: number, w = p.w): Figure => (left 
 
 export type Pose = "stand" | "step" | "step2" | "low" | "lowstep" | "reach" | "raise" | "swing" | "aim" | "laid";
 /** One of yours, or one of somebody else's. `yours`: with the gold scarf. `lamp`: carrying a light. `rim`: seen you. */
-export function personAt(me: Dress, pose: Pose, left: boolean, o: { yours?: boolean; lamp?: boolean; rim?: boolean | "gold"; pack?: boolean; chip?: boolean } = {}): Figure {
+export function personAt(me: Dress, pose: Pose, left: boolean, o: { yours?: boolean | [number, number]; lamp?: boolean; rim?: boolean | "gold"; pack?: boolean; chip?: boolean } = {}): Figure {
   const hood = me.shape === "hood", low = pose === "low" || pose === "lowstep" || pose === "reach";
   let rows: string[];
   if (pose === "laid") rows = LAID;
@@ -61,7 +61,7 @@ export function personAt(me: Dress, pose: Pose, left: boolean, o: { yours?: bool
   }
   if (o.lamp && !low) rows = rows.map((r, j) => (j >= 13 && j < 17 ? r.padEnd(13, ".").slice(0, 11) + ["yyy", "yYy", "yYy", "yyy"][j - 13] : r));
   const p = cut(rows, {
-    h: col(me.hair), H: shift(me.hair, -1), f: col(`${me.skin}:2`), F: col(`${me.skin}:1`), e: col("ink:1"), g: col("gold:3"), G: col("gold:2"), C: col(me.cloth), c: shift(me.cloth, -1), d: shift(me.cloth, -2),
+    h: col(me.hair), H: shift(me.hair, -1), f: col(`${me.skin}:2`), F: col(`${me.skin}:1`), e: col("ink:1"), g: Array.isArray(o.yours) ? o.yours[0] : col("gold:3"), G: Array.isArray(o.yours) ? o.yours[1] : col("gold:2"), C: col(me.cloth), c: shift(me.cloth, -1), d: shift(me.cloth, -2),
     l: col("dust:1"), L: col("dust:0"), b: col("ink:2"), p: col("wood:3"), P: col("wood:1"), w: col("dust:4"), W: col("wood:3"), k: col("ink:3"), y: col("gold:2"), Y: col("gold:4"),
   }, o.rim ? col(o.rim === "gold" ? "gold:3" : "red:3") : 0);
   // whatever's in their head, lit up behind the eye

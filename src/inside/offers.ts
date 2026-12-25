@@ -4,9 +4,9 @@ import data from "../content/world/inside.json";
 import { able, stat } from "../world/people";
 import type { World } from "../world/types";
 import { CALLED, inWords } from "../world/words";
-import { BARS, between, doorAt, doorIs, gridOf, inReach, OPEN, reach, sees, SHUT, sides, steps, straight, WALL, wayBack } from "./floor";
-import { about, drillTurns, filling, foretell, I, kickTurns, leaveBy, locked, outdoors, personOf, pickTurns, pileAt, roomIn, shotOdds, spread, standing, strikeOdds, wayTo, type Told } from "./rules";
-import type { Door, Inside, Job, Mate, Other, Pace, Pile } from "./types";
+import { BARS, between, doorAt, doorIs, gridOf, inReach, OPEN, reach, sees, SHUT, sides, sound, steps, straight, WALL, wayBack } from "./floor";
+import { about, mine, drillTurns, filling, foretell, I, kickTurns, leaveBy, locked, outdoors, personOf, pickTurns, pileAt, roomIn, shotOdds, spread, standing, strikeOdds, wayTo, type Told } from "./rules";
+import type { Door, Inside, Job, Mate, Other, Pace, Pile, Role } from "./types";
 
 export interface Order {
   m: Mate;
@@ -24,6 +24,8 @@ export interface Offer {
   told: Told;
   /** everybody out */
   out?: boolean;
+  /** what somebody else's person is being asked for */
+  role?: Role;
 }
 const SAYS = data.offers;
 const n = inWords, turns = (k: number) => (k <= 1 ? "a moment" : `${n(k)} turns`);
@@ -50,7 +52,7 @@ function standsBy(i: Inside, at: number): number[] {
   return out;
 }
 /** One of them to a spot from which they can reach it, by the shortest way. */
-function toReach(i: Inside, m: Mate, at: number, not: ReadonlySet<number> = new Set()): number[] | null {
+export function toReach(i: Inside, m: Mate, at: number, not: ReadonlySet<number> = new Set()): number[] | null {
   if (inReach(gridOf(i), m.at, at) && !not.has(m.at)) return [];
   let best: number[] | null = null;
   for (const s of standsBy(i, at)) {
@@ -248,7 +250,7 @@ const paces = (i: Inside): Pace[] => (standing(i).some((o) => o.is === 3) ? ["ru
 export const waysOut = (w: World): Offer[] => paces(w.inside!).map((p) => getOut(w, p)).filter((o): o is Offer => !!o);
 /** Everybody out, by the nearest way, at whatever pace. */
 export function getOut(w: World, pace: Pace): Offer | null {
-  const i = w.inside!, orders: Order[] = about(i).map((m) => {
+  const i = w.inside!, orders: Order[] = mine(i).map((m) => {
     const c = { ...m, way: [] as number[] };
     leaveBy(i, c);
     return { m, way: c.way, job: null };
@@ -259,7 +261,9 @@ export function getOut(w: World, pace: Pace): Offer | null {
 }
 /** What can be done about a tile, or a door: `who` is one of them, or everybody. */
 export function offersAt(w: World, at: number, who: string | null, door: Door | null = null): Offer[] {
-  const i = w.inside!, all = about(i).filter((m) => !who || m.who === who);
+  const i = w.inside!, ours = mine(i), one = who && ours.some((m) => m.who === who) ? who : null, free = ours.filter((m) => m.job?.do !== "watch");
+  // whoever's keeping watch stays put, unless it's them you've picked out or there's nobody else
+  const all = one ? ours.filter((m) => m.who === one) : free.length ? free : ours;
   if (!all.length || i.over) return [];
   if (i.uses && !standing(i).some((q) => q.at === at && q.seen && q.kind !== "folk")) {
     const l = useOffers(w, i, all, at);
@@ -309,9 +313,46 @@ export function offersAt(w: World, at: number, who: string | null, door: Door | 
   const d = lockedOnWay(i, all[0].at, to);
   return d ? [...doorOffers(w, i, all, d), ...l] : l;
 }
+/** What one of them could do without going anywhere: yours, or somebody you can only ask. */
+export function offersFor(w: World, who: string): Offer[] {
+  const i = w.inside!, m = about(i).find((q) => q.who === who), out: Offer[] = [];
+  if (!m || i.over || i.calm || i.uses) return out;
+  const p = personOf(w, m), told = (orders: Order[], pace: Pace = "creep") => foretell(w, orders, pace);
+  if (m.friend) {
+    const brave = m.machine || p.nature.brave >= 0, street = i.room.findIndex((r) => r === 0), t = told([{ m: { ...m, at: street } as Mate, way: [], job: { do: "shout", on: street, turns: 1 } }]);
+    const roles: [Role, string][] = [
+      ["with", m.machine ? "carries what it's given" : p.nature.generous < 0 && p.nature.patient <= 0 ? "with both arms out" : p.nature.patient < 0 ? "and touches everything" : "and carries what they can"],
+      ["door", m.machine ? "nothing will look at it" : brave ? "hits whatever comes in" : "till something comes in"],
+      ["noise", i.camp ? "their guards go and look" : t.wakes + t.comes ? `${n(t.wakes + t.comes)} of these go to it, and get walked off` : "whatever's up goes to it"],
+    ];
+    for (const [role, note] of roles) if (role !== m.friend) out.push({ id: `role:${role}`, says: SAYS[`role_${role}` as "role_with"].replace("{who}", p.name), note, bad: false, pace: "creep", orders: [], told: { ...t, heard: role === "noise" ? shoutHeard(i, street) : [] }, role });
+    return out;
+  }
+  if (m.job?.do !== "watch") {
+    const orders: Order[] = [{ m, way: [], job: { do: "watch", on: m.at, turns: 1 } }];
+    out.push({ id: "watch", says: SAYS.watch, note: "stays put, and hits the first thing through", bad: false, pace: "creep", orders, told: { turns: 1, stirs: 0, wakes: 0, comes: 0, close: 0, watched: false, heard: [] } });
+  }
+  // whoever's worst off, within arm's reach
+  const g = gridOf(i), poorly = about(i).filter((q) => !q.bound && !q.machine && personOf(w, q).hurt > 13 && (q === m || inReach(g, m.at, q.at))).sort((a, b) => personOf(w, b).hurt - personOf(w, a).hurt)[0];
+  if (poorly) {
+    const orders: Order[] = [{ m, way: [], job: { do: "bind", on: i.mates.indexOf(poorly), turns: I.bindTurns } }], t = told(orders), good = i.mates.some((q) => (q.bag.goods.medicine ?? 0) >= 1);
+    out.push({ id: "bind", says: poorly === m ? SAYS.bind_me : SAYS.bind.replace("{who}", personOf(w, poorly).name), note: both(turns(I.bindTurns), good ? "with what's in the bags" : "with a sleeve", hearing(i, t, 1)), bad: false, pace: "creep", orders, told: t });
+  }
+  return out;
+}
+const shoutHeard = (i: Inside, at: number) => {
+  const far = sound(gridOf(i), at, I.shoutHeard + 0.01), out: number[] = [];
+  for (let t = 0; t < far.length; t++) if (far[t] <= I.shoutHeard) out.push(t);
+  return out;
+};
 /** Go on then. */
 export function give(w: World, o: Offer) {
   const i = w.inside!;
+  if (o.role) {
+    const m = i.mates.find((q) => q.friend && !q.off);
+    if (m) Object.assign(m, { friend: o.role, way: [], job: null, shouts: 0 });
+    return;
+  }
   i.going = !!o.out;
   for (const q of o.orders) {
     const m = i.mates.find((z) => z.who === q.m.who)!;
@@ -325,8 +366,8 @@ export function give(w: World, o: Offer) {
 export function halt(w: World) {
   const i = w.inside!;
   i.going = false;
-  for (const m of i.mates) {
+  for (const m of i.mates) if (!m.friend) {
     m.way = [];
-    if (!m.away && m.job?.do !== "brace") m.job = null; // whoever's got their back to a door stays there
+    if (!m.away && m.job?.do !== "brace" && m.job?.do !== "watch") m.job = null; // whoever's got their back to a door stays there
   }
 }

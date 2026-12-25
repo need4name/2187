@@ -16,7 +16,7 @@ import { dayOf, isDark, outIn } from "../world/calendar";
 import { RUN } from "../world/bell";
 import { put } from "../world/calls";
 import { KINDS, LOTS, PLACE, PLACES } from "../world/content";
-import { learn } from "../world/people";
+import { isMachine, learn } from "../world/people";
 import { clamp, dice, inTurn } from "../world/dice";
 import { strikeOdds } from "../inside/rules";
 import type { Other } from "../inside/types";
@@ -140,7 +140,7 @@ export class Foot {
           way = [...turned, ...placeAt(whole, spots[i - 1])];
         } else way = [...rest, ...placeAt(whole, spots[i - 1])];
       }
-      return { who: p.id, x, y, way, walked: i * 0.7, left: false, moving: false };
+      return { who: p.id, x, y, way, walked: i * 0.7, left: false, moving: false, ...(isMachine(p) ? { it: true } : {}) };
     });
     const last = spots[spots.length - 1] - first;
     this.string = last > 2 ? cutAt(line, last) : [];

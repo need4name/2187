@@ -3,8 +3,8 @@
 // here is saved: put the game down half way through a building and it opens with them standing where they were.
 import data from "../content/world/inside.json";
 import { Own, STOPS } from "../inside/bot";
-import { give, halt, inTheWay, offersAt, waysOut, type Offer } from "../inside/offers";
-import { about, busy, comeOut, goInside, laden, outdoors, sight, roundAhead, standing, turn, up, watched, type Grade } from "../inside/rules";
+import { give, halt, inTheWay, offersAt, offersFor, waysOut, type Offer } from "../inside/offers";
+import { about, busy, comeOut, mine, goInside, laden, outdoors, sight, roundAhead, standing, turn, up, watched, type Grade } from "../inside/rules";
 import { nextLine, reply, scene } from "../opening/rules";
 import { atDoor, bagged, settled, whisper, type Whisper } from "../tell/inside";
 import { overTheWall, raided } from "../inside/raid";
@@ -109,7 +109,7 @@ export function indoorsAct(g: Game, a: string) {
       if (m && door === null) return pick(w, u, m.who);
       // touching the same thing twice means the first thing on offer
       if (u.offers.length && u.at === at && u.door === door && !u.offers[0].bad) return choose(g, 0);
-      const l = offersAt(w, at, u.who, door === null ? null : i.doors[door]), first = l.length ? null : inTheWay(i, (about(i).find((q) => q.who === u.who) ?? about(i)[0]).at, at);
+      const l = offersAt(w, at, u.who, door === null ? null : i.doors[door]), first = l.length ? null : inTheWay(i, (mine(i).find((q) => q.who === u.who) ?? mine(i)[0] ?? about(i)[0]).at, at);
       clear(u);
       u.at = first ? first.at : at;
       u.door = first ? null : door;
@@ -144,11 +144,13 @@ export function indoorsAct(g: Game, a: string) {
       return go(u);
   }
 }
+/** Just this one: what they could do where they are, or what somebody else's person could be asked for. */
 function pick(w: World, u: Indoors, who: string) {
   if (u.run) stopHere(u);
   const was = u.who;
   clear(u);
-  u.who = was === who || !about(w.inside!).some((m) => m.who === who) || about(w.inside!).length < 2 ? null : who;
+  u.who = was === who || !about(w.inside!).some((m) => m.who === who) ? null : who;
+  if (u.who) u.offers = offersFor(w, who);
 }
 /** Hold on. They all remember what they were doing, and go on with it unless they're told something else. */
 function stopHere(u: Indoors) {
@@ -267,7 +269,7 @@ export function floorOf(g: Game): Floor | null {
     id: `${i.place}:${i.party}`, turn: i.turn, secs: u.own ? OWN : TURN, running: u.run, uses: [...(i.uses ?? []).filter((q) => q.on).flatMap((q) => q.tiles), ...(i.marks ?? [])],
     w: i.w, h: i.h, room: i.room, rooms: i.rooms, doors: i.doors, things: i.things, glass: i.glass, dark: i.dark, kind: i.kind,
     piles: i.piles.filter((p) => p.much > 0 && i.seen[p.at]),
-    mates: i.mates.filter((m) => up(i, m) && !m.away).map((m) => ({ who: m.who, trail: [m.was, ...m.trail], left: m.left, low: m.pace === "creep", does: m.job && !m.way.length ? m.job.do : null, pack: laden(w, m), on: u.who === m.who })),
+    mates: i.mates.filter((m) => up(i, m) && !m.away).map((m) => ({ who: m.who, trail: [m.was, ...m.trail], left: m.left, low: m.pace === "creep" && m.job?.do !== "watch", does: m.job && !m.way.length ? m.job.do : null, pack: laden(w, m), on: u.who === m.who, ...(m.friend ? { theirs: tintOf(w, w.people[m.who].camp), machine: !!m.machine } : {}) })),
     lost: i.mates.filter((m) => i.lost.includes(m.who)).map((m) => ({ who: m.who, at: m.at, left: m.left })),
     others: i.others.filter((o) => (o.down ? o.seen : now[o.at] || now[o.was] || (o.seen && o.is < 2))).map((o) => ({ id: o.id, trail: [o.was, ...o.trail], is: o.down ? ("down" as const) : o.is, kind: o.kind, ...(w.opening ? { name: o.name ?? (o.id < 100 ? `any:${o.id * 5 + 2}` : undefined), stopped: !!o.stopped, talks: !!i.uses?.some((q) => q.on && q.who === o.id) } : {}), cold: !!i.camp && w.camps[i.camp]?.temper === "machines", left: o.left, rags: o.rags, hair: o.hair, clear: !!now[o.at] || !!now[o.was], next: o.kind === "guard" && now[o.at] ? [o.at, ...roundAhead(i, o, 5).map((q) => q.at)].filter((t, k, l) => t !== l[k - 1]) : [] })),
     held: i.held && i.seen[i.held.at] ? i.held : null,

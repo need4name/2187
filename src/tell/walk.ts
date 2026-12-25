@@ -21,7 +21,7 @@ export function walkView(g: Game, f: Foot, v: View): View {
     : f.chased ? (near(f.street).filter((d) => d.mood === "after").length === 1 ? "*It's after us.*" : "*They're after us.*") : out ? `For ${p.to.kind === "spot" ? (bound === "out there" ? "somewhere out there" : bound) : bound}. Back by ${clock(p.due)}.` : `On the way home${p.late ? ", and late" : ""}.`;
   const faces: Face[] = f.street.people.map((q, i): Face => {
     const s = w.people[q.who];
-    return { who: q.who, name: s.name, says: s.hurt > 42 ? "hurt" : jobOf(i, f.street.people.length).replace("goes alone", "alone"), bad: s.hurt > 42, act: `open:person:${q.who}` };
+    return { who: q.who, name: s.name, says: s.hurt > 42 ? "hurt" : q.it ? "carries" : jobOf(i, f.street.people.length).replace("goes alone", "alone"), bad: s.hurt > 42, act: `open:person:${q.who}` };
   });
   const tags: Choice[] = f.tags ? PACES.map((pace): Choice => {
     const t = f.tags!.find((q) => q.pace === pace)!;

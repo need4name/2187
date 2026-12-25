@@ -247,6 +247,13 @@ export interface Party {
   walked?: number; // how far from home they are by the string, while they're being walked
   holds?: number; // sitting it out behind a door that shuts, till then
   rush?: boolean; // running for home, whatever's in the way
+  friend?: Lent; // somebody of another camp's, come along: the last of `people`
+}
+/** Somebody from another camp who'd come out with you, and how much of what's found they'd want for it. */
+export interface Lent {
+  who: string;
+  camp: string;
+  share: number; // 0 to 1
 }
 
 // --- somebody needs you

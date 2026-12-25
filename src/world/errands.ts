@@ -8,6 +8,7 @@ import { bestDeal, likeOf, strike } from "./camps";
 import { GROUNDS, KINDS, PLACE, PLACES, TIERS, YARD } from "./content";
 import { dice } from "./dice";
 import { POST_GIVES, bedsOf, costOf, lasts, makes, needs, start, worst } from "./home";
+import { couldCome } from "./lent";
 import { toStart } from "./keys";
 import { apart } from "./land";
 import { athome, canGo, heads, isChild, ours } from "./people";
@@ -57,7 +58,9 @@ export function errands(w: World, how: Manner) {
     const size = Math.min(can.length, leave - 3, (w.places[id].heard ?? 5) > 15 ? 2 : 3);
     const g: Going = { people: can.slice(0, Math.max(2, size)).map((p) => p.id), to: { kind: "place", id, at: PLACE[id].stand }, why: x.g as For, how: care === "careful" ? "as usual" : rand() < 0.4 ? "for everything" : "as usual", trouble }, r = reckon(w, g);
     if (r.stop || (care === "careful" && r.dark && x.how < 4)) continue;
-    send(w, g);
+    // whoever's playing might ask somebody else's along. Nobody gives a share away while your back's turned
+    const along = trouble === "call" && rand() < 0.35 ? couldCome(w, g.to, g.why) : [];
+    send(w, along.length ? { ...g, friend: along[Math.floor(rand() * along.length)] } : g);
   }
   // --- a key, and somewhere known that it fits. Never without being told to: only whoever's playing sends anybody to do that
   const lock = trouble === "call" && w.parties.length < 1 && rand() < 0.3 ? toStart(w) : null;

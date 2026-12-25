@@ -39,6 +39,12 @@ export function situation(w0: World, id: string): { w: World; c: Call | null } {
     n: "4", party: "g1", side: "on the north side", about: "a dozen", days: "Three days", place: "the chemist's", ears: "likely", rounds: "likely", blame: "might", water: "unlikely", price: "twenty food", pays: "food 20", hides: "likely", runs: "likely", fights: "somebody would get hurt", sleeps: "something might wake", clears: "they'd manage that", creeps: "likely", by: "nine", later: "half past ten", cut: "could go either way", limb: "likely enough", what: "4 food", trace: "", them: "station", other: "station", how: "by force", was: "Celia", one: "the tape", two: "the wire", p: `${PAIRS[0].a}|${PAIRS[0].b}`,
     ...Object.fromEntries([...new Set(JSON.stringify([e.says, e.where, e.tags]).match(/\{\w\}|\b[a-d]\b/g) ?? [])].map((x) => x.replace(/[{}]/g, "")).filter((x) => /^[a-dl]$/.test(x) && !e.who?.[x]).map((x, i) => [x, (id.startsWith("turns_") || (id === "born" && x === "c") ? people[3] : (people.slice(3)[i] ?? people[0])).id])),
   };
+  if (id.startsWith("lent_") && k) {
+    // it's one of theirs it's about
+    const p = w.people[k.seconds[0]];
+    Object.assign(given, { b: p.id, odds: "likely enough" });
+    if (id === "lent_bitten") p.bite = { at: w.t - 2, where: "arm", days: 4, known: true, gone: false };
+  }
   const party = id in DECKS.street ? "g1" : undefined;
   // if nobody here fits the part, somebody else plays it
   const c = put(w, id, { who: given, camp, party }) ?? put(w, id, { who: { ...given, ...Object.fromEntries(Object.keys(e.who ?? {}).map((x, i) => [x, (people.slice(3)[i] ?? people[0]).id])) }, camp, party });

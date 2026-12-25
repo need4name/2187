@@ -18,6 +18,8 @@ export interface Person {
   walked: number;
   left: boolean;
   moving: boolean;
+  /** a machine, come along: they none of them ever turn round for it */
+  it?: boolean;
 }
 
 /** asleep: on its feet in the shade, folded over, and hard of hearing. wandering: hasn't noticed anyone. after: has
@@ -209,7 +211,7 @@ export function step(s: Street, nav: Nav, going: Going | null): { street: Street
   const people = going ? follow(s.people, pointAlong(going.walk, at), going.pace, nav) : s.people.map((p) => (p.moving ? { ...p, moving: false } : p));
   const loud = going ? R.heard[going.pace] * (s.loud ?? 1) : 0;
   // inside your own walls nobody can hear them, or get at them
-  const out = people.filter((p) => !atHome(s.home, p.x, p.y)), making = out.filter((p) => p.moving);
+  const out = people.filter((p) => !p.it && !atHome(s.home, p.x, p.y)), making = out.filter((p) => p.moving);
 
   // nests: the first noise stirs them, the next wakes them, a while of quiet lets them settle
   const woken: Dead[] = [];

@@ -49,8 +49,8 @@ function figure(rows: string[], keys: Record<string, number>): Pixels {
   return p;
 }
 
-/** Somebody on the map. `low` = creeping; `stride` = mid-step; `yours` = with the gold scarf. */
-export function figureOf(me: Dress, low: boolean, stride: boolean, left: boolean, yours: boolean): Figure {
+/** Somebody on the map. `low` = creeping; `stride` = mid-step; `yours` = with the gold scarf, or whoever's it's in the colours of. */
+export function figureOf(me: Dress, low: boolean, stride: boolean, left: boolean, yours: boolean | [number, number]): Figure {
   const machine = me.shape.startsWith("machine") ? (MACHINE[me.shape] ?? MACHINE["machine:porter"]) : null;
   if (machine) {
     const p = figure(machine[stride ? 1 : 0], { D: col("dust:4"), d: col("dust:2"), k: col("ink:1"), C: col("cyan:3"), w: col("wood:3"), l: col("sand:2"), s: col("dust:1") });
@@ -66,7 +66,7 @@ export function figureOf(me: Dress, low: boolean, stride: boolean, left: boolean
   }
   const p = figure(rows, {
     h: col(me.hair), f: col(`${me.skin}:2`), F: col(`${me.skin}:1`), C: col(me.cloth), c: shift(me.cloth, -1), d: shift(me.cloth, -2), l: col("dust:1"), L: col("dust:0"), b: col("ink:1"), p: col("wood:2"), P: col("wood:1"),
-    g: col("gold:3"), G: col("gold:2"),
+    g: Array.isArray(yours) ? yours[0] : col("gold:3"), G: Array.isArray(yours) ? yours[1] : col("gold:2"),
   });
   return { ...(left ? mirror(p) : p), fx: 5, fy: p.h - 2 };
 }

@@ -1,7 +1,7 @@
 // A camp's own colour over everything inside its wall (agreed: art/ui/telling_them_apart.png). Light and dark stay as they
 // are; the colour leans. Shadows still fall one palette step at a time.
 import type { Pixels } from "../art/pixels";
-import { darker, everyColour } from "../map/palette";
+import { col, darker, everyColour } from "../map/palette";
 import type { Tint } from "./look";
 
 type C = [number, number, number];
@@ -26,6 +26,8 @@ export function tinted(t: Tint, px: number): number {
   }
   return out;
 }
+/** A scarf in a camp's colour, light and dark: for one of theirs who's out with you. Yours are gold. */
+export const scarfOf = (t: Tint): [number, number] => [tinted(t, tinted(t, tinted(t, col("dust:4")))), tinted(t, tinted(t, tinted(t, col("dust:2"))))];
 const plain = new Map<number, [Tint, number]>();
 for (const t of Object.keys(LEAN) as Tint[]) for (const c of everyColour()) plain.set(tinted(t, c), [t, c]);
 /** One step darker, whichever camp it's in. */

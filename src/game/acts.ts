@@ -19,11 +19,12 @@ import { able, athome, canGo, stat } from "../world/people";
 import { tieUp, thinker } from "../world/story";
 import { streetAt } from "../world/streets";
 import { reckon, send, standAt, turnBack } from "../world/trips";
+import { couldCome } from "../world/lent";
 import { partyPeople } from "../world/places";
 import { GOODS, POSTS, type For, type Good, type How, type Job, type Person, type Post, type Tell, type Trouble, type World } from "../world/types";
 import { cap, capitals } from "../world/words";
 import { clock } from "../tell/home";
-import { HOWS, TROUBLES, whys, wouldGo, wouldPass } from "../tell/going";
+import { friendIn, HOWS, TROUBLES, whys, wouldGo, wouldPass } from "../tell/going";
 import { waits } from "../tell/blocks";
 import { ourSide } from "../tell/camps";
 import { enter, indoorsAct } from "./indoors";
@@ -334,6 +335,10 @@ function plan(g: Game, what: string, which: string) {
     case "how":
       p.how = HOWS.some((h) => h.how === which) ? (which as How) : after(HOWS.map((h) => h.how), p.how);
       return;
+    case "friend":
+      p.friend = couldCome(w, p.to, p.why).find((l) => l.who === which) ?? null;
+      ui.pages = [];
+      return;
     case "trouble":
       p.trouble = TROUBLES.some((t) => t.trouble === which) ? (which as Trouble) : after(TROUBLES.map((t) => t.trouble), p.trouble);
       return;
@@ -352,7 +357,7 @@ function plan(g: Game, what: string, which: string) {
       return;
     case "send": {
       if (w.parties.length >= MOST_OUT) return;
-      const r = reckon(w, p), out = r.stop ? null : send(w, { people: p.people, to: { ...p.to, id: p.to.kind === "spot" ? whereName(p) : p.to.id }, why: p.why, how: p.how, trouble: p.trouble, with: p.why === "trade" ? p.with : null });
+      const r = reckon(w, { ...p, friend: friendIn(w, p) }), out = r.stop ? null : send(w, { people: p.people, to: { ...p.to, id: p.to.kind === "spot" ? whereName(p) : p.to.id }, why: p.why, how: p.how, trouble: p.trouble, with: p.why === "trade" ? p.with : null, friend: friendIn(w, p) });
       if (!out) return;
       ui.plan = null;
       ui.pages = [];

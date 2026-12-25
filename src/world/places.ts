@@ -158,6 +158,10 @@ export function searchPlace(w: World, id: string, people: Person[], want: string
   return out;
 }
 
-export const partyPeople = (w: World, g: Party) => g.people.map((id) => w.people[id]).filter((p) => p && !p.dead);
+/** Whoever's still on their feet in a group. Somebody else's person on their own isn't a group of yours any more. */
+export const partyPeople = (w: World, g: Party) => {
+  const l = g.people.map((id) => w.people[id]).filter((p) => p && !p.dead);
+  return !g.friend || l.some((p) => p.camp === "home") ? l : [];
+};
 export const shaken = (people: Person[], much: number) => people.forEach((p) => strainOn(p, much));
 export type { Where };

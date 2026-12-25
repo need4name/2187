@@ -3,7 +3,7 @@
 import { dayOf } from "./calendar";
 import { IMPLANTS, N, WOUNDS } from "./content";
 import { clamp, dice, sum } from "./dice";
-import { able, hasMark, learn, mark, skill, stat, strainOn } from "./people";
+import { able, hasMark, isMachine, learn, mark, skill, stat, strainOn } from "./people";
 import type { Person, World } from "./types";
 
 export interface Fight {
@@ -43,7 +43,7 @@ const HEAVY: [string, number][] = [["ribs", 3], ["head", 2], ["limp", 1.6], ["ha
  *  not. `held`: how well the place helps them (a doorway, a wall), 0 to 1. */
 export function scuffle(w: World, people: Person[], n: number, how: { run?: boolean; held?: number; guns?: boolean; most?: number } = {}): Fight {
   const r = dice(w), out: Fight = { killed: 0, left: n, hurt: [], bitten: [], lost: [], rounds: 0, away: false, noise: 10 }, held = how.held ?? 0;
-  const up = people.filter((p) => !p.dead);
+  const up = people.filter((p) => !p.dead && !isMachine(p)); // they never go near one of those, and it never lifts a hand
   for (let i = 0; i < (how.most ?? 14) && out.left > 0 && up.length; i++) {
     if (how.run && i > 0 && r.chance(0.28 + (Math.min(...up.map((p) => stat(w, p, "speed"))) - 3) * 0.07 + (hasMark(up[0], "cockroach") ? 0.2 : 0))) {
       out.away = true;
@@ -95,7 +95,7 @@ export function scuffle(w: World, people: Person[], n: number, how: { run?: bool
 /** People against people. Both sides stop when it's costing too much: `nerve` is how long the others stick at it. */
 export function battle(w: World, people: Person[], theirs: { n: number; good: number; nerve: number }, how: { held?: number; settlers?: number } = {}): Fight & { won: boolean; settlers: number } {
   const r = dice(w), held = how.held ?? 0, out: Fight & { won: boolean; settlers: number } = { killed: 0, left: theirs.n, hurt: [], bitten: [], lost: [], rounds: 0, away: false, noise: 60, won: false, settlers: 0 };
-  const up = people.filter((p) => !p.dead);
+  const up = people.filter((p) => !p.dead && !isMachine(p));
   let mates = how.settlers ?? 0;
   for (let i = 0; i < 12 && out.left > 0 && up.length + mates > 0; i++) {
     const power = sum(up.map((p) => 0.16 + Math.max(able(w, p, "strength", "fighting"), w.home.stores.rounds > 0 ? able(w, p, "senses", "shooting") * 1.25 : 0) * 0.038)) + mates * 0.17;

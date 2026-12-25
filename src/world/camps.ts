@@ -304,6 +304,16 @@ export const robbedLately = (w: World, c: Camp) => c.last.raided != null && w.t 
 export const guardsOn = (w: World, c: Camp, dark: boolean) => clamp(Math.round(c.people * 0.05) + Number(robbedLately(w, c)) + Number(c.temper === "machines" || c.temper === "guards") + Number(!dark), 1, 4);
 /** The chance of getting in and out unseen: what a few hundred goes at it on the floor itself came to (tools/world/raids.ts), a shade worse. */
 /** Who they'd most like it to have been: whoever they can't stand, out of the ones you know. */
+/** Somebody over there got a look at whoever you'd borrowed, and knew the face. True if that's the only face they saw. */
+export function knewThem(w: World, g: Party, spotted: readonly string[]): boolean {
+  const f = g.friend, c = w.camps[g.to.id], o = f && w.camps[f.camp];
+  if (!f || !o || !spotted.includes(f.who)) return false;
+  const only = spotted.every((id) => id === f.who);
+  c.towards[o.id] = clamp((c.towards[o.id] ?? 0) - (only ? 45 : 30), -100, 100);
+  o.towards[c.id] = clamp((o.towards[c.id] ?? 0) - 15, -100, 100);
+  if (only) because(w, o.id, `They knew ${w.people[f.who].name}, over at ${c.name}`, -6);
+  return only;
+}
 export const theySuspect = (w: World, id: string): Camp | undefined => Object.values(w.camps).filter((o) => o.id !== id && !o.gone && o.met === 2 && o.temper !== "machines").sort((a, b) => (w.camps[id].towards[a.id] ?? 0) - (w.camps[id].towards[b.id] ?? 0))[0];
 /** Out and clear, with nobody the wiser, and something in a pocket that belongs to somebody else. */
 export function clearOf(w: World, g: Party) {
@@ -344,6 +354,7 @@ export function rob(w: World, g: Party) {
 }
 function caughtAt(w: World, g: Party, share: number) {
   const c = w.camps[g.to.id], people = partyPeople(w, g), f = battle(w, people, { n: Math.max(2, Math.round(c.people * 0.24 * share * 2)), good: GOOD[c.temper] ?? 2, nerve: 0.5 }, { held: 0 });
+  knewThem(w, g, g.people);
   leftThere(w, f.lost, c.id);
   c.people = Math.max(0, c.people - f.killed);
   because(w, c.id, "You came over our wall", -34 - f.killed * 4, 0.16);
@@ -357,6 +368,7 @@ export function storm(w: World, g: Party) {
   const c = w.camps[g.to.id], people = partyPeople(w, g), wall = c.wall, friends = Object.values(w.camps).filter((o) => o.id !== c.id && !o.gone && o.pacts.some((p) => p.kind === "defence" || p.kind === "together") && (o.towards[c.id] ?? 0) < 10);
   const theirs = Math.max(2, Math.round(c.people * 0.42)), f = battle(w, people, { n: theirs, good: (GOOD[c.temper] ?? 2) * (1 + wall * 0.004), nerve: 0.55 }, { held: 0.05, settlers: friends.length * 3 });
   c.last.raided = w.t;
+  knewThem(w, g, g.people);
   leftThere(w, f.lost, c.id);
   c.people = Math.max(0, c.people - f.killed);
   w.name.hard = clamp(w.name.hard + 7, -50, 100);

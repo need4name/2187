@@ -31,7 +31,7 @@ export function leftThere(w: World, ids: readonly string[], camp: string) {
   for (const id of ids) {
     const p = w.people[id];
     if (!p || p.dead) continue;
-    if (w.camps[camp].temper === "machines" || p.id === w.leader || !r.chance(0.45)) die(w, p, "people");
+    if (w.camps[camp].temper === "machines" || p.id === w.leader || p.camp !== "home" || !r.chance(0.45)) die(w, p, "people");
     else {
       p.hurt = Math.min(p.hurt, 58);
       hold(w, p, camp);

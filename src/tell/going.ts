@@ -2,20 +2,21 @@
 import type { Plan } from "../game/types";
 import { dayOf, isDark, light, lying, weatherOf, type Sky } from "../world/calendar";
 import { knowRounds, likeOf, robbedLately, theyAre } from "../world/camps";
+import { couldCome, shareSays } from "../world/lent";
 import { GROUNDS, KINDS, PLACE } from "../world/content";
 import { POST_GIVES } from "../world/home";
 import { inside } from "../world/land";
-import { ageOf, athome, canGo } from "../world/people";
+import { ageOf, athome, canGo, isMachine } from "../world/people";
 import { heldBy } from "../world/held";
 import { emptied, partyPeople, promises } from "../world/places";
 import { knownThere, passOdds, wouldPass } from "../world/spies";
 import { streetAt } from "../world/streets";
 import { hoursTo, reckon, standAt, wayTo } from "../world/trips";
-import type { For, Good, How, Party, Person, Trouble, World } from "../world/types";
+import type { For, Good, How, Lent, Party, Person, Trouble, World } from "../world/types";
 import { CALLED, amounts, called, cap, hours, inWords, listed, roughly } from "../world/words";
 import { tie, words, type Block, type Choice, type Face, type Sheet, type Words } from "./blocks";
 import { clock } from "./home";
-import { state } from "./people";
+import { besideYou, state } from "./people";
 
 export const HOWS: { how: How; says: string; long: string }[] = [
   { how: "quietly", says: "quietly", long: "slower, and lighter bags" },
@@ -66,8 +67,22 @@ export function whereTo(w: World, to: Plan["to"]): string {
 export function sentence(w: World, p: Plan): Words {
   const who = p.people.map((id) => w.people[id]), many = who.length > 1, goes = !who.length ? tie("Nobody", "plan:who") : tie(listed(who.map((x) => x.name)), "plan:who");
   const verb = p.why === "talk" && p.to.kind === "camp" ? (many ? "walk over to" : "walks over to") : p.to.kind === "spot" && p.why !== "look" ? (many ? "go through the houses on" : "goes through the houses on") : many ? "go to" : "goes to";
+  const some = w.siege ? [] : couldCome(w, p.to, p.why), along = some.length ? `, ${tie(friendIn(w, p) ? `with ${w.people[p.friend!.who].name}, from ${w.camps[p.friend!.camp].name}` : "on their own", "open:friend")}` : "";
   const load = p.why === "trade" ? `, with ${tie(amounts(p.with) || "nothing to offer", "open:bags")}` : "";
-  return `${goes} ${verb} ${tie(whereTo(w, p.to), "plan:to")} ${tie(whySays(p.why), "plan:why")}${load}, ${tie(HOWS.find((h) => h.how === p.how)!.says, "plan:how")}. If there's trouble they ${tie(TROUBLES.find((t) => t.trouble === p.trouble)!.says, "plan:trouble")}.`.replace("they [", many ? "they [" : "they [");
+  return `${goes} ${verb} ${tie(whereTo(w, p.to), "plan:to")} ${tie(whySays(p.why), "plan:why")}${load}, ${tie(HOWS.find((h) => h.how === p.how)!.says, "plan:how")}${along}. If there's trouble they ${tie(TROUBLES.find((t) => t.trouble === p.trouble)!.says, "plan:trouble")}.`.replace("they [", many ? "they [" : "they [");
+}
+/** Whoever's been asked along, if they'd still come: it might not be that sort of trip any more. */
+export const friendIn = (w: World, p: Plan): Lent | null => (p.friend && couldCome(w, p.to, p.why).find((l) => l.who === p.friend!.who)) || null;
+/** Who'd come with them, and what they'd want for it. */
+export function friendPage(w: World, p: Plan): Sheet {
+  const l = couldCome(w, p.to, p.why), now = friendIn(w, p);
+  return {
+    id: "friend", title: "Take somebody of theirs?", under: "They'd be at the gate when you're ready. They won't be told what to do, but they can be asked.",
+    blocks: [
+      { is: "faces", faces: l.map((x) => ({ who: x.who, name: w.people[x.who].name, says: isMachine(w.people[x.who]) ? "wants nothing" : `wants ${shareSays(x.share).replace(/ of it$/, "")}`, bad: false, on: now?.who === x.who, act: `plan:friend:${x.who}` })) },
+      { is: "choices", items: [...l.map((x): Choice => ({ icon: "person", word: `${w.people[x.who].name}, from ${w.camps[x.camp].name}`, says: isMachine(w.people[x.who]) ? "never gets tired, and doesn't say much" : besideYou(w.people[x.who]), act: `plan:friend:${x.who}`, best: now?.who === x.who })), { icon: "door", word: "Nobody. Just us", says: "", act: "plan:friend:none", best: !now }] },
+    ],
+  };
 }
 /** What we know about where they're going, in a line. */
 export function about(w: World, to: Plan["to"]): string {
@@ -88,7 +103,7 @@ export function about(w: World, to: Plan["to"]): string {
 const OUT: Partial<Record<Sky, string>> = { rain: "In the rain. You don't hear them, and they don't hear you.", storm: "In this? Nothing'll hear them. Nobody'll see them, either.", scorch: "In this heat. Even the dead have more sense.", dust: "In the dust. They'd want to hold on to each other." };
 /** When they'd be back, what they could carry and how likely they are to wake something. */
 export function facts(w: World, p: Plan): { says: string; bad: boolean }[] {
-  const r = reckon(w, p), out: { says: string; bad: boolean }[] = [];
+  const r = reckon(w, { ...p, friend: friendIn(w, p) }), out: { says: string; bad: boolean }[] = [];
   if (r.stop) return [{ says: `${cap(r.stop)}.`, bad: true }];
   const tomorrow = dayOf(r.due) > dayOf(w.t), n = p.people.length;
   out.push({ says: `Back ${tomorrow ? "tomorrow, " : ""}about ${clock(r.due % 24)}${r.dark && !isDark(w.t) ? ", after dark" : ""}.`, bad: r.dark });
@@ -96,6 +111,8 @@ export function facts(w: World, p: Plan): { says: string; bad: boolean }[] {
   if (out_) out.push({ says: out_, bad: sky === "scorch" || sky === "dust" });
   if (p.to.kind !== "camp" || p.why === "trade" || p.why === "raid") if (!["look", "talk", "clear", "take", "listen"].includes(p.why)) out.push({ says: `Room in the ${n > 1 ? "bags" : "bag"} for ${Math.round(r.carry)} or so.`, bad: false });
   if (p.to.kind === "place" && w.places[p.to.id].asleep > 0 && p.why !== "look") out.push({ says: r.wake > 0.55 ? "They'll wake something." : r.wake > 0.3 ? "They might wake something." : r.wake > 0.12 ? "They probably won't wake anything." : "They won't be heard.", bad: r.wake > 0.55 });
+  const f = friendIn(w, p);
+  if (f && f.share && p.why !== "look") out.push({ says: `${w.people[f.who].name} takes home ${shareSays(f.share)}.`, bad: false });
   const left = athome(w).filter((x) => canGo(w, x) && !p.people.includes(x.id)).length;
   if (left < 3) out.push({ says: left ? `Only ${inWords(left)} left who could hold the wall.` : "Nobody left who could hold the wall.", bad: true });
   if (p.why === "listen") {

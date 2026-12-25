@@ -4,7 +4,7 @@
 // round everybody who'd hear. Put together small, in art pixels, then blown up whole, like the map.
 import type { Art } from "../art/pixels";
 import type { Tint } from "../camp/look";
-import { tinted } from "../camp/tint";
+import { scarfOf, tinted } from "../camp/tint";
 import type { Camera } from "../map/camera";
 import { col, darker } from "../map/palette";
 import { gridOf, sound, straight } from "../inside/floor";
@@ -328,7 +328,8 @@ export class Board {
     f.mates.forEach((m, k) => {
       const [x, y, d] = this.stands(m.trail, u), going = u < 1 && m.trail.length > 1, blow = of("blow", m.who), shot = of("shot", m.who), look = this.looks[m.who], left = blow || shot ? (blow ?? shot)!.to! % f.w < m.trail[m.trail.length - 1] % f.w || ((blow ?? shot)!.to! % f.w === m.trail[m.trail.length - 1] % f.w && m.left) : turned(m.trail, d, m.left);
       const pose: Pose = blow && this.at < f.secs * 1.4 ? (u < 0.45 ? "raise" : "swing") : shot && this.at < f.secs * 1.6 ? "aim" : going ? (m.low ? (Math.floor(d / 8) % 2 ? "lowstep" : "low") : Math.floor(d / 9) % 2 ? "step" : "step2") : m.does === "kick" ? (Math.floor(this.at / 0.15) % 2 && f.running ? "step" : "swing") : m.does && m.does !== "strike" ? "reach" : m.low ? "low" : "stand";
-      put(this.one(`m${m.who}/${JSON.stringify(look)}/${pose}/${left}/${m.pack}/${f.dark && k === 0}`, () => personAt(look ? dressOf(look) : anyDress("any:1"), pose, left, { yours: true, pack: m.pack, lamp: f.dark && k === 0 })), x, y);
+      if (m.machine) return put(this.one(`mg${left}`, () => machineAt(left, false)), x, y);
+      put(this.one(`m${m.who}/${JSON.stringify(look)}/${pose}/${left}/${m.pack}/${f.dark && k === 0}/${m.theirs}`, () => personAt(look ? dressOf(look) : anyDress("any:1"), pose, left, { yours: m.theirs ? scarfOf(m.theirs) : true, pack: m.pack, lamp: f.dark && k === 0 })), x, y);
     });
     for (const l of f.lost) {
       const [x, y] = corner(f.w, l.at), look = this.looks[l.who];

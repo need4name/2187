@@ -4,6 +4,7 @@ import { dayOf, hourOf, light, nextPart } from "./calendar";
 import { answer, draw, put } from "./calls";
 import { daysCamps, nightRaids } from "./camps";
 import { bell } from "./bell";
+import { daysLent } from "./lent";
 import { daysBeside } from "./beside";
 import { daysGrudges, evening } from "./grudges";
 import { daysHeld } from "./spies";
@@ -47,6 +48,7 @@ export function step(w: World, h = STEP) {
     daysHeld(w);
     daysGrudges(w);
     daysBeside(w);
+    daysLent(w);
     daysStory(w);
     morningAtHome(w);
     forget(w);

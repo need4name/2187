@@ -885,5 +885,34 @@
     { "icon": "creep", "word": "Come in quietly", "says": "there by about {later}", "do": "comein" },
     { "icon": "door", "word": "Find a door that shuts", "says": "and stay behind it till it's light", "do": "sitout", "best": "!flag:bell" },
     { "icon": "wait", "word": "Carry on. We've got a wall", "says": "", "do": "goon" }
-  ] }
+  ] },
+
+  "lent_bitten": {
+    "camp": "any", "where": "{a}, just inside the gate",
+    "says": ["It's {b}. There's a bite. {b} says it's a scratch. We both had a look at it, and it isn't.", "{b}'s been bitten. I've not said it out loud. {b}'ll be home in an hour, in a bunk, next to somebody."],
+    "tags": [
+      { "icon": "saw", "word": "Take it off, here", "says": "{odds}, and two medicine", "do": "lent cut", "best": "have:medicine>1" },
+      { "icon": "talk", "word": "Get word there first", "says": "so there's somebody stood waiting", "do": "lent told; like them 3 'You told us the truth'", "best": "!have:medicine>1" },
+      { "icon": "wait", "word": "Let {b} go home", "says": "it isn't our bunk", "do": "lent quiet; fame hard 2", "bad": true }
+    ]
+  },
+  "lent_lost": {
+    "camp": "any", "who": { "a": "speaks" }, "where": "{a}, of {camp}",
+    "says": ["I lent you {b}. I'd like to hear it from you, and not from whoever's on your wall.", "There's a bed made up here that nobody's slept in, and you know whose it is. What happened?"],
+    "tags": [
+      { "icon": "talk", "word": "Tell it the way it was", "says": "all of it", "do": "like them 9 'You told us how it was'", "best": true },
+      { "icon": "food", "word": "Send what {b} was owed", "says": "twelve food, two medicine", "do": "pay food 12; pay medicine 2; like them 17 'You paid what was owed'", "if": "have:food>18 & have:medicine>3" },
+      { "icon": "heart", "word": "Say it was quick", "says": "it wasn't", "do": "chance 0.6 { like them 7 'You said it was quick' } { like them -15 'It wasn't quick. One of yours told us' }" },
+      { "icon": "stop", "word": "People die out there", "says": "", "do": "like them -14 'What you said, when we asked'; fame hard 2", "bad": true }
+    ]
+  },
+  "lent_stopped": {
+    "camp": "machines", "who": { "a": "speaks" }, "where": "{a}, of {camp}",
+    "says": ["{b} has stopped. That's all right. Where is it, please? We'd like the parts.", "We've made a note that {b} didn't come home. There's another. Would you like it?"],
+    "tags": [
+      { "icon": "talk", "word": "Tell them where it is", "says": "", "do": "like them 5 'You told us where to look'", "best": true },
+      { "icon": "parts", "word": "Say we kept the parts", "says": "eight of them", "do": "parts 8; like them -7 'You kept the parts'" },
+      { "icon": "eye", "word": "Ask if they mind", "says": "", "do": "say 'It thought about it for exactly as long as it always does. Then it said, we have made a note of the question.'" }
+    ]
+  }
 }

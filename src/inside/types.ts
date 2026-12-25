@@ -51,7 +51,7 @@ export interface Bag {
   implants: Implant[];
   papers: string[];
 }
-export type Doing = "fill" | "grab" | "open" | "shut" | "pick" | "kick" | "drill" | "strike" | "shoot" | "throw" | "round" | "ring" | "drop" | "brace" | "use";
+export type Doing = "fill" | "grab" | "open" | "shut" | "pick" | "kick" | "drill" | "strike" | "shoot" | "throw" | "round" | "ring" | "drop" | "brace" | "use" | "watch" | "bind" | "shout";
 export interface Job {
   do: Doing;
   on: number; // a pile, a door, one of them, a thing, a use or a tile, depending
@@ -71,7 +71,14 @@ export interface Mate {
   out: boolean; // they've gone, with what they had
   away: number; // turns until they've got round the outside
   loud: boolean; // they made some noise this turn
+  bound?: boolean; // somebody's seen to them already
+  /** somebody of another camp's, and what they've been asked to do. How they do it is up to them */
+  friend?: Role;
+  machine?: boolean; // and it isn't anybody, quite: none of the dead ever look at it
+  off?: "bolts" | "slips"; // they're leaving, whatever you say
+  shouts?: number; // how often they've made a noise out there and had nothing come
 }
+export type Role = "with" | "door" | "noise";
 /** One of them: 0 asleep, 1 stirring, 2 awake, 3 after somebody. Or one of somebody else's people, on guard. Or, once,
  *  just somebody: "folk", going about their morning. */
 export interface Other {
@@ -109,7 +116,7 @@ export interface Use {
 }
 /** Something that happened this turn, for the screen to show and for whoever's speaking to mention. */
 export interface Beat {
-  is: "through" | "ajar" | "shuts" | "heard" | "noise" | "blow" | "hurt" | "bitten" | "lost" | "down" | "shot" | "missed" | "woke" | "stirs" | "after" | "seen" | "goods" | "full" | "got" | "opened" | "broke" | "stuck" | "there" | "out" | "bang" | "arrive" | "spotted" | "calls" | "thrown" | "round" | "locked" | "wary" | "used" | "turned" | "freed";
+  is: "bolts" | "leads" | "curious" | "bound" | "through" | "ajar" | "shuts" | "heard" | "noise" | "blow" | "hurt" | "bitten" | "lost" | "down" | "shot" | "missed" | "woke" | "stirs" | "after" | "seen" | "goods" | "full" | "got" | "opened" | "broke" | "stuck" | "there" | "out" | "bang" | "arrive" | "spotted" | "calls" | "thrown" | "round" | "locked" | "wary" | "used" | "turned" | "freed";
   at?: number;
   to?: number;
   r?: number; // how far a noise carries
@@ -159,6 +166,7 @@ export interface Inside {
   ringing: { at: number; left: number } | null; // somebody's set the bell off
   beats: Beat[];
   over: boolean;
+  led?: number; // how many of them somebody's gone off down the road with
   /** the day it happened: things to use, nobody hurt past mending, and for so many turns none of them has noticed you */
   uses?: Use[];
   calm?: boolean; // an ordinary morning, with nobody about who'd mind being heard

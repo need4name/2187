@@ -8,17 +8,20 @@ import { mood, roomsOf } from "./home";
 import { able, against, ageOf, athome, canGo, hasMark, isChild, learn, looksFor, makeChild, makePerson, mark, ours, skill, stat, strainOn } from "./people";
 import { teach } from "./script";
 import { bond, bondKey, closest, partnerOf, together } from "./ties";
-import type { Implant, Person, World } from "./types";
+import type { Implant, Party, Person, World } from "./types";
 import { called, cap as big, inWords, likely, listed } from "./words";
 
 export const tell = (w: World, kind: World["news"][number]["kind"], says: string, who: string | null = null) => w.news.push({ at: w.t, kind, says, who });
 
+/** What becomes of it when somebody another camp lent you doesn't go home: put in by lent.ts. */
+export const lost: { theirs: (w: World, p: Person, g?: Party) => void } = { theirs: () => {} };
 /** Somebody's gone. Everyone who loved them carries it; if they led, somebody else has to. */
 export function die(w: World, p: Person, how: string) {
   if (p.dead) return;
   p.dead = { at: w.t, how };
-  const was = p.camp === "home";
+  const was = p.camp === "home", with_ = w.parties.find((g) => g.friend?.who === p.id);
   for (const g of w.parties) g.people = g.people.filter((x) => x !== p.id);
+  if (with_ || (!was && w.siege?.guards[p.id] !== undefined)) lost.theirs(w, p, with_);
   if (!was) return;
   w.home.tally.buried++;
   // whatever was fitted to them comes home if they did

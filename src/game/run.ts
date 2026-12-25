@@ -23,7 +23,7 @@ import { prowling } from "../world/night";
 import { partyPeople } from "../world/places";
 import { lampsNear } from "../world/streets";
 import { home as cameHome } from "../world/trips";
-import { POSTS, type P, type Party, type World } from "../world/types";
+import { POSTS, type P, type Party, type Person, type World } from "../world/types";
 import { act, newLines, pass, slip } from "./acts";
 import { arrowsNear, ghostOf, Names, seesGhosts } from "./ghosts";
 import { floorOf, indoorsAct, indoorsBeat } from "./indoors";
@@ -423,8 +423,12 @@ export class Running {
     const d = this.tracks.at(this.w, p, this.g.ahead), back = p.state === "back", moving = !!this.g.ui.run;
     return people.map((q, i): Body => {
       const at = back ? Math.min(t.long, d + i * APART) : Math.max(0, d - i * APART), [x, y] = placeAt(t.line, at), [ax] = placeAt(t.line, back ? Math.max(0, at - 4) : at + 4);
-      return { who: q.id, x, y, walked: d + i * 0.7, left: ax < x, moving, yours: true };
+      return { who: q.id, x, y, walked: d + i * 0.7, left: ax < x, moving, ...this.whose(q) };
     });
+  }
+  /** One of yours, with the gold scarf; or somebody lent by another camp, with one in the colour of theirs. */
+  private whose(q: Person): Pick<Body, "yours" | "scarf"> {
+    return q.camp !== "home" && this.w.camps[q.camp] ? { yours: false, scarf: tintOf(this.w, q.camp) } : { yours: true };
   }
   moment(n: number, made: number): Moment {
     const { w, g } = this, f = this.foot, h = w.home, close = this.eye.level <= 3, eyes = this.eyes(), dead: Zed[] = [], bodies: Body[] = [], have = new Set<number>();
@@ -445,7 +449,7 @@ export class Running {
     const siege = w.siege && !w.siege.done && w.siege.who === "dead";
     for (const a of this.outside.list) if (eyes.some((e) => (a.x - e.x) ** 2 + (a.y - e.y) ** 2 < e.r ** 2)) dead.push({ ...zed(a), after: !!siege && a.is !== "about" && a.is !== "off" && a.kind !== "still", ...(a.kind === "big" && a.is === "at" ? { knocks: true } : {}) });
     if (!w.over && this.shows(h.middle, 180)) bodies.push(...this.folk.list);
-    if (f?.lead && f.mode !== "there") for (const p of f.street.people) bodies.push({ who: p.who, x: p.x, y: p.y, walked: p.walked, left: p.left, moving: p.moving && f.mode === "walking", low: f.order?.going.pace === "creep", yours: true, ...(atHome(f.street.home, p.x, p.y) ? { tint: "blue" as const } : {}) });
+    if (f?.lead && f.mode !== "there") for (const p of f.street.people) bodies.push({ who: p.who, x: p.x, y: p.y, walked: p.walked, left: p.left, moving: p.moving && f.mode === "walking", low: f.order?.going.pace === "creep", ...this.whose(w.people[p.who]), ...(w.people[p.who].camp === "home" && atHome(f.street.home, p.x, p.y) ? { tint: "blue" as const } : {}) });
     const out: Out[] = [], lights: Moment["lights"] = [];
     for (const p of w.parties) {
       const people = partyPeople(w, p), t = this.tracks.all.get(p.id);

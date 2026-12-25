@@ -3,7 +3,7 @@
 // from their stores when it's gone. What matters afterwards is whether anybody saw a face.
 import { hashSeed, makeRng } from "../lineage/rng";
 import { dayOf, lying } from "../world/calendar";
-import { because, clearOf, fillFrom, guardsOn, knowRounds, likeOf, robbedLately, war } from "../world/camps";
+import { knewThem, because, clearOf, fillFrom, guardsOn, knowRounds, likeOf, robbedLately, war } from "../world/camps";
 import { clamp, dice } from "../world/dice";
 import { addStores } from "../world/home";
 import { keysOf, takeKey } from "../world/keys";
@@ -61,6 +61,7 @@ export function overTheWall(w: World, g: Party): Inside {
 export function raided(w: World, g: Party, s: Search, spotted: readonly string[], down: number) {
   const c = w.camps[g.to.id], r = dice(w), dead = spotted.length ? Math.floor(down / 2) : 0;
   c.last.raided = w.t;
+  const them = g.friend && w.people[g.friend.who].name, only = knewThem(w, g, spotted); // the one face they saw wasn't yours
   if (s.fight) leftThere(w, s.fight.lost, c.id);
   for (const p of partyPeople(w, g)) {
     learn(p, "scouting", 0.35);
@@ -74,7 +75,12 @@ export function raided(w: World, g: Party, s: Search, spotted: readonly string[]
     g.keys.push(k);
   }
   const lead = partyPeople(w, g)[0], got = amounts(s.got);
-  if (spotted.length) {
+  if (only) {
+    c.people = Math.max(0, c.people - dead);
+    w.name.quiet = clamp(w.name.quiet + 2, -50, 100);
+    if (lead) tell(w, "camp", `It's ${them} they saw. They never saw us. ${got ? `${cap(got)}.` : "We came away with nothing."}`, lead.id);
+    if (r.chance(0.35)) because(w, c.id, `You were seen with ${them}, the day before`, -16);
+  } else if (spotted.length) {
     c.people = Math.max(0, c.people - dead);
     because(w, c.id, "You came over our wall", -34 - dead * 5, 0.16);
     if (likeOf(w, c.id) < -40 && c.war == null) war(w, c.id);
