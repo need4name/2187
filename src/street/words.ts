@@ -1,6 +1,5 @@
 // What the tags and the people say, in plain words.
 import lines from "../content/street/lines.json";
-import crew from "../content/people/crew.json";
 import type { Person } from "./street";
 
 const NUMBERS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
@@ -28,8 +27,6 @@ export interface Said {
   /** what they make of it: added when none of the three ways of going on is any good */
   and?: string;
 }
-interface Crew { name: string }
-export const crewOf = (who: string) => (crew as unknown as Record<string, Crew>)[who];
 
 /** What each one does in a group, by their place on the string (bible 14.2): the first leads, the last listens. */
 export type Job = "leads" | "carries" | "listens" | "goes alone";
@@ -45,9 +42,6 @@ export function say(people: Person[], line: Line, with_: { in?: string; count?: 
   const words = l.says ?? (with_.n === 1 ? l.one! : l.more!);
   return { line, who: speaker.who, says: words.replace("{in}", with_.in ?? "").replace("{count}", with_.count ?? "").replace("{who}", with_.who ?? "") };
 }
-
-/** Somebody at home says something, or the game itself does. */
-export const sayAtHome = (line: Line): Said => ({ line, who: wordsOf(line).by || null, says: wordsOf(line).says! });
 
 /** A list the way it's said: "Mara, Tomas and Wen". */
 export const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);

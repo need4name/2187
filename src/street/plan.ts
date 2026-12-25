@@ -57,13 +57,13 @@ export interface Hearers {
   nests: number[];
 }
 
-/** Who your people can see, or know are asleep, near enough to the line to hear them walk it at a pace. Nothing they do
- *  inside their own walls can be heard. */
+/** Who your people can see, or know are asleep, near enough to the line to hear them walk it at a pace, or to be walked
+ *  right into however quietly they go. Nothing they do inside their own walls can be heard. */
 export function whoHears(s: Street, line: number[], pace: Pace): Hearers {
   const loud = R.heard[pace] * (s.loud ?? 1), ways = outside(s.home, line), off = (x: number, y: number) => ways.reduce((d, way) => Math.min(d, nearestOn(way, x, y).d), Infinity);
   if (ways.length === 0) return { dead: [], nests: [] };
   return {
-    dead: near(s).filter((d) => d.mood !== "after" && off(d.x, d.y) <= loud * ears(d)).map((d) => d.id),
+    dead: near(s).filter((d) => d.mood !== "after" && off(d.x, d.y) <= Math.max(loud * ears(d), R.bumps + 0.2)).map((d) => d.id),
     nests: s.nests.flatMap((n, i) => (n.known && n.asleep > 0 && off(n.door[0], n.door[1]) <= loud * R.throughWalls ? [i] : [])),
   };
 }

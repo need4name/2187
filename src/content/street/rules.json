@@ -4,7 +4,7 @@
   "tick": 0.2,
   "dayRunsFaster": 15,
   "dayRunsFasterWhy": "The day's own clock runs this many times faster than the street's seconds, because people out there wait, listen and go carefully: a second of walking on screen is a minute of the day, so a trip across town and back takes a morning.",
-  "sun": { "about": "What the gold sun does to time. fast = how many times faster it goes when you send them on from above; idle = the same with nobody out, when the day's clock also runs idleMinutes for every second on screen.", "fast": 4, "idle": 8, "idleMinutes": 30 },
+  "sun": { "about": "Watched from above and sent on by themselves, a group goes this many times faster.", "fast": 4 },
   "speed": { "creep": 0.7, "walk": 1.4, "run": 2.8, "wading": 0.4, "wander": 0.35, "after": 2.1, "goingBack": 0.7 },
   "heard": { "creep": 2.75, "walk": 8.5, "run": 17.5 },
   "heardThroughWalls": 0.2,
@@ -26,13 +26,8 @@
   "apartRunning": 2,
   "comesOutEvery": 1.2,
   "awakeWithin": 70,
-  "partsOfTheDay": [[5, "first light"], [8, "morning"], [11, "midday"], [14, "afternoon"], [17, "evening"]],
-  "holdsAt": 17,
-  "holdsAtWhy": "Evening and the night at the wall are not built yet, so the clock stops here for now.",
-  "searching": 60,
-  "searchingWhy": "Minutes the chemist takes. The inside is not built yet (step 3d), so for now they go in and come straight out with the medicine.",
   "byDay": {
-    "about": "The dead on the streets by day (bible 7.7), everywhere but the part placed by hand (bromsgrove.json). Some wander, a few together with room between them; more sleep on their feet in the shade of a wall, shoulder to shoulder. Thickest where the shops are. 'together' is drawn from for how many stand in one place.",
+    "about": "The dead on the streets by day (bible 7.7), all scattered from the seed. Some wander, a few together with room between them; more sleep on their feet in the shade of a wall, shoulder to shoulder. Thickest where the shops are. 'together' is drawn from for how many stand in one place.",
     "wandering": { "perThousandSquareMetres": 1.8, "inTheCentre": 5, "together": [1, 1, 2, 3, 5], "within": 4 },
     "asleep": { "perHundredMetresOfShade": 6, "inTheCentre": 14, "together": [1, 2, 2, 3, 5], "apart": [2, 3.2], "offTheWall": [0.3, 1] },
     "centres": [ { "at": [2640, 9060], "across": 420 } ]

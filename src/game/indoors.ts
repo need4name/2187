@@ -234,7 +234,7 @@ export function indoorsBeat(g: Game, seconds: number): boolean {
 // ------------------------------------------------------------------------------------------ and out again
 const HEARD_OF: Record<Grade, [quiet: number, hard: number]> = { ghost: [1.5, 0], clean: [0.5, 0], messy: [0, 0.8], botched: [0, 0] };
 function finish(g: Game) {
-  const { w, ui } = g, i = w.inside!, p = w.parties.find((q) => q.id === i.party), had = bagged(i), camp = i.camp, place = i.place, spotted = i.spotted.slice(), down = i.others.filter((o) => o.down && o.kind === "guard").length, words = data.grades[camp && spotted.length ? "messy" : "ghost"], turns = i.turn;
+  const { w, ui } = g, i = w.inside!, p = w.parties.find((q) => q.id === i.party), had = bagged(i), camp = i.camp, place = i.place, spotted = i.spotted.slice(), down = i.others.filter((o) => o.down && o.kind === "guard").length, words = data.grades[camp && spotted.length ? "messy" : "ghost"];
   const { search, grade, chased } = comeOut(w);
   ui.indoors = null;
   if (!p) return;

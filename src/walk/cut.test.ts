@@ -78,7 +78,7 @@ describe("your wall at the church", () => {
   const { ring, gate, middle } = scene.home, whole = readGround(new Uint8Array(gunzipSync(readFileSync("public/maps/marlbrook.nav.gz"))));
   const p = parts(ring as unknown as P[], gate as unknown as P, 9);
   const t0 = performance.now(), { ground, gate: shut } = cut(whole, along(p.wall, 7, 0.7), along(p.gate, 7, 0)), took = performance.now() - t0;
-  const nav = buildNav(ground), theirs = shutOut(nav, shut), yard = nearest(nav, middle[0], middle[1])!, chemist = scene.places[0].stand;
+  const nav = buildNav(ground), theirs = shutOut(nav, shut), yard = nearest(nav, middle[0], middle[1])!, chemist = [2653, 9043.7], yardful = [[2113, 9177], [2128, 9178], [2121, 9155], [2150, 9216], [2160, 9211], [2080, 9146], [2167, 9141]];
 
   it("is quick", () => expect(took).toBeLessThan(1500));
   it("takes away the wall's own ground and no more", () => {
@@ -89,8 +89,7 @@ describe("your wall at the church", () => {
     expect(slivers(ground)).toBe(slivers(whole)); // and it leaves no scraps
   });
   it("has one way in and out: the gate", () => {
-    for (const { at } of scene.home.people) {
-      if (!at) continue;
+    for (const at of yardful) {
       const out = findRoute(nav, at[0], at[1], chemist[0], chemist[1])!;
       expect(Math.hypot(out.pts[out.pts.length - 2] - chemist[0], out.pts[out.pts.length - 1] - chemist[1])).toBeLessThan(0.1);
       expect(routeLength(out.pts)).toBeLessThan(700);

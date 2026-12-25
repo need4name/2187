@@ -1,0 +1,118 @@
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { describe, expect, it } from "vitest";
+import { atHome, type Home } from "../street/home";
+import { inSight } from "../street/plan";
+import { R, type Pace } from "../street/rules";
+import { nearest } from "../walk/nav";
+import { GROUNDS, PLACE, PLACES } from "../world/content";
+import { apart } from "../world/land";
+import { athome, canGo } from "../world/people";
+import { newWorld } from "../world/start";
+import { send } from "../world/trips";
+import { Crowd, offTheirGround } from "./crowd";
+import { Foot, STEP_HOURS } from "./foot";
+import { Town } from "./town";
+import { Tracks } from "./tracks";
+
+// the real map, with the real thousands of them on it: groups walked out of the gate and home again, and whether what
+// the three tags promised is what happened
+const town = new Town(new Uint8Array(gunzipSync(readFileSync("public/maps/marlbrook.nav.gz"))), Object.values(GROUNDS));
+function stage(seed: number, hour: number) {
+  const w = newWorld({ seed, hard: 1, chipped: true, first: "saved" });
+  w.calls = [];
+  w.t = 24 * 6 + hour;
+  town.raise(w.home);
+  const crowd = new Crowd(town.theirs, seed, town.areaAt(w.home.gate[0], w.home.gate[1]), offTheirGround([w.home.ring, ...Object.values(GROUNDS).map((g) => g.ring)]));
+  crowd.turn(hour < 5 || hour > 20);
+  return { w, crowd, seed, home: { ring: w.home.ring, middle: w.home.middle, gate: w.home.gate, fire: w.home.fire } as Home };
+}
+type Stage = ReturnType<typeof stage>;
+function sendTo({ w, crowd }: Stage, id: string, n = 3) {
+  w.parties = [];
+  crowd.taken.clear();
+  for (const q of Object.values(w.people)) q.out = null;
+  const g = send(w, { to: { kind: "place", id, at: PLACE[id].stand }, people: athome(w).filter((q) => canGo(w, q)).slice(0, n).map((q) => q.id), why: "look", how: "as usual", trouble: "call" })!, tracks = new Tracks();
+  tracks.follow(w, town);
+  return new Foot(w, g, town, crowd, tracks.all.get(g.id)!.line, 0);
+}
+/** What was said, and what came of it. */
+interface Tally { asked: number; heard: number; unsaid: string[]; chases: number; lied: string[]; ends: Record<string, number> }
+const nothing = (): Tally => ({ asked: 0, heard: 0, unsaid: [], chases: 0, lied: [], ends: {} });
+
+/** Walk them until something comes of it, telling them what `choose` says whenever they ask, and keep count. */
+function walk({ w, home }: Stage, f: Foot, choose: (f: Foot) => Pace, t: Tally, most = 9000): string {
+  let ok = new Set<number>(), told: string | null = null, was = new Set<number>(), out = f.street.people.some((p) => !atHome(home, p.x, p.y));
+  const end = (how: string) => {
+    t.ends[how] = (t.ends[how] ?? 0) + 1;
+    return how;
+  };
+  for (let k = 0; k < most; k++) {
+    if (f.mode === "choosing") {
+      const pace = choose(f), tag = f.tags!.find((q) => q.pace === pace)!, hunted = f.chased;
+      f.choose(pace);
+      t.asked++;
+      t.chases += Number(hunted);
+      ok = new Set(f.order!.ok.dead);
+      told = hunted ? f.order!.told : null;
+      if (!hunted) expect(tag.says === "nobody hears", tag.says).toBe(ok.size + f.order!.ok.nests.length === 0);
+    }
+    if (!f.going) return end(f.mode);
+    const before = f.street, hunted = f.chased, came = f.tick(), { people, dead } = f.street;
+    w.t += STEP_HOURS;
+    for (let i = 0; i < people.length; i++) {
+      const p = people[i], on = nearest(town.nav, p.x, p.y)!;
+      expect(Math.hypot(on.x - p.x, on.y - p.y), "on their feet, on ground somebody could stand on").toBeLessThan(0.2);
+      if (i) expect(Math.hypot(p.x - people[i - 1].x, p.y - people[i - 1].y), "never further behind than the string reaches").toBeLessThan(R.apart * 1.6);
+    }
+    if (!out && people.length && !atHome(home, people[0].x, people[0].y)) {
+      out = true;
+      expect(apart([people[0].x, people[0].y], home.gate), "out by the gate, and nowhere else").toBeLessThan(14);
+    }
+    for (const d of dead) if (!d.inside) expect(atHome(home, d.x, d.y), "none of the dead this side of the wall").toBe(false);
+    const after = new Set(dead.filter((d) => d.mood === "after").map((d) => d.id));
+    // the tags speak for the ones your people can see
+    if (!hunted) for (const id of after) if (!was.has(id)) {
+      t.heard++;
+      const d = before.dead.find((q) => q.id === id);
+      if (d && !ok.has(id) && inSight(before, d)) t.unsaid.push(`${f.order?.going.pace ?? "standing"}: ${d.mood} at ${Math.min(...before.people.map((p) => Math.hypot(p.x - d.x, p.y - d.y))).toFixed(1)}`);
+    }
+    was = after;
+    if (came === "caught" && told && told !== "caught") t.lied.push(`said ${told}`);
+    if (came) return end(came);
+  }
+  return end("for ever");
+}
+
+describe("walking them there", () => {
+  const near = PLACES.filter((p) => apart(p.stand, [2175, 9132]) < 1500), careful = (f: Foot): Pace => f.best ?? "run";
+  it("keeps every promise the tags make, whatever's chosen, by day and by night", () => {
+    const all = nothing();
+    for (let seed = 1; seed <= 9; seed++) {
+      const s = stage(seed, [9, 13, 17, 23][seed % 4]), pace = (["creep", "walk", "run"] as const)[seed % 3];
+      const f = sendTo(s, near[(seed * 7) % near.length].id);
+      f.goOn();
+      walk(s, f, seed % 2 ? careful : () => pace, all);
+    }
+    expect(all.unsaid).toEqual([]);
+    expect(all.lied).toEqual([]);
+    expect(all.asked).toBeGreaterThan(15);
+    expect(all.heard).toBeGreaterThan(3);
+    expect(all.ends["for ever"] ?? 0).toBe(0);
+  });
+  it("brings them home the way they went, in through the gate", () => {
+    const all = nothing();
+    for (const seed of [2, 5, 9]) {
+      const s = stage(seed, 10), f = sendTo(s, near[(seed * 3) % near.length].id, 2);
+      f.goOn();
+      for (let k = 0; k < 500 && f.going; k++) f.tick();
+      f.stop();
+      f.goHome();
+      const end = walk(s, f, careful, all);
+      expect(["home", "caught"]).toContain(end);
+      if (end === "home") for (const p of f.street.people) expect(atHome(s.home, p.x, p.y)).toBe(true);
+    }
+    expect(all.unsaid).toEqual([]);
+    expect(all.ends.home).toBeGreaterThan(0);
+  });
+});

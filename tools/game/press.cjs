@@ -3,7 +3,7 @@
 // page that can't be left, an error. Needs Playwright, and the game being served (npx vite preview --port 4187).
 //   node tools/game/press.cjs WIDTH HEIGHT DPR SECONDS SEED OUT_FOLDER [saved game …]
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
-const [W, H, D, SECS, SEED, OUT, ...SAVES] = process.argv.slice(2), URL_ = process.env.URL_ || "http://localhost:4187/?new";
+const [W, H, D, SECS, SEED, OUT, ...SAVES] = process.argv.slice(2), URL_ = process.env.URL_ || "http://localhost:4187/";
 let s = Number(SEED) || 1;
 const rand = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff), pick = (l) => l[Math.floor(rand() * l.length)];
 

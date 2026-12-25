@@ -66,16 +66,10 @@ export interface Nest {
 }
 
 export interface Street {
-  /** the hour of the day */
-  clock: number;
   /** the ones who are out, in walking order; nobody when they're all at home */
   people: Person[];
   /** the ones near enough to matter */
   dead: Dead[];
-  /** the rest of the town's: they stand where they are until your people come nearer */
-  away: Dead[];
-  /** where your people were when the two were last sorted out */
-  sorted: [number, number] | null;
   nests: Nest[];
   nextId: number;
   /** your camp, if there is one here */
@@ -183,25 +177,8 @@ function minded(s: Street): (d: Dead) => boolean {
   return (d) => (lead !== undefined && (d.x - lead.x) ** 2 + (d.y - lead.y) ** 2 <= R.awake ** 2) || (h !== null && (d.x - h.middle[0]) ** 2 + (d.y - h.middle[1]) ** 2 <= (R.lookout + 20) ** 2);
 }
 
-const FURTHER = 100; // map units your people go before anyone looks again who's near enough
-
-/** Sort out who's near enough to matter. There are thousands in the town, and only the ones round your people and your
- *  wall can move or be seen, so the rest are put by until your people have gone some way. */
-export function sortOut(s: Street): Street {
-  const at = s.people[0] ?? (s.home ? { x: s.home.middle[0], y: s.home.middle[1] } : null);
-  if (!at || (s.sorted && far(s.sorted[0], s.sorted[1], at.x, at.y) < FURTHER)) return s;
-  const reach = R.awake + FURTHER, dead: Dead[] = [], away: Dead[] = [], h = s.home;
-  for (const list of [s.dead, s.away])
-    for (const d of list) {
-      const matters = d.mood === "after" || d.mood === "back" || (d.x - at.x) ** 2 + (d.y - at.y) ** 2 <= reach ** 2 || (h !== null && (d.x - h.middle[0]) ** 2 + (d.y - h.middle[1]) ** 2 <= (R.lookout + 2 * R.wanderWithin + 20) ** 2);
-      (matters ? dead : away).push(d);
-    }
-  return { ...s, dead, away, sorted: [at.x, at.y] };
-}
-
-/** One moment on the street. `at` in the answer is how far along their way your people are now; `runs` = how many times
- *  faster than the street the day's own clock goes. */
-export function step(s: Street, nav: Nav, going: Going | null, runs = R.dayRuns): { street: Street; at: number; happened: Happened[] } {
+/** One moment on the street. `at` in the answer is how far along their way your people are now. */
+export function step(s: Street, nav: Nav, going: Going | null): { street: Street; at: number; happened: Happened[] } {
   const dt = R.tick, happened: Happened[] = [], theirs = nav.theirs ?? nav;
   const at = going ? onward(going.walk, going.at, dt, R.speed[going.pace], R.wading) : 0;
   const people = going ? follow(s.people, pointAlong(going.walk, at), going.pace, nav) : s.people.map((p) => (p.moving ? { ...p, moving: false } : p));
@@ -285,7 +262,7 @@ export function step(s: Street, nav: Nav, going: Going | null, runs = R.dayRuns)
   }
 
   return {
-    street: { ...s, clock: Math.min(Math.max(R.holdsAt, s.clock), s.clock + (dt * runs) / 3600), people, nests, nextId, dead: wentIn.size || woken.length ? dead.filter((_, i) => !wentIn.has(i)).concat(woken) : dead },
+    street: { ...s, people, nests, nextId, dead: wentIn.size || woken.length ? dead.filter((_, i) => !wentIn.has(i)).concat(woken) : dead },
     at,
     happened,
   };

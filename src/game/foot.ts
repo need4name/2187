@@ -1,12 +1,11 @@
 // Walking with one of your groups (bible 4.2, 8.2, 14.2). The streets keep their own rules (src/street): people on a
 // string, how far a step carries, what the dead make of it. This keeps one group going by them and joins it to the rest
 // of the world: which group it is, where they're bound, whose doors they pass, and what happens when they're caught.
-import { chased, choices, foretell, inSight, lineAhead, near, whoHears, worse, type Hearers } from "../street/plan";
+import { chased, choices, foretell, inSight, lineAhead, near, whoHears, worse, type Fate, type Hearers } from "../street/plan";
 import { keepClear } from "../street/clear";
 import { atHome, lookout, type Home } from "../street/home";
 import { extend, lengthOf, nearestOn, payOut, upTo } from "../street/lines";
 import { R, type Pace } from "../street/rules";
-import type { Order } from "../street/state";
 import { ears, step, type Going, type Happened, type Nest, type Person, type Street } from "../street/street";
 import { inWords, roughly, say, type Said } from "../street/words";
 import type { Tag } from "../street/plan";
@@ -31,6 +30,21 @@ const APART = 11, ROOM = 30;
 /** An hour of the day, in one step of the street. */
 export const STEP_HOURS = (R.tick * R.dayRuns) / 3600;
 
+interface Order {
+  /** where they're bound for */
+  to: [number, number];
+  /** going home: the way they came, to be followed back; otherwise they find their own way */
+  back: number[] | null;
+  going: Going;
+  /** the ones you chose to be heard by */
+  ok: { dead: number[]; nests: number[] };
+  /** when chased: how the tag said it would end */
+  told: Fate | null;
+  /** you asked for this pace on a clear street, so they keep to it */
+  insist: boolean;
+  /** the step they last went quiet by themselves */
+  low: number;
+}
 export type FootMode = "still" | "choosing" | "walking" | "waiting" | "there" | "gone";
 /** What came of a step that the rest of the game has to deal with. */
 export type Came = "caught" | "there" | "home" | null;
@@ -60,7 +74,7 @@ export class Foot {
 
   constructor(private w: World, readonly party: Party, private town: Town, private crowd: Crowd, line: number[], at: number) {
     const h = w.home;
-    this.street = { clock: 12, people: [], dead: [], away: [], sorted: null, nests: [], nextId: 5e6, home: { ring: h.ring, middle: h.middle, gate: h.gate, fire: h.fire } as Home };
+    this.street = { people: [], dead: [], nests: [], nextId: 5e6, home: { ring: h.ring, middle: h.middle, gate: h.gate, fire: h.fire } as Home };
     party.street = true;
     this.lay(line, at);
     this.room();

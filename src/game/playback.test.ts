@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import type { Shown } from "./messages";
+import type { Moment } from "./messages";
 import { Playback } from "./playback";
 
-const moment = (step: number, running: boolean, game = 1) => ({ step, running, game }) as Shown;
+const moment = (n: number, running: boolean, made = 1) => ({ n, running, made }) as Moment;
 const FRAME = 1 / 60;
 
 /** Where it's got to, in steps. */
 const at = (p: Playback, dt = FRAME) => {
   const n = p.now(dt)!;
-  return { step: n.show.a.step + (n.show.b.step - n.show.a.step) * n.show.u, more: n.more };
+  return { step: n.show.a.n + (n.show.b.n - n.show.a.n) * n.show.u, more: n.more };
 };
 
 describe("playing the steps back", () => {
@@ -56,8 +56,8 @@ describe("playing the steps back", () => {
   it("takes in what you do without waiting for time to pass", () => {
     const p = new Playback();
     p.add(moment(7, false));
-    p.add({ ...moment(7, false), tags: [] } as Shown);
-    expect(p.latest!.tags).toEqual([]);
-    expect(p.now(FRAME)!.show.b.tags).toEqual([]);
+    p.add({ ...moment(7, false), out: [] } as unknown as Moment);
+    expect(p.latest!.out).toEqual([]);
+    expect(p.now(FRAME)!.show.b.out).toEqual([]);
   });
 });

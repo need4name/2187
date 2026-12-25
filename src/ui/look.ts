@@ -14,8 +14,6 @@ export const DAY = {
 };
 /** something to press: plain, quieter, and gold */
 export const PLAIN = { face: DAY.face, lit: DAY.lit, lip: DAY.lip, edge: DAY.edge };
-export const QUIET = { face: col("sand:3"), lit: col("sand:4"), lip: [col("sand:2"), col("sand:0")], edge: DAY.edge };
-export const GOLDEN = { face: col("gold:3"), lit: col("gold:4"), lip: [col("gold:2"), col("gold:0")], edge: DAY.edge };
 /** something that can't be pressed just now */
 export const OFF = { face: col("sand:3"), lit: col("sand:3"), lip: [col("sand:1")], edge: DAY.edge, ink: col("dust:2") };
 export const STRING = { gold: col("gold:3"), under: col("gold:0") };

@@ -13,8 +13,8 @@ export const R = {
   tick: data.tick,
   /** the day's clock runs this many times faster than that */
   dayRuns: data.dayRunsFaster,
-  /** what the gold sun does: how many steps go by for one of the street's own; and with nobody out, how many times faster than the street the day runs */
-  sun: { fast: data.sun.fast, idle: data.sun.idle, idleDay: (data.sun.idleMinutes * 60) / (data.screenSpeed * data.sun.idle) },
+  /** seen from above, sent on by themselves: how many steps go by for one of the street's own */
+  sun: { fast: data.sun.fast },
   speed: { creep: u(data.speed.creep), walk: u(data.speed.walk), run: u(data.speed.run) } as Record<Pace, number>,
   /** how much slower they go in water */
   wading: data.speed.wading,
@@ -55,12 +55,6 @@ export const R = {
   comesOut: data.comesOutEvery,
   /** the dead further off than this stand still until you're nearer: nobody can see them */
   awake: u(data.awakeWithin),
-  /** the hour each part of the day starts, and what it's called */
-  parts: data.partsOfTheDay as [number, string][],
-  /** the hour the clock stops at, for now */
-  holdsAt: data.holdsAt,
-  /** hours the chemist takes them */
-  searching: data.searching / 60,
   byDay: {
     wandering: {
       // per square map unit

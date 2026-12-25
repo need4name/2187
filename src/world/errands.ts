@@ -8,6 +8,7 @@ import { bestDeal, likeOf, strike } from "./camps";
 import { GROUNDS, KINDS, PLACE, PLACES, TIERS, YARD } from "./content";
 import { dice } from "./dice";
 import { POST_GIVES, bedsOf, costOf, lasts, makes, needs, start, worst } from "./home";
+import { toStart } from "./keys";
 import { apart } from "./land";
 import { athome, canGo, heads, isChild, ours } from "./people";
 import { hands } from "./night";
@@ -57,6 +58,12 @@ export function errands(w: World, how: Manner) {
     const g: Going = { people: can.slice(0, Math.max(2, size)).map((p) => p.id), to: { kind: "place", id, at: PLACE[id].stand }, why: x.g as For, how: care === "careful" ? "as usual" : rand() < 0.4 ? "for everything" : "as usual", trouble }, r = reckon(w, g);
     if (r.stop || (care === "careful" && r.dark && x.how < 4)) continue;
     send(w, g);
+  }
+  // --- a key, and somewhere known that it fits. Never without being told to: only whoever's playing sends anybody to do that
+  const lock = trouble === "call" && w.parties.length < 1 && rand() < 0.3 ? toStart(w) : null;
+  if (lock) {
+    const can = fit();
+    if (can.length >= 4) send(w, { people: can.slice(0, 2).map((p) => p.id), to: { kind: "place", id: lock.id, at: lock.stand }, why: "look", how: "quietly", trouble });
   }
   // --- go and see the neighbours
   if (trouble === "call" && day > 5 && rand() < 0.16 && w.parties.length < 2) {
