@@ -1,0 +1,130 @@
+// People getting on with it by themselves, using exactly the choices you'd have: when you leave them to it, and when the
+// tests want a few thousand buildings gone through overnight.
+import { type World } from "../world/types";
+import { N } from "../world/content";
+import type { Rng } from "../lineage/rng";
+import { gridOf, reach, SHUT, straight, WALL } from "./floor";
+import { getOut, give, halt, offersAt, type Offer } from "./offers";
+import { about, busy, canGet, here, outdoors, personOf, roomIn, standing, strikeOdds, turn } from "./rules";
+import type { Beat } from "./types";
+
+export type Manner = "careful" | "careless" | "monkey";
+/** Things that make anybody stop and think again. */
+export const STOPS: ReadonlySet<Beat["is"]> = new Set(["woke", "after", "seen", "hurt", "bitten", "lost", "arrive", "spotted", "locked", "stuck", "broke", "full"]);
+
+export class Own {
+  private left = new Set<number>();
+  private tried = new Map<number, number>();
+  constructor(readonly manner: Manner = "careful", readonly rand: Rng | null = null) {}
+
+  /** Give everybody their next orders. */
+  think(w: World): void {
+    const i = w.inside!, all = about(i);
+    if (i.over || !all.length) return;
+    halt(w);
+    if (this.manner === "monkey") return this.fiddle(w);
+    const careful = this.manner === "careful", after = standing(i).filter((o) => o.is === 3), up = standing(i).filter((o) => o.is === 2 && o.seen && canGet(i, o, all[0].at)), poorly = all.some((m) => personOf(w, m).hurt > (careful ? 45 : 65) || i.bitten.includes(m.who));
+    if (after.length) {
+      const ours = all.reduce((n, m) => n + strikeOdds(w, personOf(w, m), after[0]), 0), theirs = after.reduce((n, o) => n + (o.kind === "big" ? 2 : 1), 0) + up.length * 0.5;
+      if (ours * 1.35 < theirs || this.stood > 40) return this.leave(w, true);
+      this.stood++;
+      return; // stand together and let them come
+    }
+    if (i.coming > 0 || i.spotted.length) return this.leave(w, true);
+    if (poorly || all.every((m) => roomIn(w, m) < 1.6) || i.turn > 260) return this.leave(w);
+    if (up.length) {
+      // something's about: keep still until it's settled, or see to it if it's one on its own
+      if (up.length > all.length + 1) return this.leave(w, true);
+      if (this.wait()) return;
+    }
+    const next = this.next(w);
+    if (next) give(w, next);
+    else this.leave(w);
+  }
+  private waits = 0;
+  private stood = 0;
+  private wait() {
+    this.waits++;
+    return this.waits % 9 !== 0;
+  }
+  private leave(w: World, quick = false) {
+    const i = w.inside!, near = standing(i).some((o) => o.seen && o.is < 2 && about(i).some((m) => straight(i.w, m.at, o.at) < 7)), o = getOut(w, quick ? "run" : this.manner === "careful" && near ? "creep" : "walk");
+    if (o) give(w, o);
+    else i.over = i.over || !here(i).length;
+  }
+  private best(l: Offer[], careful: boolean): Offer | null {
+    const quiet = l.filter((o) => !o.bad);
+    if (careful) return quiet.find((o) => !["grab", "walk", "run", "throw", "ring", "shoot"].includes(o.id)) ?? l.find((o) => o.id === "kick" && !o.told.wakes) ?? null;
+    return l.find((o) => o.id === "grab") ?? l.find((o) => o.id === "walk") ?? l.find((o) => !["throw", "ring", "run"].includes(o.id)) ?? null;
+  }
+  private next(w: World): Offer | null {
+    const i = w.inside!, careful = this.manner === "careful", all = about(i), g = gridOf(i), lead = all[0];
+    const { far } = reach(g, [lead.at], (a, b, what) => (what === WALL || (g.solid[b] && b !== lead.at) ? Infinity : what === SHUT ? 4 : outdoors(i, b) && !outdoors(i, a) ? 30 : 1));
+    // first anything asleep that they came to deal with
+    if (i.clear) for (const o of standing(i).filter((q) => q.seen && !this.left.has(-q.id - 1)).sort((a, b) => straight(i.w, lead.at, a.at) - straight(i.w, lead.at, b.at))) {
+      const l = offersAt(w, o.at, null).find((q) => q.id === "strike");
+      if (l && this.goes(-o.id - 1)) return l;
+      this.left.add(-o.id - 1);
+    }
+    let best: Offer | null = null, most = 0, at = -1;
+    for (const p of i.piles) {
+      if (p.much <= 0 || !i.seen[p.at] || this.left.has(p.at)) continue;
+      const o = this.best(offersAt(w, p.at, null), careful);
+      if (!o) {
+        this.left.add(p.at);
+        continue;
+      }
+      const worth = p.key ? 60 : p.implant ? 30 : p.paper ? 14 : Math.min(18, p.much * N.heavy[p.of as "food"]) * (p.of === i.want ? 3 : 1), score = (worth + 1) / (o.told.turns + 5) - o.told.wakes * (careful ? 9 : 1.5) - o.told.stirs * (careful ? 0.4 : 0);
+      if (score > most) {
+        most = score;
+        best = o;
+        at = p.at;
+      }
+    }
+    // somewhere nobody's looked
+    let look = -1;
+    for (let t = 0; t < far.length; t++) if (!i.seen[t] && i.room[t] > 1 && !this.left.has(t)) {
+      let d = far[t];
+      if (g.solid[t]) continue;
+      if (d === Infinity) d = 60;
+      if (look < 0 || d < (far[look] === Infinity ? 60 : far[look])) look = t;
+    }
+    if (best && (most > 0.7 || look < 0)) return this.goes(at) ? best : (this.left.add(at), this.next(w));
+    if (look >= 0) {
+      const o = this.best(offersAt(w, look, null), careful);
+      if (o && this.goes(look)) return o;
+      // that whole room's more trouble than it's worth
+      for (let t = 0; t < far.length; t++) if (i.room[t] === i.room[look] && !i.seen[t]) this.left.add(t);
+      return this.next(w);
+    }
+    return best;
+  }
+  /** Not the same thing for ever: a few goes at anything and it's left alone. */
+  private goes(k: number) {
+    const n = (this.tried.get(k) ?? 0) + 1;
+    this.tried.set(k, n);
+    return n < 9;
+  }
+  private fiddle(w: World) {
+    const i = w.inside!, r = this.rand!;
+    if (r.chance(0.02) || i.turn > 300) return this.leave(w, r.chance(0.5));
+    if (r.chance(0.1)) return;
+    for (let k = 0; k < 12; k++) {
+      const t = r.chance(0.35) && i.piles.length ? r.pick(i.piles).at : r.chance(0.3) && i.others.length ? r.pick(i.others).at : r.int(0, i.w * i.h - 1), l = offersAt(w, t, r.chance(0.4) ? r.pick(about(i)).who : null, r.chance(0.2) ? r.pick(i.doors) : null);
+      if (l.length) return give(w, r.pick(l));
+    }
+  }
+}
+/** The whole visit, start to finish. Always ends. */
+export function playOut(w: World, own = new Own(), each?: (beats: Beat[]) => void, most = 700): number {
+  const i = w.inside!;
+  let k = 0;
+  own.think(w);
+  while (!i.over && k++ < most) {
+    const beats = turn(w);
+    each?.(beats);
+    if (i.over) break;
+    if (!busy(i) || beats.some((b) => STOPS.has(b.is))) own.think(w);
+  }
+  return k;
+}

@@ -2,6 +2,7 @@
 // simulated for years without one. Rules over it are pure from the outside (world in, world out); inside a rule they
 // work on a copy of their own. Time is counted in hours from midnight on the first day. Distances are map units, 2 to
 // the metre. Nothing here knows how it's drawn.
+import type { Inside } from "../inside/types";
 import type { Genome } from "../lineage/genes";
 
 export type P = [number, number];
@@ -346,7 +347,7 @@ export interface World {
   passing: { who: string | null; camp: string | null; says: string; at: number } | null; // the last thing somebody said in passing
   siege: Siege | null; // a bad night, while it's happening
   table: Table | null; // you're trading: nothing moves until it's settled
-  inside: unknown | null; // you've gone in with them, a step at a time
+  inside: Inside | null; // you've gone in with them, a step at a time
   name: { quiet: number; hard: number; kind: number; word: number }; // what people say about you
   coalition: { since: number; name: string; rules: string[]; seat: string } | null;
   radio: boolean;
