@@ -75,6 +75,15 @@ export function look(i: Inside, quiet = false) {
     o.seen = true;
     if (!quiet && o.kind !== "folk") i.beats.push({ is: "seen", at: o.at, id: o.id });
   }
+  // and an ear to any shut door they're stood right up against: footsteps, the other side of it
+  for (const m of about(i)) for (const d of i.doors) {
+    if ((d.a !== m.at && d.b !== m.at) || doorIs(d) || d.kind === "gap") continue;
+    const past = d.a === m.at ? d.b : d.a;
+    for (const o of standing(i)) if (!o.seen && (o.kind === "guard" ? o.is > 0 : o.is === 2) && i.room[o.at] === i.room[past] && straight(i.w, o.at, past) <= I.ear) {
+      o.seen = true;
+      if (!quiet) i.beats.push({ is: "heard", at: o.at, id: o.id, who: m.who });
+    }
+  }
 }
 
 // ------------------------------------------------------------------------------------------ noise
@@ -163,6 +172,18 @@ function openDoor(i: Inside, d: Door, r: number, at: number) {
   say(i, { is: "opened", at: d.a, to: d.b });
   noise(i, at, r);
 }
+/** Creeping about on somebody else's ground, the last one through a door they keep locked pulls it to behind them. */
+function pullTo(i: Inside, m: Mate, came: number) {
+  let from = came;
+  for (const to of m.trail) {
+    const d = doorAt(i, from, to), a = from;
+    from = to;
+    if (!d?.kept || !d.open || d.gone || about(i).some((q) => q !== m && [q.at, ...q.way].some((t, k, l) => k > 0 && [d.a, d.b].includes(t) && [d.a, d.b].includes(l[k - 1])))) continue;
+    d.open = false;
+    say(i, { is: "shuts", at: d.a, to: d.b, who: m.who });
+    noise(i, a, I.shutHeard);
+  }
+}
 /** Along their way, as far as they'll get this turn. They squeeze past each other, but never stop two to a tile. */
 function walk(w: World, i: Inside, m: Mate) {
   const g = gridOf(i), full = (t: number) => about(i).some((q) => q !== m && q.at === t);
@@ -204,9 +225,11 @@ function walk(w: World, i: Inside, m: Mate) {
   }
   if (land !== m.at) {
     m.left = land % i.w < m.at % i.w || (land % i.w === m.at % i.w && m.left);
+    const came = m.at;
     m.at = land;
     m.trail.push(...m.way.slice(0, done));
     m.way = m.way.slice(done);
+    if (m.pace === "creep") pullTo(i, m, came);
     const r = treadOf(w, m, m.pace) + more;
     m.loud = r > 1;
     noise(i, land, r);
@@ -482,6 +505,19 @@ function shuffle(i: Inside, o: Other, to: number, n: number, opens: boolean): "m
     if (between(g, o.at, next) === SHUT) {
       if (went) break;
       const d = doorAt(i, o.at, next)!;
+      if (opens && o.kind === "guard" && (d.kept || !d.lock)) {
+        // it's their door, and they've a key to it. On their rounds they shut it after them
+        if (o.is === 1) {
+          if (full.has(next)) break;
+          say(i, { is: "through", at: d.a, to: d.b, id: o.id });
+          o.face = faceTo(i.w, o.at, next);
+          o.at = next;
+          o.trail.push(next);
+          return "moved";
+        }
+        d.open = true;
+        return "moved";
+      }
       if (opens && !d.lock) {
         d.open = true;
         return "moved";
@@ -699,12 +735,32 @@ function guardGoes(w: World, i: Inside, o: Other) {
   }
   if (o.is === 3 || o.is === 2) {
     if (o.goal !== null && o.goal !== o.at && shuffle(i, o, o.goal, o.is === 3 ? 3 : 2, true) !== "stuck") return;
+    if (o.ajar !== undefined) {
+      const d = i.doors[o.ajar];
+      delete o.ajar;
+      if (d.open && !d.gone && (o.at === d.a || o.at === d.b) && ![...about(i), ...standing(i)].some((q) => q !== o && (q.at === d.a || q.at === d.b))) {
+        d.open = false;
+        say(i, { is: "shuts", at: d.a, to: d.b, id: o.id });
+      }
+    }
     o.goal = null;
     o.face = r.int(0, 3);
     if (--o.calm <= 0) {
       o.is = 1;
       o.prey = null;
     }
+    return;
+  }
+  // a door that's kept locked, stood open: they go and see
+  const ajar = i.doors.findIndex((d) => d.kept && d.open && !d.gone && (guardSees(i, g, o, d.a) || guardSees(i, g, o, d.b)));
+  if (ajar >= 0) {
+    const d = i.doors[ajar], { far } = reach(g, [o.at], (a, b, what) => ((what !== OPEN && what !== SHUT) || g.solid[b] || (outdoors(i, b) && !outdoors(i, a)) ? Infinity : 1));
+    o.is = 2;
+    o.ajar = ajar;
+    o.goal = far[d.a] <= far[d.b] ? d.a : d.b;
+    o.calm = I.awakeFor;
+    o.face = faceTo(i.w, o.at, o.goal);
+    say(i, { is: "ajar", at: o.at, id: o.id });
     return;
   }
   // on their round: along it, a look about at each end
@@ -817,6 +873,8 @@ export function setOut(w: World, l: Layout, g: Party, o: Pick<Inside, "place" | 
     party: g.id, place: o.place, camp: o.camp, called: o.called, kind: o.kind, want: o.want, clear: o.clear, dark: o.dark ?? isDark(w.t), far: outIn(w, w.t).sees, w: l.w, h: l.h, room: l.room, rooms: l.rooms, doors: l.doors, things: l.things, glass: l.glass, piles: [],
     mates: [], others: [], more: 0, stairs: l.stairs, coming: 0, round: l.round, turn: 0, seen: Array(l.w * l.h).fill(0), throws: I.throws, noise: 0, woke: 0, killed: 0, hurt: [], bitten: [], lost: [], rounds: 0, spotted: [], dropped: false, going: false, ringing: null, beats: [], over: false,
   };
+  // down the side of the place, from the street, you can see there's a lane behind it and a door on to it
+  if (i.round) i.room.forEach((r, t) => r === i.room[i.round!.back] && (i.seen[t] = 1));
   const people = partyPeople(w, g), row = Array.from({ length: l.w }, (_, x) => ((l.start / l.w) | 0) * l.w + x).sort((a, b) => Math.abs(a - l.start) - Math.abs(b - l.start) || a - b);
   people.forEach((p, k) => i.mates.push({ who: p.id, at: row[k], was: row[k], trail: [], left: row[k] > l.start, way: [], pace: "creep", job: null, bag: newBag(), out: false, away: 0, loud: false }));
   return i;

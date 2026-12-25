@@ -83,12 +83,18 @@ export class Board {
       const g = gridOf(f as never), woke = f.others.some((o) => o.is === 2 || o.is === 3);
       this.rings = f.beats.filter((b) => b.is === "noise" && (b.r ?? 0) > 1.5).sort((a, b) => b.r! - a.r!).slice(0, 3).map((b) => ({ far: sound(g, b.at!, b.r! + 0.01), r: b.r!, at: 0, bad: woke }));
     } else if (f.mark.at !== was.mark.at || String(f.middle) !== String(was.middle)) this.held = true;
-    const sign = JSON.stringify([f.id, f.doors.map((d) => [d.open, d.gone, d.lock]), f.glass.length, f.things.map((t) => [t.what, t.x, t.y, t.look])]);
-    if (sign !== this.drawn) {
-      this.ground = paintFloor(f);
-      this.drawn = sign;
-    }
+    // a door somebody's gone through and shut after them this turn stands open while they do it
+    const swings = same && f.turn !== was.turn ? f.beats.filter((b) => b.is === "through" || b.is === "shuts") : [];
+    this.closing = swings.length ? f : null;
+    this.lay(swings.length ? { ...f, doors: f.doors.map((d) => (!d.gone && swings.some((b) => b.at === d.a && b.to === d.b) ? { ...d, open: true } : d)) } : f);
     this.see(f);
+  }
+  private closing: Floor | null = null;
+  private lay(f: Floor) {
+    const sign = JSON.stringify([f.id, f.doors.map((d) => [d.open, d.gone, d.lock]), f.glass.length, f.things.map((t) => [t.what, t.x, t.y, t.look])]);
+    if (sign === this.drawn) return;
+    this.ground = paintFloor(f);
+    this.drawn = sign;
   }
   /** Light and sight: worked out once a turn, since nobody sees anything between one step and the next. */
   private see(f: Floor) {
@@ -190,8 +196,14 @@ export class Board {
   // ------------------------------------------------------------------------------------------ drawing it
   /** Draws it, and says whether anything's still moving. */
   draw(g: CanvasRenderingContext2D, cam: Camera, dt: number): boolean {
-    const f = this.floor!, ground = this.ground!, W = ground.w, H = ground.h;
+    const f = this.floor!;
     this.at += dt;
+    if (this.closing && this.at > f.secs * 0.8) {
+      this.lay(this.closing);
+      this.see(this.closing);
+      this.closing = null;
+    }
+    const ground = this.ground!, W = ground.w, H = ground.h;
     for (const r of this.rings) r.at += dt;
     this.rings = this.rings.filter((r) => r.at < RIPPLE);
     const gliding = this.place(cam, dt), u = Math.min(1, this.at / Math.max(0.01, f.secs));

@@ -68,12 +68,13 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
     const m = teller(i, b?.at, kind === "full" || kind === "got" || kind === "opened" ? undefined : b?.who), self = kind === "full" || kind === "got" || kind === "opened" || kind === "locked" ? b?.who : undefined;
     return { who: self ?? m?.who ?? null, words: filled(oneOf(w, i, kind, b?.id ?? 0, pointed), { ...(b?.who ? { who: w.people[b.who]?.name } : {}), ...(b?.at !== undefined && more.where === undefined ? { where: whereAt(i, b.at, m?.at ?? null) } : {}), ...more }), ...(bad ? { bad } : {}) };
   };
-  const [lost] = of("lost"), [bitten] = of("bitten"), [hurt] = of("hurt"), [spotted] = of("spotted"), after = of("after"), [broke] = of("broke"), [arrive] = of("arrive"), woke = of("woke"), [wary] = of("wary");
+  const [lost] = of("lost"), [bitten] = of("bitten"), [hurt] = of("hurt"), [spotted] = of("spotted"), after = of("after"), [broke] = of("broke"), [arrive] = of("arrive"), woke = of("woke"), [wary] = of("wary"), [ajar] = of("ajar").filter((b) => i.others.find((o) => o.id === b.id)?.seen);
   if (lost) return say("lost", lost, {}, true);
   if (bitten) return say("bitten", bitten, {}, true);
   if (hurt) return say("hurt", hurt, {}, true);
   if (spotted) return say("spotted", { ...spotted, who: undefined }, {}, true);
   if (wary) return say("wary", { ...wary, who: undefined }, {}, true);
+  if (ajar) return say("ajar", { ...ajar, who: undefined }, {}, true);
   if (after.length) return say(after.length > 1 ? "after_some" : "after", { ...after[0], who: undefined }, {}, true);
   if (broke) return say("broke", broke, {}, true);
   if (arrive) return say("arrive", arrive, {}, true);
@@ -86,6 +87,8 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
     pointed.add(key);
     return say(how, b, {}, true);
   }
+  const [heardOne] = of("heard");
+  if (heardOne) return { ...say("heard", { ...heardOne, at: undefined }, {}, true), who: heardOne.who ?? null };
   // the ones that have only just come into sight
   const seen = of("seen").map((b) => ({ b, o: i.others.find((q) => q.id === b.id)! })).filter((q) => q.o && !q.o.down && q.o.kind !== "folk");
   if (seen.length) {
@@ -114,7 +117,7 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
 }
 export const goodsInSight = (i: Inside): number[] => i.piles.flatMap((p, k) => (p.much > 0 && i.seen[p.at] ? [k] : []));
 /** What's said before anybody's gone in. */
-export const atDoor = (w: World): Whisper => ({ who: about(w.inside!)[0]?.who ?? null, words: oneOf(w, w.inside!, "door") });
+export const atDoor = (w: World): Whisper => ({ who: about(w.inside!)[0]?.who ?? null, words: oneOf(w, w.inside!, w.inside!.round && (w.inside!.camp || (w.flags.hands ?? 0) < 3) ? "door_round" : "door") });
 /** And when there's nothing else to say, once they've got where they were going: the first time they stand in each room, and then nobody bothers. */
 export function settled(w: World, pointed: Set<string>): Whisper | null {
   const i = w.inside!, [m] = about(i), key = m && `room:${i.room[m.at]}`;

@@ -1,6 +1,6 @@
 // The other camps: what they think of you and why, what they'll give for what, what they promise and what they're up
 // to. Each one eats, drinks, quarrels and plans whether or not you're looking.
-import { dayOf, lying, seasonOf } from "./calendar";
+import { dayOf, isDark, lying, seasonOf } from "./calendar";
 import { put } from "./calls";
 import { CAMP_IDS, GROUNDS, N, PLACE, type Someone } from "./content";
 import { clamp, dice, sum, whole } from "./dice";
@@ -293,9 +293,13 @@ export function talkAt(w: World, id: string, g: Party | null) {
 const SAID = /^(favour|gossip|leverage)$/, canGoAt = (w: World) => athome(w).some((p) => canGo(w, p) && p.id !== w.leader);
 
 // ------------------------------------------------------------------------------------------ taking it instead
+export const robbedLately = (w: World, c: Camp) => c.last.raided != null && w.t - c.last.raided < 24 * 20;
+/** How many of theirs are up and about on guard: more by day, more where they're careful, and one more once they've been robbed. */
+export const guardsOn = (w: World, c: Camp, dark: boolean) => clamp(Math.round(c.people * 0.05) + Number(robbedLately(w, c)) + Number(c.temper === "machines" || c.temper === "guards") + Number(!dark), 1, 4);
+/** The chance of getting in and out unseen: what a few hundred goes at it on the floor itself came to (tools/world/raids.ts), a shade worse. */
 export const sneakOdds = (w: World, g: Party) => {
-  const c = w.camps[g.to.id], people = partyPeople(w, g);
-  return clamp(0.34 + quiet(w, people, "quietly") * 0.05 - c.wall * 0.0022 - c.people * 0.004 - (c.temper === "machines" ? 0.22 : 0) - (c.last.raided != null && w.t - c.last.raided < 24 * 20 ? 0.14 : 0), 0.04, 0.9);
+  const c = w.camps[g.to.id], n = guardsOn(w, c, isDark(w.t));
+  return clamp(0.9 - n * 0.1 - n * n * 0.015 + (quiet(w, partyPeople(w, g), "quietly") - 4) * 0.05, 0.04, 0.9);
 };
 const powerOf = (w: World, people: Person[]) => sum(people.map((p) => 1 + Math.max(able(w, p, "strength", "fighting"), w.home.stores.rounds > 6 ? able(w, p, "senses", "shooting") * 1.15 : 0) * 0.24));
 export const stormOdds = (w: World, g: Party) => {

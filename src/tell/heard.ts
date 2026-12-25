@@ -116,6 +116,8 @@ export function turnHeard(w: World, i: Inside): Cue[] {
       case "broke": add("broke", b.at); break;
       case "opened": if (b.of !== "kick") add("door", b.at); break;
       case "locked": add("shut", b.at, 0.7); break;
+      case "through": add("door", b.at, 0.6); break;
+      case "shuts": add("shut", b.at, b.who ? 0.5 : 1); break;
       case "got": add("bag", b.at); break;
       case "thrown": add("tin", b.to, 1.2, 0.12); break;
       case "wary": add("call", b.at, 0.35); break;

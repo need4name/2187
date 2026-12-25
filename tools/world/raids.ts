@@ -1,4 +1,5 @@
-// Over other camps' walls, a few hundred times, to see how it goes: npx vite-node tools/world/raids.ts [each] [careful|careless] [hour]
+// Over other camps' walls, a few hundred times, to see how it goes: npx vite-node tools/world/raids.ts [each] [careful|careless] [hour] [again]
+// every one of them on a different floor; `again`: they were robbed a week ago, and haven't forgotten
 import { Own, playOut, type Manner } from "../../src/inside/bot";
 import { overTheWall, raided } from "../../src/inside/raid";
 import { comeOut } from "../../src/inside/rules";
@@ -10,7 +11,7 @@ import { newWorld } from "../../src/world/start";
 import { send } from "../../src/world/trips";
 import { sneakOdds } from "../../src/world/camps";
 
-const each = Number(process.argv[2] ?? 20), manner = (process.argv[3] ?? "careful") as Manner, hour = Number(process.argv[4] ?? 1);
+const each = Number(process.argv[2] ?? 20), manner = (process.argv[3] ?? "careful") as Manner, hour = Number(process.argv[4] ?? 1), again = process.argv[5] === "again";
 const base = newWorld({ seed: 21, hard: 1, chipped: true }), r = makeRng(21);
 play(base, 40, "careful", () => r.next());
 base.calls = [];
@@ -23,6 +24,8 @@ for (const id of Object.keys(base.camps)) {
     const w = structuredClone(base);
     w.dice = (w.dice ?? 1) * 31 + k * 7919;
     w.t = 41 * 24 + hour;
+    w.seed = base.seed + k;
+    if (again) w.camps[id].last.raided = w.t - 24 * 7;
     w.parties = [];
     const g = send(w, { to: { kind: "camp", id, at: [0, 0] }, people: athome(w).filter((q) => canGo(w, q)).slice(0, 4).map((q) => q.id), why: "raid", how: "quietly", trouble: "call" } as never);
     if (!g) continue;

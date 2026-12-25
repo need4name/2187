@@ -5,7 +5,7 @@ import { N } from "../world/content";
 import type { Rng } from "../lineage/rng";
 import { gridOf, reach, SHUT, straight, WALL } from "./floor";
 import { getOut, give, halt, offersAt, type Offer } from "./offers";
-import { about, busy, canGet, here, lightness, outdoors, personOf, roomIn, standing, strikeOdds, turn } from "./rules";
+import { about, busy, canGet, here, lightness, outdoors, personOf, pickTurns, roomIn, standing, strikeOdds, turn } from "./rules";
 import { creepOn, lanterns } from "./thief";
 import type { Beat, Inside, Mate } from "./types";
 
@@ -51,14 +51,35 @@ export class Own {
   private thieve(w: World): void {
     const i = w.inside!, all = about(i), team = all.slice().sort((a, b) => lightness(w, personOf(w, b)) - lightness(w, personOf(w, a))).slice(0, 2);
     if (i.spotted.length || i.turn > 260 || all.some((m) => personOf(w, m).hurt > 45)) return this.leave(w, i.spotted.length > 0);
+    // one lock and nobody's yard to cross: they go round the back, if there's anybody with them who could get it open
+    if (i.round && !this.rounds && all.every((m) => outdoors(i, m.at) && i.room[m.at] === i.room[i.round!.front])) {
+      // but first a look over the wall, till there's somebody to be seen on their round
+      if (this.watching++ < 36 && !standing(i).some((o) => o.kind === "guard" && o.is > 0 && o.seen)) return void all.forEach((m) => Object.assign(m, { way: [], job: null, pace: "creep" }));
+      this.rounds = 1;
+      const there = i.room[i.round.back], rear = i.doors.find((d) => i.room[d.a] === there || i.room[d.b] === there);
+      if (rear && (!rear.lock || team.some((m) => pickTurns(w, personOf(w, m), rear)))) {
+        for (const m of all) Object.assign(m, { way: [], pace: "walk", job: { do: "round", on: i.round.back, turns: 1 } });
+        return;
+      }
+    }
     const l = lanterns(i), taken = new Set<string>(), steps = new Set<number>(), soon = (m: Mate) => l.lit.findIndex((q, k) => k > 0 && q[m.at] === 1) >>> 0;
     let going = false;
     for (const m of all.slice().sort((a, b) => soon(a) - soon(b))) {
-      const done = roomIn(w, m) < 1.5 || this.idle > 30, after = !team.includes(m) || (done && outdoors(i, m.at) && i.room[m.at] === 0) ? "hide" : done ? "out" : "take", next = creepOn(w, m, l, after, taken, this.over, this.idle, steps);
+      const done = roomIn(w, m) < 1.5 || this.idle > 30, after = !team.includes(m) || (done && outdoors(i, m.at)) ? "hide" : done ? "out" : "take", next = creepOn(w, m, l, after, taken, this.over, this.idle, steps);
       steps.add(next.way[0] ?? m.at);
       m.pace = "creep";
       m.way = next.way;
       if (!next.job || !m.job || m.job.do !== next.job.do || m.job.on !== next.job.on) m.job = next.job;
+      // not going through it after all? Then it's pulled to, before anybody wonders
+      const ajar = i.doors.findIndex((d) => d.kept && d.open && !d.gone && (d.a === m.at || d.b === m.at) && next.way[0] !== (d.a === m.at ? d.b : d.a));
+      const past = ajar < 0 ? -1 : i.doors[ajar].a === m.at ? i.doors[ajar].b : i.doors[ajar].a;
+      if (ajar >= 0 && l.lit[1][m.at] && !l.lit[1][past] && !all.some((q) => q.at === past)) {
+        m.way = [past];
+        m.job = null;
+      } else if (ajar >= 0 && !l.lit[1][m.at] && !all.some((q) => q !== m && q.way.length && (q.at === i.doors[ajar].a || q.at === i.doors[ajar].b))) {
+        m.way = [];
+        m.job = { do: "shut", on: ajar, turns: 1 };
+      }
       // a gate comes open in plain sight of whoever's stood behind it: not till they've turned round
       if (m.job?.do === "pick" && m.job.turns <= 1 && !opensSafely(i, m)) m.job = null;
       if (next.on) taken.add(next.on);
@@ -75,6 +96,8 @@ export class Own {
     else if (this.idle > 3 && all.every((m) => outdoors(i, m.at)) && team.every((m) => roomIn(w, m) < 1.5)) this.leave(w);
     else if (this.idle > 80) this.leave(w);
   }
+  private rounds = 0;
+  private watching = 0;
   private over = new Set<string>();
   private goesAt = new Map<string, number>();
   private idle = 0;
@@ -156,8 +179,9 @@ export class Own {
 function opensSafely(i: Inside, m: Mate): boolean {
   const d = i.doors[m.job!.on], { lock, open } = d;
   Object.assign(d, { lock: 0, open: true });
-  const { lit } = lanterns(i);
+  const { lit, door } = lanterns(i, d);
   Object.assign(d, { lock, open });
+  if (door[1][m.job!.on] || door[2][m.job!.on]) return false;
   return about(i).every((q) => !lit[1][q.at] && !lit[2][q.at] && (q !== m || (!lit[3][q.at] && !lit[4][q.at])));
 }
 /** The whole visit, start to finish. Always ends. */

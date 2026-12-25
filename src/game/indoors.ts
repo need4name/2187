@@ -270,7 +270,7 @@ export function floorOf(g: Game): Floor | null {
     mates: i.mates.filter((m) => up(i, m) && !m.away).map((m) => ({ who: m.who, trail: [m.was, ...m.trail], left: m.left, low: m.pace === "creep", does: m.job && !m.way.length ? m.job.do : null, pack: laden(w, m), on: u.who === m.who })),
     lost: i.mates.filter((m) => i.lost.includes(m.who)).map((m) => ({ who: m.who, at: m.at, left: m.left })),
     others: i.others.filter((o) => (o.down ? o.seen : now[o.at] || now[o.was] || (o.seen && o.is < 2))).map((o) => ({ id: o.id, trail: [o.was, ...o.trail], is: o.down ? ("down" as const) : o.is, kind: o.kind, ...(w.opening ? { name: o.name ?? (o.id < 100 ? `any:${o.id * 5 + 2}` : undefined), stopped: !!o.stopped, talks: !!i.uses?.some((q) => q.on && q.who === o.id) } : {}), cold: !!i.camp && w.camps[i.camp]?.temper === "machines", left: o.left, rags: o.rags, hair: o.hair, clear: !!now[o.at] || !!now[o.was], next: o.kind === "guard" && now[o.at] ? [o.at, ...roundAhead(i, o, 5).map((q) => q.at)].filter((t, k, l) => t !== l[k - 1]) : [] })),
-    seen, beats: i.beats.filter((b) => ["noise", "blow", "down", "hurt", "bitten", "lost", "shot", "missed", "thrown", "bang", "broke", "turned"].includes(b.is)),
+    seen, beats: i.beats.filter((b) => ["noise", "blow", "down", "hurt", "bitten", "lost", "shot", "missed", "thrown", "bang", "broke", "turned", "through", "shuts"].includes(b.is)),
     mark: { at: u.at, door: u.door, ways: marks.length ? marks[0].orders.filter((o) => o.way.length).map((o) => [o.m.at, ...o.way]) : [], heard: marks.map((o) => ({ tiles: o.told.heard, bad: o.bad })).filter((q) => q.tiles.length) },
     watched: i.camp ? watched(i) : [],
     ...(i.camp && w.camps[i.camp] ? { tint: tintOf(w, i.camp) } : {}),

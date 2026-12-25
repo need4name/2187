@@ -12,7 +12,7 @@ import { lying } from "../world/calendar";
 import { beside, between, doorIs, gridOf, OPEN, reach, sees, SHUT, sides, sound, WALL } from "./floor";
 import { getOut, give, offersAt } from "./offers";
 import { layOut, spots } from "./plans";
-import { about, comeOut, goInside, guardSees, here, I, noise, outdoors, roundAhead, standing, turn, underSky, wayTo, watched } from "./rules";
+import { about, comeOut, goInside, guardSees, here, I, noise, outdoors, roundAhead, sight, standing, turn, underSky, wayTo, watched } from "./rules";
 import { overTheWall, raided } from "./raid";
 import type { Inside } from "./types";
 
@@ -232,7 +232,7 @@ describe("over somebody else's wall", () => {
   it("can be learnt by watching: a round's the same every time, and what's marked as watched is what they see", () => {
     let turns = 0;
     for (const id of CAMPS) {
-      const { w, i } = raid(id, 3, 13), on = standing(i).filter((o) => o.round.length), alone = on.filter((o) => on.every((q) => q === o || i.room[q.at] !== i.room[o.at])), said = alone.map((o) => roundAhead(i, o, 40));
+      const { w, i } = raid(id, 3, 13), on = standing(i).filter((o) => o.round.length), rooms = on.map((o) => new Set(roundAhead(i, o, 40).map((s) => i.room[s.at]))), alone = on.filter((_, a) => rooms.every((z, b) => a === b || ![...z].some((r) => rooms[a].has(r)))), said = alone.map((o) => roundAhead(i, o, 40));
       for (let k = 0; k < 40; k++) {
         turn(w);
         if (i.spotted.length || standing(i).some((o) => o.is > 1)) break;
@@ -243,6 +243,58 @@ describe("over somebody else's wall", () => {
       }
     }
     expect(turns).toBeGreaterThan(100);
+  });
+  it("has guards with keys, who shut their doors after them, and go and see about one that's stood open", () => {
+    let through = 0, ajar = 0, shut = 0;
+    for (const id of CAMPS) for (let seed = 1; seed <= 3; seed++) {
+      const { w, i } = raid(id, seed), kept = i.doors.filter((d) => d.kept);
+      expect(kept.length).toBeGreaterThan(1);
+      // nobody of yours does anything: every one of them stays locked, whoever goes through
+      for (let k = 0; k < 45; k++) through += turn(w).filter((b) => b.is === "through").length;
+      expect(kept.every((d) => !d.open && d.lock > 0)).toBe(true);
+      expect(i.spotted).toEqual([]);
+      // and now the one between the yard and the store, stood wide open
+      const d = kept.find((q) => i.rooms[i.room[q.a]].name === "the store" && i.rooms[i.room[q.b]].name === "their yard")!;
+      Object.assign(d, { open: true, lock: 0 });
+      for (let k = 0; k < 60 && d.open; k++) ajar += turn(w).filter((b) => b.is === "ajar").length;
+      shut += d.open ? 0 : 1;
+    }
+    expect(through).toBeGreaterThan(10);
+    expect(ajar).toBeGreaterThan(10);
+    expect(shut).toBeGreaterThan(14);
+  });
+  it("is pulled to behind the last of yours, if they're creeping, and left swinging if they aren't", () => {
+    for (const pace of ["creep", "walk"] as const) {
+      const { w, i } = raid("close", 5), gate = i.doors.find((d) => i.rooms[i.room[d.b]].name === "the street")!;
+      i.others.forEach((o) => (o.down = true));
+      Object.assign(gate, { lock: 0 });
+      i.mates.forEach((m, k) => Object.assign(m, { pace, way: wayTo(i, m.at, gate.a - i.w - 1 + k) }));
+      let most = 0;
+      for (let k = 0; k < 24 && i.mates.some((m) => m.way.length); k++) {
+        turn(w);
+        if (gate.open) most++;
+        else if (most) expect(i.mates.every((m) => m.at <= gate.a)).toBe(true); // never in anybody's face
+      }
+      expect(most).toBeGreaterThan(0);
+      expect(gate.open).toBe(pace !== "creep");
+    }
+  });
+  it("can be heard through a door by anybody stood up against it", () => {
+    let heard = 0;
+    for (const id of CAMPS) for (let seed = 1; seed <= 3; seed++) {
+      const { w, i } = raid(id, seed, 13), rear = i.doors.find((d) => i.rooms[i.room[d.a]].name === "round the back")!;
+      for (const o of i.others) o.seen = false;
+      i.mates[0].at = rear.a;
+      const l = turn(w).filter((b) => b.is === "heard");
+      for (const b of l) {
+        const o = i.others.find((q) => q.id === b.id)!;
+        expect(o.seen).toBe(true);
+        expect(i.rooms[i.room[o.at]].name).toBe("the store");
+        expect(sight(i)[o.at]).toBe(0);
+      }
+      heard += l.length;
+    }
+    expect(heard).toBeGreaterThan(5);
   });
   it("is easier not to be seen at in bad weather, out of doors, and it's no odds inside", () => {
     let less = 0;

@@ -14,6 +14,7 @@ export interface Door {
   lock: number; // 0: it isn't. Otherwise how hard it is, up to 9
   hold: number; // blows it'll take from the wrong side
   gone: boolean; // off its hinges
+  kept?: boolean; // somebody keeps this one locked, and would notice it stood open
 }
 export interface RoomPart {
   name: string; // "the back room"
@@ -94,6 +95,7 @@ export interface Other {
   down: boolean;
   name?: string; // who they are, or who they were, if it's anybody you know
   stopped?: boolean; // stopped dead, where they stood
+  ajar?: number; // a door they've noticed stood open, on their way to see to it
 }
 /** Something laid out by hand to be used, or somebody to talk to: the opening has them, other buildings don't. */
 export interface Use {
@@ -107,7 +109,7 @@ export interface Use {
 }
 /** Something that happened this turn, for the screen to show and for whoever's speaking to mention. */
 export interface Beat {
-  is: "noise" | "blow" | "hurt" | "bitten" | "lost" | "down" | "shot" | "missed" | "woke" | "stirs" | "after" | "seen" | "goods" | "full" | "got" | "opened" | "broke" | "stuck" | "there" | "out" | "bang" | "arrive" | "spotted" | "calls" | "thrown" | "round" | "locked" | "wary" | "used" | "turned";
+  is: "through" | "ajar" | "shuts" | "heard" | "noise" | "blow" | "hurt" | "bitten" | "lost" | "down" | "shot" | "missed" | "woke" | "stirs" | "after" | "seen" | "goods" | "full" | "got" | "opened" | "broke" | "stuck" | "there" | "out" | "bang" | "arrive" | "spotted" | "calls" | "thrown" | "round" | "locked" | "wary" | "used" | "turned";
   at?: number;
   to?: number;
   r?: number; // how far a noise carries

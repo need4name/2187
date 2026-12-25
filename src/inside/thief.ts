@@ -5,7 +5,7 @@ import { N } from "../world/content";
 import type { World } from "../world/types";
 import { beside, between, doorIs, gridOf, inReach, OPEN, reach, SHUT, sides, sound, straight } from "./floor";
 import { filling, guardSees, locked, outdoors, personOf, pickTurns, roomIn, roundAhead, standing, strikeOdds } from "./rules";
-import type { Inside, Job, Mate } from "./types";
+import type { Door, Inside, Job, Mate } from "./types";
 
 const AHEAD = 26;
 export interface Lanterns {
@@ -13,9 +13,12 @@ export interface Lanterns {
   lit: Uint8Array[];
   /** and where each of the ones carrying them will be */
   who: Map<number, number[]>;
+  /** which of the doors they keep locked they'd notice if it stood open just then */
+  door: Uint8Array[];
 }
-export function lanterns(i: Inside): Lanterns {
-  const g = gridOf(i), n = i.w * i.h, lit = Array.from({ length: AHEAD + 1 }, () => new Uint8Array(n)), who = new Map<number, number[]>(), known = new Map<number, number[]>(), close = new Map<number, number[]>();
+/** `open`: a door to count as open. Any other they keep locked is counted as shut, since it's pulled to by whoever goes through. */
+export function lanterns(i: Inside, open?: Door): Lanterns {
+  const g = gridOf({ ...i, doors: i.doors.map((d) => (d.kept && !d.gone && d !== open ? { ...d, open: false } : d)) } as Inside), n = i.w * i.h, lit = Array.from({ length: AHEAD + 1 }, () => new Uint8Array(n)), who = new Map<number, number[]>(), door = lit.map(() => new Uint8Array(i.doors.length)), known = new Map<number, number[]>(), close = new Map<number, number[]>();
   const near = (at: number) => {
     let l = close.get(at);
     if (!l) {
@@ -46,9 +49,12 @@ export function lanterns(i: Inside): Lanterns {
       for (const face of sure ? [q.face] : [0, 1, 2, 3]) for (const t of from(q.at, face)) lit[k][t] = 1;
       // and near enough to hear a full bag creak is too near
       for (const at of [q.at, l[Math.min(k, l.length - 1)].at]) for (const t of near(at)) lit[k][t] = 1;
+      i.doors.forEach((d, n) => {
+        if (d.kept && (sure ? [q.face] : [0, 1, 2, 3]).some((face) => guardSees(i, g, { at: q.at, face }, d.a) || guardSees(i, g, { at: q.at, face }, d.b))) door[k][n] = 1;
+      });
     }
   }
-  return { lit, who };
+  return { lit, who, door };
 }
 
 export interface Next {
@@ -65,8 +71,9 @@ export function creepOn(w: World, m: Mate, l: Lanterns, after: "take" | "out" | 
   const via = new Int32Array((AHEAD + 1) * n).fill(-2), open = [m.at], from: number[] = [], to: number[] = [];
   via[m.at] = -1;
   for (let q = 0; q < open.length; q++) {
-    const s = open[q], k = Math.floor(s / n), t = s % n, go = (b: number, turns: number) => {
+    const s = open[q], k = Math.floor(s / n), t = s % n, go = (b: number, turns: number, d?: Door) => {
       const z = (k + turns) * n + b;
+      if (d?.kept && l.door[Math.min(AHEAD, k + 1)][i.doors.indexOf(d)]) return; // they'd see it move
       if (k + turns > AHEAD || l.lit[k + turns][b] || (turns === 2 && l.lit[k + 1][t])) return;
       from.push(s);
       to.push(z);
@@ -79,7 +86,7 @@ export function creepOn(w: World, m: Mate, l: Lanterns, after: "take" | "out" | 
       const what = between(g, t, b);
       if (g.solid[b] || full.has(b) || (what !== OPEN && what !== SHUT) || sleepers.some((o) => straight(i.w, o.at, b) < 1.6)) continue;
       if (what === OPEN) go(b, 1);
-      else if (!locked(i, shut(t, b), t)) go(b, 2);
+      else if (!locked(i, shut(t, b), t)) go(b, 2, shut(t, b));
     }
   }
   // and of those, the ones that aren't a dead end
@@ -102,12 +109,12 @@ export function creepOn(w: World, m: Mate, l: Lanterns, after: "take" | "out" | 
     if (k > AHEAD - 3 || !good[s]) continue;
     if (after === "hide") {
       // along the street a bit, out of the way of the gate
-      if (!outdoors(i, t) || i.room[t] !== 0 || l.lit.some((q) => q[t]) || i.doors.some((d) => straight(i.w, d.a, t) < 1.6 || straight(i.w, d.b, t) < 1.6)) continue;
+      if (!outdoors(i, t) || i.room[t] !== i.room[m.at] || l.lit.some((q) => q[t]) || i.doors.some((d) => straight(i.w, d.a, t) < 1.6 || straight(i.w, d.b, t) < 1.6)) continue;
       best = s;
       break;
     }
     if (after === "out") {
-      if (!outdoors(i, t) || i.room[t] !== 0) continue;
+      if (!outdoors(i, t)) continue;
       best = s;
       on = "out";
       break;
