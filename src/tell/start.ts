@@ -23,6 +23,9 @@ export const AHEAD: { id: string; days: number; name: string; says: string }[] =
   { id: "late", days: 640, name: "Late on", says: "Further than anybody thought. Something's changed, and nobody can say what." },
 ];
 
+/** What the first page says to anybody playing in a phone's browser, which throws a game away if it's left a week. */
+export const onHomeScreen = (s: Sheet): Sheet => ({ ...s, blocks: [...s.blocks, words("Your browser may forget your games if you're gone a week. Share, then Add to Home Screen, and it won't. It'll play with no signal, too.", { soft: true })] });
+
 export function setupAct(s: Setup, a: string): boolean {
   const [what, x] = a.split(":");
   if (what === "lead" && LEADERS.includes(x)) s.leader = x;

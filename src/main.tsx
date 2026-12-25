@@ -12,3 +12,6 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
+
+// the whole game's kept on the phone after the first visit, so it plays without a signal
+if (import.meta.env.PROD && "serviceWorker" in navigator) addEventListener("load", () => void navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {}));

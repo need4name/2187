@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { GameEngine } from "../game/engine";
 import { screenPixels } from "../map/camera";
 import type { Look } from "../people/portrait";
+import { onHomeScreen } from "../tell/start";
 import type { View } from "../tell/view";
 import { Big, Day, Faces, GroupTile, headAt, Note, People, Small, StageOf, Tags, type Stage } from "./parts";
 import { Sheet } from "./Sheet";
@@ -33,6 +34,8 @@ function useSize(root: React.RefObject<HTMLDivElement>): Size | null {
   }, [root]);
   return size;
 }
+/** A phone's or an iPad's browser, rather than the game on its own on the home screen. */
+const inBrowser = navigator.maxTouchPoints > 1 && !matchMedia("(display-mode: standalone)").matches && !(navigator as { standalone?: boolean }).standalone;
 /** Put a game in a file, and hand it over. */
 function give(name: string, text: string) {
   const a = document.createElement("a"), at = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -112,7 +115,7 @@ export function GameScreen({ map, nav }: { map: string; nav: string }) {
 
   const body = () => {
     if (!v || !stage || !size) return null;
-    const out = v.mode === "walk" || v.mode === "inside" || (v.mode === "asked" && !v.tiles && !!v.note?.party), at = out ? "out" : "home", calling = v.mode === "asked", sheet = v.sheet, long = v.mode === "plan" || v.mode === "stake", last = v.mode === "over";
+    const out = v.mode === "walk" || v.mode === "inside" || (v.mode === "asked" && !v.tiles && !!v.note?.party), at = out ? "out" : "home", calling = v.mode === "asked", sheet = v.sheet?.id === "start" && inBrowser ? onHomeScreen(v.sheet) : v.sheet, long = v.mode === "plan" || v.mode === "stake", last = v.mode === "over";
     const small = sheet && v.shut ? { icon: "back", word: v.shut === "back" ? "Back" : "Close", act: v.shut } : v.small, wide = stage.w - (stage.side ? 60 : 0);
     const people = v.tiles ? v.tiles.map((t) => <GroupTile key={t.id} tile={t} />) : <Faces faces={v.faces} at={at} group={v.mode === "walk" || v.mode === "inside" || (v.mode === "asked" && out)} />;
     const showSmall = small && (sheet || !v.tiles) ? <Small small={small} /> : null;

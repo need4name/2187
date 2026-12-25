@@ -8,7 +8,7 @@ export function App() {
   const maps = `${import.meta.env.BASE_URL}maps/`, Screen = new URLSearchParams(location.search).has("new") ? New : Old;
   return (
     <Suspense fallback={null}>
-      <Screen map={`${maps}marlbrook.json`} nav={`${maps}marlbrook.nav.gz`} />
+      <Screen map={`${maps}marlbrook.json?${__MAPS__}`} nav={`${maps}marlbrook.nav.gz?${__MAPS__}`} />
     </Suspense>
   );
 }
