@@ -12,7 +12,7 @@
     "cool": ["Mind the nets. What is it?", "If it's fish, there's a queue.", "You walk loud, for people who're still alive."],
     "cold": ["You've not brought water, then.", "Say it and go. I've eleven boats to bail."],
     "war": ["There was a time I'd have thrown you a rope."],
-    "table": { "nothing": ["Go on, then. What've you brought us?"], "insult": ["You're taking the water out of my mouth.", "I've gutted better offers."], "more": ["Bit more. Bit more.", "You'd not cross a puddle for that."], "nearly": ["Nearly there. Lean on it.", "One more of anything and I'll shut up."], "yes": ["Done. Shake.", "That floats."], "over": ["You're giving it away. I'll take it. I'll think about you, after, but I'll take it."], "empty": ["With what? Your smile? Fetch us some {good} and we'll talk.", "You've brought me fresh air. Bring me {good}."] }
+    "table": { "nothing": ["Go on, then. What'll it be?"], "insult": ["You're taking the water out of my mouth.", "I've gutted better offers."], "more": ["Bit more. Bit more.", "You'd not cross a puddle for that."], "nearly": ["Nearly there. Lean on it.", "One more of anything and I'll shut up."], "yes": ["Done. Shake.", "That floats."], "over": ["You're giving it away. I'll take it. I'll think about you, after, but I'll take it."], "empty": ["With what? Your smile? Fetch us some {good} and we'll talk.", "You've brought me fresh air. Bring me {good}."] }
   },
   "guards": {
     "warm": ["At ease. That's a joke. You can sit down.", "I had your name put on the other list. The good one.", "You're on time. You've no idea how few people are on time."],

@@ -63,6 +63,7 @@ export function reckon(w: World, g: Going): { there: number; back: number; stay:
 export function send(w: World, g: Going): Party | null {
   const r = reckon(w, g);
   if (r.stop) return null;
+  if (g.people.includes(w.passing?.who ?? "")) w.passing = null;
   const p: Party = {
     id: newId(w, "g"), people: g.people.slice(), all: g.people.slice(), to: { ...g.to, at: standAt(g.to) }, why: g.why, how: g.how, trouble: g.trouble, left: w.t, due: r.due, state: "out", since: w.t, far: r.there, got: noStores(), keys: [], implants: [], papers: [],
     with: g.with ?? null, stay: r.stay, street: false, orders: null, behind: 0, late: false,
@@ -317,8 +318,9 @@ function houses(w: World, g: Party) {
   const left = partyPeople(w, g);
   if (!left.length) return;
   const handy = 0.7 + Math.max(...left.map((p) => skill(w, p, "scavenging"))) * 0.07, much = Math.min(canCarry(w, left) * 0.8, 15 * handy * 0.74 ** been * (0.6 + r.next() * 0.8)) * (f && f.left > 0 ? 0.4 : 1);
-  const want = (GOODS as readonly string[]).includes(g.why) ? (g.why as Good) : null, share: Partial<Record<Good, number>> = { food: 0.42, water: 0.08, timber: 0.2, parts: 0.14, medicine: 0.05, charge: 0.05, rounds: 0.03 };
-  if (want && want !== "rounds") share[want] = (share[want] ?? 0) + 0.3;
+  const want = (GOODS as readonly string[]).includes(g.why) ? (g.why as Good) : null, share: Partial<Record<Good, number>> = { food: 0.42, water: 0.08, timber: 0.2, parts: 0.14, medicine: 0.018, charge: 0.05, rounds: 0.03 };
+  // a bathroom cabinet has got a few pills in it, if that: medicine is at the chemist's
+  if (want && want !== "rounds") share[want] = (share[want] ?? 0) + (want === "medicine" ? 0.05 : 0.3);
   const all = sum(Object.values(share) as number[]);
   for (const [x, u] of Object.entries(share)) g.got[x as Good] += Math.floor((much * u!) / all / N.heavy[x as Good] * (0.6 + r.next() * 0.8));
   for (const p of left) learn(p, "scavenging", 0.08);
@@ -333,6 +335,7 @@ export const atCamp: { go: (w: World, g: Party) => void } = { go: (w, g) => turn
 export function home(w: World, g: Party) {
   const people = partyPeople(w, g), h = w.t - g.left, before = w.news.length, s = w.home.stores, cap2 = capacity(w);
   w.parties.splice(w.parties.indexOf(g), 1);
+  if (people.some((p) => p.id === w.passing?.who)) w.passing = null; // what's said on the road is said on the road
   if (g.with) addStores(s, g.with);
   addStores(s, g.got);
   const over: Partial<Record<Good, number>> = {};

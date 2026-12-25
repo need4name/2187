@@ -106,6 +106,6 @@ export function tablePage(w: World): Sheet | null {
 }
 const speaker = (w: World, t: Table) => {
   const c = w.camps[t.camp];
-  return t.party ? c.leader : (c.seconds.find((id) => w.people[id] && !w.people[id].dead) ?? c.leader);
+  return t.party ? c.leader : t.who && w.people[t.who] ? t.who : (c.seconds.find((id) => w.people[id] && !w.people[id].dead) ?? c.leader);
 };
 export { KEY_WORTH, ageOf, inWords };

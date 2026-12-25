@@ -256,7 +256,7 @@
     "tags": [
       { "icon": "water", "word": "Send some water round", "says": "eight, from our tank", "do": "pay water 8; like them 16 'You brought water'; fame kind 2", "best": true },
       { "icon": "talk", "word": "Ask how the boats got here", "says": "", "do": "like them 6 'You asked about the boats'; say 'We carried them, she says. Eleven miles. You'd have carried them too.'" },
-      { "icon": "trade", "word": "Ask what the fish costs", "says": "", "do": "like them 3 'You came to trade'; trade" }
+      { "icon": "trade", "word": "Ask what the fish costs", "says": "", "do": "like them 3 'You came to trade'; trade food" }
     ]
   },
   "meet_station": {
@@ -273,7 +273,7 @@
     "says": ["It's warm in there. You can smell the chlorine from the road. Everybody's smiling. 'First one's free,' he says. 'First anything's free.'"],
     "tags": [
       { "icon": "wait", "word": "Take one", "says": "it'd be rude not to", "do": "plm 3; like them 9 'You had one on the house'; owes -1" },
-      { "icon": "trade", "word": "Ask what isn't free", "says": "medicine, for a start", "do": "like them 4 'You came to trade'; trade", "best": true },
+      { "icon": "trade", "word": "Ask what isn't free", "says": "medicine, for a start", "do": "like them 4 'You came to trade'; trade medicine", "best": true },
       { "icon": "hood", "word": "Say no thank you", "says": "", "do": "like them -3 'Too good for it'; strain a -2" }
     ]
   },
@@ -309,7 +309,7 @@
     "says": ["'We're the ones with the boats. In the park? Morag says I'm to say we've fish. And I'm to look and see if you've got a tank, and not say why.' {b} looks at the tank. 'That's a good tank.'"],
     "tags": [
       { "icon": "water", "word": "Fill whatever he's carrying", "says": "ten water", "do": "pay water 10; like them 18 'You filled the barrel'; get food 6; fame kind 2", "best": true },
-      { "icon": "trade", "word": "Water for fish", "says": "", "do": "like them 6 'You came to trade'; trade" },
+      { "icon": "trade", "word": "Water for fish", "says": "ten of ours, and see what he says", "do": "like them 6 'You came to trade'; trade food for water 10" },
       { "icon": "wait", "word": "We've barely enough", "says": "", "do": "like them -2 'You'd none to spare'" }
     ]
   },
@@ -327,7 +327,7 @@
     "says": ["'Only being neighbourly. We hear you've somebody poorly. Everybody's got somebody poorly.' There's a box, with a ribbon on it. 'Compliments of Juno. You can owe him.'"],
     "tags": [
       { "icon": "medicine", "word": "Take the box", "says": "five medicine, and a favour owed", "do": "medicine 5; owes -2; like them 8 'You took the box'" },
-      { "icon": "trade", "word": "Pay for the box", "says": "", "do": "like them 4 'You pay your way'; trade", "best": true },
+      { "icon": "trade", "word": "Pay for the box", "says": "", "do": "like them 4 'You pay your way'; trade medicine", "best": true },
       { "icon": "wall", "word": "Give it back", "says": "", "do": "like them -5 'You gave it back'; loyal all 1" }
     ]
   },

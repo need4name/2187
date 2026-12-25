@@ -1,7 +1,7 @@
 // The whole screen as plain data, made from the game: what the line says, whose faces are where, what the big button
 // does, the note, the answers and the page that's open. The interface draws this and nothing else.
 import { asking, answersTo, idle, noteOf } from "./calls";
-import { meanwhile, type Choice, type Face, type Note, type Sheet, type Words } from "./blocks";
+import { meanwhile, waits, type Choice, type Face, type Note, type Sheet, type Words } from "./blocks";
 import { along, facts, sentence, setOut, toPick, whereabouts, whySays } from "./going";
 import { daysWork, line, lineParts, today } from "./home";
 import { insideView } from "./inside";
@@ -143,7 +143,8 @@ function make(g: Game, kept: Kept | undefined, foot: Foot | null): View {
 /** Somebody needs you: their note, the answers under it, and everything else stops. */
 function ask(g: Game, v: View): Partial<View> {
   const { w, ui } = g, c = asking(w)!, top = ui.pages[ui.pages.length - 1], whole = top ? page(g, top) : null, sheet = whole && meanwhile(whole, c.from && w.people[c.from] ? `${w.people[c.from].name} is` : "Somebody's");
-  return { mode: "asked", note: noteOf(w, c), tags: answersTo(c), dim: true, big: { ...v.big, what: "stop", word: "Stopped", act: "", off: true }, small: { icon: "home", word: "Home", act: "open:home" }, sheet, shut: sheet ? "shut" : null };
+  const faces = v.faces.map((f) => (f.act && waits(f.act) && w.people[f.who] ? { ...f, act: `open:person:${f.who}` } : f));
+  return { mode: "asked", faces, note: noteOf(w, c), tags: answersTo(c), dim: true, big: { ...v.big, what: "stop", word: "Stopped", act: "", off: true }, small: { icon: "home", word: "Home", act: "open:home" }, sheet, shut: sheet ? "shut" : null };
 }
 function withPage(g: Game, v: View, top: string | undefined, kept?: Kept): View {
   if (g.w.table) return { ...v, sheet: page(g, "table"), shut: null, note: null, tags: [], big: { ...v.big, off: true }, small: { icon: "back", word: "Leave it", act: "table:leave" } };

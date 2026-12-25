@@ -100,9 +100,11 @@ const NEEDS: Record<Good, number> = { food: 5, water: 5, medicine: 0.5, timber: 
 /** What one of something is worth to them today: what it is, how much they need it, and how little of it they have. */
 export function worthTo(w: World, id: string, g: Good): number {
   const c = w.camps[id], gr = GROUNDS[id], want = gr.wants[g] ?? 0, has = gr.has[g] ?? 0, need = NEEDS[g] * c.people * (want ? 1 + want * 0.25 : 0.7);
-  if (c.temper === "machines" && (g === "food" || g === "water")) return WORTH[g] * 0.3;
-  if (c.temper === "machines" && g === "medicine") return WORTH[g] * 0.5;
-  return WORTH[g] * (0.72 + want * 0.32) * (has ? 1 - has * 0.13 : 1) * clamp(Math.sqrt((need + 4) / (c.stores[g] + need * 0.25 + 4)), 0.55, 2.1);
+  if (c.temper === "machines" && (g === "food" || g === "water")) return WORTH[g] * 0.45;
+  if (c.temper === "machines" && g === "medicine") return WORTH[g] * 0.7;
+  // everybody's heard what a thing fetches down the road, so it's never worth nothing, and never more than twice what it is
+  const much = (0.72 + want * 0.32) * (has ? 1 - has * 0.13 : 1) * Math.sqrt((need + 4) / (c.stores[g] + need * 0.25 + 4));
+  return WORTH[g] * clamp(much ** 0.62, 0.6, 1.9);
 }
 /** How much they'd let go of: never the last of anything they need. */
 export const spare = (w: World, id: string, g: Good) => Math.max(0, Math.floor(w.camps[id].stores[g] - w.camps[id].people * ({ food: 1.6, water: 1.6, medicine: 0.08 }[g as string] ?? 0.05)));
@@ -601,9 +603,19 @@ teach({
     if (k) k.stores[g as Good] = Math.max(0, k.stores[g as Good] - much);
     w.home.stores[g as Good] += Math.round(much);
   },
-  trade: (w, c) => {
-    const k = camp(w, c), g = w.parties.find((x) => x.id === c.who.party);
-    w.table = { camp: k.id, party: g?.id ?? null, room: g ? canCarry(w, partyPeople(w, g)) : 60, give: {}, take: {}, keys: [] };
+  /** "trade"; or "trade medicine", with some of theirs on the table already; or "trade food for water 10", with both */
+  trade: (w, c, [want, , ours, n]) => {
+    const k = camp(w, c), g = w.parties.find((x) => x.id === c.who.party), room = g ? canCarry(w, partyPeople(w, g)) : 60, some = want as Good, mine = ours as Good;
+    const t: Table = { camp: k.id, party: g?.id ?? null, room, give: {}, take: {}, keys: [], ...(!g && c.from && w.people[c.from]?.camp === k.id ? { who: c.from } : {}) };
+    const most = some ? Math.min(Math.floor(spare(w, k.id, some)), Math.floor(room / N.heavy[some])) : 0, has = mine ? Math.min(Number(n), Math.floor((g ? g.with?.[mine] : w.home.stores[mine]) ?? 0)) : 0;
+    if (has > 0) {
+      // nobody's first offer is their best one: three quarters of what they'd really go to
+      t.give[mine] = has;
+      let go = 0;
+      while (go < most && weighTable(w, { ...t, take: { [some]: go + 1 } }).ratio >= 1) go++;
+      if (go > 0) t.take[some] = Math.ceil(go * 0.75);
+    } else if (most > 0) t.take[some] = Math.min(most, some === "medicine" ? 5 : 10);
+    w.table = t;
   },
   owes: (w, c, [n]) => {
     camp(w, c).owes += Number(n);

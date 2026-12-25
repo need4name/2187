@@ -131,7 +131,10 @@ export function put(w: World, id: string, given: { who?: Record<string, string>;
   // only ever one of them in gold
   c.tags.filter((t) => t.best).slice(1).forEach((t) => delete t.best);
   if (given.tags) c.tags = given.tags;
-  if (c.tags.length) w.calls.push(c);
+  if (c.tags.length) {
+    w.calls.push(c);
+    w.passing = null; // whatever was said before it is old news by the time it's settled
+  }
   else w.news.push({ at: w.t, kind: "home", says: c.says, who: c.from });
   return c;
 }

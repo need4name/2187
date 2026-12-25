@@ -40,7 +40,10 @@ export function prowling(w: World): number {
   return Math.round((late ? 16 + Math.min(24, heads(w) * 0.6) + (w.home.lit ? Math.min(6, w.home.yard.lamps) : 0) : 6) * clamp(w.dead.town / w.dead.first, 0.1, 1.2) * some);
 }
 /** Everything outside, as somebody on the wall would count it. */
-export const outsideNow = (w: World) => prowling(w) + (w.siege && !w.siege.done && w.siege.who === "dead" ? w.siege.coming + sum(POSTS.map((p) => w.siege!.on[p])) : 0);
+/** The ones that have come for the wall. */
+const comeFor = (w: World) => (w.siege && !w.siege.done && w.siege.who === "dead" ? w.siege.coming + sum(POSTS.map((p) => w.siege!.on[p])) : 0);
+/** How many there are out there tonight. On a bad night nobody counts the ones that are only passing. */
+export const outsideNow = (w: World) => comeFor(w) + (w.siege?.played || w.calls.some((c) => c.what === "bad_night") ? 0 : prowling(w));
 
 /** Where everyone stands when nobody's said otherwise: the weak side and the side they're coming from get the most. */
 export function placeGuards(w: World, s: Siege) {
@@ -386,8 +389,8 @@ export function foretell(w: World) {
 }
 /** The sun's down. */
 export function nightfall(w: World) {
-  const big = w.flags.tonight ?? 0, n = big || crowd(w), from = POSTS[w.flags.from ?? 0];
-  w.siege = begin(w, n + (big ? w.dead.follow : 0), { from: big ? from : undefined });
+  const big = w.flags.tonight ?? 0, n = big ? big + w.dead.follow : crowd(w), from = POSTS[w.flags.from ?? 0];
+  w.siege = begin(w, n, { from: big ? from : undefined });
   w.siege.helps = w.flags.helps ?? 0;
   w.flags.helps = 0;
   w.last.night = w.t;

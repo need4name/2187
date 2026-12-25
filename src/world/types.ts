@@ -280,6 +280,7 @@ export interface Table {
   give: Partial<Stores>;
   take: Partial<Stores>;
   keys: string[]; // ids of keys you'd part with
+  who?: string; // whoever's come to you to do it, if somebody has
   told?: Tell[]; // and what you'd tell them, to anybody who'd sooner have that
   says?: string; // what they've just said, when it isn't about what's on the table
 }
