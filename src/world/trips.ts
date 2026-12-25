@@ -306,7 +306,7 @@ function lookRound(w: World, g: Party) {
   const lead = w.people[g.people[0]];
   learn(lead, "scouting", 0.25);
   if (g.why !== "look") return houses(w, g);
-  tell(w, "found", unknown.length ? `${lead.name}'s had a look round. There's ${listed(unknown.slice(0, 3).map((p) => p.called))}${unknown.length > 3 ? ", and more" : ""}.` : `${lead.name}'s had a look round. Houses. Just houses.`, lead.id);
+  tell(w, "found", unknown.length ? `${lead.name} has had a look round. There's ${listed(unknown.slice(0, 3).map((p) => p.called))}${unknown.length > 3 ? ", and more" : ""}.` : `${lead.name} has had a look round. Houses. Just houses.`, lead.id);
 }
 /** Through the houses on a street, one kitchen after another. There's never much, and there's less every time. */
 function houses(w: World, g: Party) {
@@ -358,8 +358,8 @@ export function home(w: World, g: Party) {
   const from = g.why === "talk" && GROUNDS[g.to.id] ? ` from ${GROUNDS[g.to.id].name}` : (g.why === "clear" || g.why === "take") && PLACE[g.to.id] ? ` from ${PLACE[g.to.id].called}` : "";
   const says = [`${called(people)} ${people.length > 1 ? "are" : "is"} back${from}${got.length ? ` with ${listed(got)}` : g.why === "look" || g.why === "talk" || g.why === "clear" || g.why === "take" ? "" : ", with nothing"}.`];
   if (over.food || over.water) says.push(`There's nowhere to put it all.`);
-  if (hurt.length) says.push(`${called(hurt)}${hurt.length > 1 ? " are" : "'s"} hurt.`);
-  if (bad.length) says.push(`${called(bad)}${bad.length > 1 ? " have" : "'s"} been bitten.`);
+  if (hurt.length) says.push(`${called(hurt)} ${hurt.length > 1 ? "are" : "is"} hurt.`);
+  if (bad.length) says.push(`${called(bad)} ${bad.length > 1 ? "have" : "has"} been bitten.`);
   if (g.behind > 4) says.push("They weren't followed home alone.");
   w.news.splice(before, 0, { at: w.t, kind: "in", says: says.join(" "), who: people[0]?.id ?? null });
   for (const x of g.papers) discover(w, x, people[0]?.id ?? null);

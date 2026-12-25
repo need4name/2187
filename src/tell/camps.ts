@@ -18,8 +18,11 @@ export const farSays = (far: number) => (far < 900 ? "ten minutes' walk" : far <
 
 export function campsPage(w: World): Sheet {
   const l = Object.values(w.camps).filter((c) => c.met).sort((a, b) => Number(!!a.gone) - Number(!!b.gone) || likeOf(w, b.id) - likeOf(w, a.id)), blocks: Block[] = [];
-  if (!l.length) blocks.push(words("There's nobody. There's smoke, some mornings, and nobody."));
+  const more = Object.values(w.camps).some((c) => !c.met && !c.gone), looking = w.parties.some((p) => p.why === "look");
+  const look: Choice = { icon: "eye", word: "Go and look round", says: looking ? "somebody's out looking" : "the end of town we've not seen", act: "go:look", off: looking };
+  if (!l.length) blocks.push(words("There's smoke, some mornings, and nobody we can put to it. There must be somebody."), { is: "choices", items: [{ ...look, best: true }, ...(w.radio ? [] : [{ icon: "tools", word: "Make a radio", says: "somebody might answer", act: "open:works" }])] });
   else blocks.push({ is: "goods", rows: l.map((c) => ({ good: c.gone ? "wait" : c.temper === "machines" ? "charge" : "person", name: cap(c.name), much: c.gone ? "gone" : c.met === 2 ? standing(w, c.id) : "not met", says: c.gone ? "" : `${wayOf(w, GROUNDS[c.id].middle)}, ${farSays(OUTSIDE[c.id].far)}`, act: `open:camp:${c.id}`, bad: c.war != null })) });
+  if (l.length && more) blocks.push({ is: "choices", items: [look] });
   if (w.coalition) blocks.push({ is: "string" }, words(`**${cap(w.coalition.name)}.** Since ${dateOf(dayOf(w.coalition.since)).says}. ${tie("Who's in it, and what's agreed", "open:together")}`));
   const feuds = l.flatMap((a) => Object.keys(a.feud).filter((b) => a.id < b && w.camps[b].met).map((b) => `${cap(a.name)} and ${w.camps[b].name} are shooting at each other.`));
   for (const f of feuds.slice(0, 3)) blocks.push(words(f, { soft: true }));
@@ -38,7 +41,7 @@ export function campPage(w: World, id: string): Sheet | null {
     blocks: [words(g.smoke), { is: "choices", items: [{ icon: "talk", word: "Go and say hello", says: "in daylight, hands empty", act: `go:camp:${id}:talk`, best: true }, { icon: "eye", word: "Watch them", says: "from a long way off", act: `go:camp:${id}:look` }] }],
   };
   const op = opinion(w, id), seen = c.last.looked != null || c.last.talk != null;
-  blocks.push({ is: "portrait", who: c.leader, words: `${lead?.name ?? "Nobody"} speaks for them. ${seen ? `${cap(roughly(c.people))} people.` : ""}`, soft: `They're ${standing(w, id)}.` });
+  blocks.push({ is: "portrait", who: c.leader, words: `${lead?.name ?? "Nobody"} speaks for them.${seen ? ` ${cap(roughly(c.people))} people.` : ""}`, soft: `They're ${standing(w, id)}.` });
   blocks.push({ is: "reasons", rows: op.why.slice(0, 7) });
   if (c.pacts.length) blocks.push(head("Promised"), ...c.pacts.map((p) => words(PACTS[p.kind])));
   if (c.owes >= 1) blocks.push(words("They owe us one."));
@@ -60,13 +63,15 @@ export function campPage(w: World, id: string): Sheet | null {
 }
 const goods = (s: Partial<Record<Good, number>>) => listed((Object.keys(s) as Good[]).filter((g) => (s[g] ?? 0) >= 1).sort((a, b) => (s[b] ?? 0) - (s[a] ?? 0)).slice(0, 3).map((g) => CALLED[g]));
 
+/** What's been agreed round the table, in words. */
+const RULES: Record<string, string> = { medicine: "One medicine cupboard between us all. Half of what anybody finds goes in it.", cheap: "Medicine's sold cheap, to anybody at the table." };
 export function togetherPage(w: World): Sheet | null {
   const k = w.coalition;
   if (!k) return null;
   const l = Object.values(w.camps).filter((c) => !c.gone && c.pacts.some((p) => p.kind === "together"));
   return {
     id: "together", title: cap(k.name), under: `Since ${dateOf(dayOf(k.since)).says}.`,
-    blocks: [words(`Us${l.length ? `, ${listed(l.map((c) => tie(c.name, `open:camp:${c.id}`)))}` : ", and nobody else, now"}.`), ...k.rules.map((r) => words(r)), words(k.seat === "home" ? "We've the last word in it. Not everybody likes that." : `${cap(w.camps[k.seat]?.name ?? "Nobody")} has the last word.`, { soft: true })],
+    blocks: [words(`Us${l.length ? `, ${listed(l.map((c) => tie(c.name, `open:camp:${c.id}`)))}` : ", and nobody else, now"}.`), ...k.rules.map((r) => words(RULES[r] ?? r)), words(k.seat === "home" ? "We've the last word in it. Not everybody likes that." : `${cap(w.camps[k.seat]?.name ?? "Nobody")} has the last word.`, { soft: true })],
   };
 }
 

@@ -1,7 +1,7 @@
 // Everything the game says about one person: under their face, and on their own page.
 import { biteLeft } from "../world/fights";
 import { dateOf, dayOf } from "../world/calendar";
-import { IMPLANTS, MARKS, PASTS, WOUNDS } from "../world/content";
+import { IMPLANTS, MARKS, PASTS, PLACE, WOUNDS } from "../world/content";
 import { canFit, doctorFor, fitOdds } from "../world/lives";
 import { abed, ageOf, athome, canGo, isChild, ours, skill, stat } from "../world/people";
 import { bond } from "../world/ties";
@@ -125,7 +125,7 @@ export function personPage(w: World, id: string): Sheet {
   const years = age < 1 ? "Not a year old yet" : `${cap(inWords(age))}`;
   blocks.push({
     is: "portrait", who: id,
-    words: `${years}. ${p.past === "homeborn" ? "Born behind this wall" : p.past === "child" ? "A child when it stopped" : `${cap(past.says)}, before`}.`,
+    words: `${years}. ${p.past === "homeborn" ? (p.parents ? "Born behind this wall" : "Came to us with a frying pan") : p.past === "child" ? "A child when it stopped" : `${cap(past.says)}, before`}.`,
     soft: `${child ? "" : `${cap(likeWords(p))}. `}${lead ? "Leads us. " : ""}${p.chip ? "Chipped." : ""}`.trim(),
   });
   if (p.dead) return { id: `person:${id}`, title: p.name, blocks: [...blocks, words(`Died on ${dateOf(dayOf(p.dead.at)).says}.`)] };
@@ -177,6 +177,8 @@ export function everyonePage(w: World): Sheet {
   const blocks: Block[] = [{ is: "faces", faces: here.map((p) => face(w, p.id)) }];
   if (gone.length) blocks.push(head("Not here"), { is: "faces", faces: gone.map((p) => face(w, p.id, { says: p.away ? "away" : "out" })) });
   if (n) blocks.push(words(`And ${inWords(n)} more who've come in since. They mend, they carry, they mind the little ones. ${n >= 4 ? "Sooner or later one of them turns out to be somebody." : ""}`));
+  const kept = w.home.taken.filter((x) => x.post && x.crew > 0);
+  if (kept.length) blocks.push(words(`${cap(listed(kept.map((x) => `${inWords(x.crew)} at ${tie(PLACE[x.id].called, `open:building:${x.id}`)}`)))}, and they look after themselves.`));
   const counts = [t.came ? `${inWords(t.came)} came in` : "", t.born ? `${inWords(t.born)} born here` : "", t.left ? `${inWords(t.left)} left` : "", t.buried ? `${inWords(t.buried)} buried` : ""].filter(Boolean);
   if (counts.length) blocks.push({ is: "string" }, words(`Since the first day: ${listed(counts)}.`, { soft: true }));
   return { id: "people", title: "Everyone", blocks };

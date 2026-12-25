@@ -515,6 +515,7 @@
     ]
   },
   "turns_18": { "where": "{c}", "says": ["{c}'s eighteen. Born behind this wall, never slept outside it, and taller than whoever built it."] },
+  "turns_18_came": { "where": "{c}", "says": ["{c}'s eighteen. Came in at that gate holding a frying pan in both hands, and still won't let anybody else cook on it."] },
   "stepup": {
     "where": "{a}, who's been here a while",
     "says": ["I don't think you know my name. It's {a}. I've been doing the pans, mostly. I can do a bit more than pans.", "It's {a}. Third bed from the door. I heard you were short of hands and I thought, well, I've got two."],

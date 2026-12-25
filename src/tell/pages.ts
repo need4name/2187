@@ -75,7 +75,7 @@ export function page(g: Game, id: string, kept: Kept = { slots: [null, null, nul
     case "bags": return ui.plan?.to.kind === "camp" ? bagsPage(w, ui.plan) : null;
     case "party": return partyPage(w, rest);
     case "found": return foundPage(w, ui.tying);
-    case "report": return reportPage(w, ui.report.from, ui.report.title);
+    case "report": return reportPage(w, ui.report.from, ui.report.title === "The last few days" && w.t - ui.report.from > 24 * 7 ? "Lately" : ui.report.title);
     case "saves": return savesPage(kept);
     case "slot": return slotPage(kept, Number(rest));
     case "over": return overPage(g);

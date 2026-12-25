@@ -5,9 +5,9 @@ import { sum } from "../world/dice";
 import { POST_GIVES, bedsOf, buildingOf, capacity, costOf, lasts, makes, needs, roomsOf, settlersWatching, spiritsOf, watchersWanted, worst, yardOf } from "../world/home";
 import { around, inside } from "../world/land";
 import { outsideNow } from "../world/night";
-import { abed, athome, heads, ours } from "../world/people";
+import { abed, athome, heads, isChild, ours } from "../world/people";
 import { emptied, promises, whereIs } from "../world/places";
-import { GOODS, POSTS, type Good, type Post, type World } from "../world/types";
+import { GOODS, POSTS, type Good, type Post, type RoomKind, type World } from "../world/types";
 import { CALLED, amounts, cap, inWords, listed, plural, roughly } from "../world/words";
 import { head, tie, words, type Block, type Choice, type Goods, type Sheet, type Words } from "./blocks";
 import { face } from "./people";
@@ -164,7 +164,9 @@ export function buildingPage(w: World, id: string): Sheet | null {
   const coming = h.works.filter((x) => x.what.endsWith(`@${id}`));
   if (t?.post) return postPage(w, id);
   if (t) {
-    const rooms = t.rooms.map((r) => cap(ROOMS[r.kind].name));
+    // two of a thing are two of them, not one and then another
+    const of = (k: RoomKind) => t.rooms.filter((r) => r.kind === k).length, many = (k: RoomKind, n: number) => (n === 1 ? ROOMS[k].name : k === "beds" ? `${inWords(n)} rooms of beds` : `${inWords(n)} ${ROOMS[k].name.replace(/^a /, "")}s`);
+    const rooms = [...new Set(t.rooms.map((r) => r.kind))].map((k) => cap(many(k, of(k))));
     blocks.push(words(rooms.length ? `${listed(rooms.map((r, i) => (i ? r.charAt(0).toLowerCase() + r.slice(1) : r)))}. ${t.most - t.rooms.length > 0 ? `${cap(inWords(t.most - t.rooms.length))} ${plural(t.most - t.rooms.length, "room")} with nothing in ${t.most - t.rooms.length > 1 ? "them" : "it"}.` : "Every room's used."}` : `${cap(inWords(t.most))} ${plural(t.most, "room")}, with nothing in ${t.most > 1 ? "them" : "it"}.`));
     blocks.push(words(`${cap(SHUT.names[t.shut])}. ${t.shut ? "Somewhere to go, if the wall doesn't hold." : "Windows and all."}`));
     if (coming.length) blocks.push(words(`Being done: ${listed(coming.map((x) => costOf(w, x.what).name))}.`));
@@ -231,7 +233,7 @@ export function wallPage(w: World, post: Post | null): Sheet {
 
 /** Metal that isn't in anybody yet. */
 export function metalPage(w: World, says: (i: World["home"]["implants"][number]) => string): Sheet {
-  const l = w.home.implants, can = athome(w).filter((p) => p.implants.length < 4);
+  const l = w.home.implants, can = athome(w).filter((p) => p.implants.length < 4 && !isChild(w, p));
   return {
     id: "metal", title: "In the biscuit tin", under: l.length ? "Off the dead, most of it. Boiled twice." : "Nothing.",
     blocks: l.length ? [...l.map((i) => words(`${says(i)}${i.looked ? "" : " Nobody's had a proper look at it."}`)), { is: "string" }, words("Who'd have it?"), { is: "faces", faces: can.map((p) => face(w, p.id, { act: `open:fit:${p.id}` })) }] : [],

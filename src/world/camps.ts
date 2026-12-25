@@ -224,7 +224,7 @@ atCamp.go = (w, g) => {
     c.knows = clamp(c.knows + 1);
     if (!c.met) c.met = 1;
     c.last.looked = w.t;
-    tell(w, "camp", `${lead.name}'s been watching ${c.name}. ${cap(roughly(c.people))} people. ${c.wall > 70 ? "Good wall." : c.wall > 45 ? "A wall, of a sort." : "Hardly a wall at all."} ${c.stores.food > c.people * 4 ? "They're eating." : "They're thin."}`, lead.id);
+    tell(w, "camp", `${lead.name} has been watching ${c.name}. ${cap(roughly(c.people))} people. ${c.wall > 70 ? "Good wall." : c.wall > 45 ? "A wall, of a sort." : "Hardly a wall at all."} ${c.stores.food > c.people * 4 ? "They're eating." : "They're thin."}`, lead.id);
     return;
   }
   if (c.met < 2) {

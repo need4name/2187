@@ -120,7 +120,7 @@ export function daysLives(w: World) {
     const open = p.wounds.filter((x) => WOUNDS[x.what].days && w.t - x.since < 24 * 6).length;
     if (p.sick < 1 && r.chance(N.fever + open * 0.02 * (w.home.stores.medicine >= 1 ? 0.3 : 1) + (p.tired > 70 ? 0.008 : 0) + (w.home.spirits < 30 ? 0.004 : 0) + (ageOf(w, p) > 65 ? 0.004 : 0))) {
       p.sick = 26 + r.int(0, 22);
-      if (!p.out) tell(w, "life", `${p.name}'s running a fever.`, p.id);
+      if (!p.out && !p.away) tell(w, "life", `${p.name} is running a fever.`, p.id);
     }
   }
   for (const p of ours(w)) {
@@ -189,7 +189,7 @@ export function turns(w: World, p: Person) {
 
 function birthday(w: World, p: Person, age: number) {
   const was = (dayOf(w.t) - 1 - p.born) / 365;
-  for (const y of [8, 12, 14, 18]) if (was < y && age >= y && p.past === "homeborn") put(w, `turns_${y}`, { who: { c: p.id } });
+  for (const y of [8, 12, 14, 18]) if (was < y && age >= y && p.past === "homeborn") put(w, y === 18 && !p.parents ? "turns_18_came" : `turns_${y}`, { who: { c: p.id } });
   if (was < 13 && age >= 13 && !p.looks.mark.length) {
     // they start doing their own hair
     const l = looksFor(dice(w), p.sex, p.genome, 15);

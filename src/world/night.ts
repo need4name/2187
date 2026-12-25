@@ -167,7 +167,7 @@ export function beat(w: World): Siege {
       p.hurt = clamp(p.hurt + 10);
       if (!p.wounds.some((x) => x.what === "cut")) p.wounds.push({ what: "cut", since: w.t });
       if (!s.hurt.includes(p.id)) s.hurt.push(p.id);
-      say(w, s, `${p.name}'s hurt.`, true);
+      say(w, s, `${p.name} is hurt.`, true);
     }
   }
   for (const p of POSTS) {
@@ -195,7 +195,7 @@ export function beat(w: World): Siege {
     at.health = clamp(was - (N.bigOneHits * [0.8, 1, 1.2][w.hard]) / TIERS[at.tier].strong ** 0.75);
     if (at.health <= 0) {
       at.gaveWay = w.t;
-      s.broke.push(b.at);
+      if (!s.broke.includes(b.at)) s.broke.push(b.at);
       say(w, s, b.at === "gate" ? "It's had the gate off." : `It's gone straight through ${SIDE[b.at].replace("on ", "")}.`, true);
     }
   }
@@ -211,7 +211,7 @@ export function beat(w: World): Siege {
     at.health = clamp(at.health - (n ** 0.8 * N.wallWears * [0.8, 1, 1.2][w.hard]) / TIERS[at.tier].strong);
     if (at.health <= 0) {
       at.gaveWay = w.t;
-      s.broke.push(p);
+      if (!s.broke.includes(p)) s.broke.push(p);
       say(w, s, p === "gate" ? "The gate's gone." : `They're through ${SIDE[p]}.`, true);
     } else if (at.health < 22 && at.health + n ** 0.8 * N.wallWears >= 22) say(w, s, p === "gate" ? "The gate won't take much more." : `It's going ${SIDE[p]}.`, true);
   }
@@ -361,7 +361,7 @@ export function morning(w: World, s: Siege): string {
   else if (s.first < 1) says.push("Nothing came. All night.");
   else if (s.killed < 5 && !s.broke.length && s.first < 16) says.push(s.killed ? `A quiet one. ${cap(inWords(s.killed))} came, and ${one} saw to ${s.killed > 1 ? "them" : "it"}.` : `A quiet one. They came, had a look at the wall, and went off again.`);
   else says.push(`${cap(roughly(s.first))} came. ${s.broke.length ? `They got in ${listed(s.broke.map((p) => SIDE[p]))}.` : "The wall held."}`);
-  if (hurt.length) says.push(`${called(hurt.slice(0, 4))}${hurt.length > 1 ? " are" : "'s"} hurt.`);
+  if (hurt.length) says.push(`${called(hurt.slice(0, 4))} ${hurt.length > 1 ? "are" : "is"} hurt.`);
   if (s.settlers) says.push(s.settlers > 1 ? `We're ${inWords(s.settlers)} short this morning.` : "We're one short this morning.");
   const low = worst(w);
   if (low.health < 45 && s.done !== "fell") says.push(low.post === "gate" ? "The gate wants seeing to." : `It wants mending ${SIDE[low.post]}.`);
