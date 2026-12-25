@@ -2,11 +2,12 @@
 // most worth doing next, in the mouth of whoever would say it.
 import said from "../content/world/said.json";
 import { hashSeed } from "../lineage/rng";
-import { dayOf, hourOf, isDark, light, partOf, seasonOf } from "../world/calendar";
+import { nextOf } from "../world/dice";
+import { dayOf, hourOf, isDark, light, lying, partOf, seasonOf, weatherOf } from "../world/calendar";
 import { GROUNDS, KINDS, PLACE, PLACES } from "../world/content";
 import { bedsOf, costOf, lasts, worst } from "../world/home";
 import { outsideNow } from "../world/night";
-import { athome, heads, isChild, stat } from "../world/people";
+import { abed, athome, heads, isChild, stat } from "../world/people";
 import { emptied, promises } from "../world/places";
 import type { Call, Good, Person, World } from "../world/types";
 import { CALLED, cap, capitals, inWords, roughly } from "../world/words";
@@ -40,7 +41,7 @@ export function nearest(w: World, g: Good | "keys"): string | null {
 }
 /** What wants doing, most pressing first. */
 export function ideas(w: World): Idea[] {
-  const here = athome(w).filter((p) => !isChild(w, p) && p.id !== w.leader), out: Idea[] = [], s = w.home.stores, day = dayOf(w.t), dark = isDark(w.t);
+  const up = athome(w).filter((p) => !isChild(w, p) && p.id !== w.leader && !abed(p)), here = up.length ? up : athome(w).filter((p) => !isChild(w, p)), out: Idea[] = [], s = w.home.stores, day = dayOf(w.t), dark = isDark(w.t);
   const cook = by(here, (p) => p.nature.generous + p.nature.kind + (p.past === "cook" ? 5 : 0) + (p.id === "bea" ? 2 : 0)), eyes = by(here, (p) => stat(w, p, "senses") + (p.job === "watch" ? 3 : 0)), nurse = by(here, (p) => p.skills.medicine), hands = by(here, (p) => p.skills.building), nosy = by(here, (p) => stat(w, p, "wits") + (p.job === "study" ? 5 : 0));
   const going = (g: Good) => w.parties.some((p) => p.why === g || p.why === "anything");
   const fetch = (g: Good, who: Person | null, much: number, say: (at: string, it: string) => Words) => {
@@ -76,12 +77,20 @@ export function idle(w: World): Note | null {
     const who = w.passing.who && w.people[w.passing.who] ? w.passing.who : w.passing.camp ? (w.camps[w.passing.camp]?.leader ?? null) : null;
     return { who, where: g ? `${w.people[g.people[0]]?.name}, ${whereabouts(w, g)}` : who ? w.people[who].name : "", words: w.passing.says, party: g?.id };
   }
-  const dark = isDark(w.t), x = ideas(w)[0], watch = dark ? athome(w).filter((p) => p.job === "watch") : [];
+  // whatever's most pressing, and every other part of the day the next thing down, so the same words don't sit there till night
+  const dark = isDark(w.t), all = ideas(w), x = [11, 17].includes(partOf(w.t).at) && all[1]?.much > 2.4 ? all[1] : all[0], watch = dark ? athome(w).filter((p) => p.job === "watch") : [];
   // after dark it's whoever's on the wall that has something to say, unless something's urgent
   if (watch.length && (!x || x.much < 6.5)) {
-    const h = hourOf(w.t), n = outsideNow(w), l = h > 1 && h < 6 ? said.small_hours : said.night, k = hashSeed(w.seed, `night${dayOf(w.t)}/${partOf(w.t).at}`), p = watch[(k >>> 0) % watch.length];
-    return { who: p.id, where: p.name, words: n < 1 ? "Nothing. Not one of them. I don't know that I like it." : capitals(l[(k >>> 4) % l.length].replace("{n}", roughly(n))) };
+    const n = outsideNow(w), at = partOf(w.t).at, k = hashSeed(w.seed, `night${dayOf(w.t)}/${at}`) >>> 0, p = watch[k % watch.length];
+    return { who: p.id, where: p.name, words: n < 1 ? "Nothing. Not one of them. I don't know that I like it." : capitals(atNight(w, at).replace("{n}", roughly(n))) };
   }
   return x ? { who: x.who, where: x.who ? w.people[x.who].name : "", words: x.says } : null;
+}
+/** What there is to say for yourself on the wall: once a night it's the weather, when there's any to speak of. */
+function atNight(w: World, at: number): string {
+  const h = hourOf(w.t), night = dayOf(w.t - 12), late = h > 1 && h < 6, sky = weatherOf(w, dayOf(w.t)), n = night * 2 + (at === 23 ? 1 : 0), turn = (l: readonly string[], x: number) => nextOf(l, hashSeed(w.seed, l[0]), x);
+  const special = !w.home.lit ? said.night_dark : sky.sky === "rain" ? said.night_rain : sky.sky === "storm" ? said.night_storm : sky.sky === "snow" || lying(w, dayOf(w.t)) ? said.night_snow : sky.heat < 6 ? said.night_frost : sky.heat > 27 ? said.night_hot : null;
+  if (special && at === [20, 23, 2][night % 3]) return turn(special, night);
+  return late ? turn(said.small_hours, night) : turn(said.night, n);
 }
 export { cap, inWords, light, whereTo };

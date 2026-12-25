@@ -3,7 +3,7 @@ import { biteLeft } from "../world/fights";
 import { dateOf, dayOf } from "../world/calendar";
 import { IMPLANTS, MARKS, PASTS, WOUNDS } from "../world/content";
 import { canFit, doctorFor, fitOdds } from "../world/lives";
-import { ageOf, athome, canGo, isChild, ours, skill, stat } from "../world/people";
+import { abed, ageOf, athome, canGo, isChild, ours, skill, stat } from "../world/people";
 import { bond } from "../world/ties";
 import { SKILLS, STATS, type Implant, type Job, type Nature, type Person, type Skill, type Stat, type World } from "../world/types";
 import { cap, inWords, likely, listed } from "../world/words";
@@ -135,7 +135,7 @@ export function personPage(w: World, id: string): Sheet {
   else if (p.out) blocks.push(words(`Out, just now. ${tie("Look for them", `look:party:${p.out}`)}`));
   else if (!child) {
     const now = JOBS.find((x) => x.job === p.job)!;
-    blocks.push(words(`${p.name} is ${tie(now.now === "about" ? "going round talking to people" : now.now, `open:jobs:${id}`)}. ${p.set ? `You asked them to. ${tie("Let them choose", `job:${id}:free`)}` : "They chose that themselves."}`));
+    blocks.push(words(p.job === "rest" && abed(p) ? `${p.name} is ${tie("in bed", `open:jobs:${id}`)}, and ought to stay there.` : `${p.name} is ${tie(now.now === "about" ? "going round talking to people" : now.now, `open:jobs:${id}`)}. ${p.set ? `You asked them to. ${tie("Let them choose", `job:${id}:free`)}` : "They chose that themselves."}`));
   }
   blocks.push({ is: "string" });
   if (!child) {

@@ -3,13 +3,12 @@
 // here is saved: put the game down half way through a building and it opens with them standing where they were.
 import data from "../content/world/inside.json";
 import { Own, STOPS } from "../inside/bot";
-import { getOut, give, halt, offersAt, type Offer } from "../inside/offers";
+import { give, halt, inTheWay, offersAt, waysOut, type Offer } from "../inside/offers";
 import { about, busy, comeOut, goInside, laden, outdoors, sight, roundAhead, standing, turn, up, watched, type Grade } from "../inside/rules";
-import { hashSeed } from "../lineage/rng";
 import { nextLine, reply, scene } from "../opening/rules";
 import { atDoor, bagged, settled, whisper, type Whisper } from "../tell/inside";
 import { overTheWall, raided } from "../inside/raid";
-import { clamp } from "../world/dice";
+import { clamp, inTurn } from "../world/dice";
 import { tell } from "../world/lives";
 import { partyPeople, whereIs } from "../world/places";
 import { cameOut } from "../world/trips";
@@ -109,12 +108,13 @@ export function indoorsAct(g: Game, a: string) {
       if (m && door === null) return pick(w, u, m.who);
       // touching the same thing twice means the first thing on offer
       if (u.offers.length && u.at === at && u.door === door && !u.offers[0].bad) return choose(g, 0);
-      const l = offersAt(w, at, u.who, door === null ? null : i.doors[door]);
+      const l = offersAt(w, at, u.who, door === null ? null : i.doors[door]), first = l.length ? null : inTheWay(i, (about(i).find((q) => q.who === u.who) ?? about(i)[0]).at, at);
       clear(u);
-      u.at = at;
-      u.door = door;
-      u.offers = l;
-      if (!l.length) u.note = i.seen[at] || outdoors(i, at) ? `${u.who ? w.people[u.who].name : "Nobody"} can${u.who ? "'t" : ""} get there.` : "Nobody knows what's in there.";
+      u.at = first ? first.at : at;
+      u.door = first ? null : door;
+      u.offers = first ? offersAt(w, first.at, u.who) : l;
+      if (first) u.note = first.is < 2 ? "**That one's in the way**, fast asleep." : "**That one's in the way.**";
+      else if (!l.length) u.note = i.seen[at] || outdoors(i, at) ? `${u.who ? w.people[u.who].name : "Nobody"} can${u.who ? "'t" : ""} get there.` : "Nobody knows what's in there.";
       return;
     }
     case "do":
@@ -132,7 +132,7 @@ export function indoorsAct(g: Game, a: string) {
       clear(u);
       u.who = null;
       u.out = true;
-      u.offers = (["creep", "walk", "run"] as const).map((p) => getOut(w, p)).filter((o): o is Offer => !!o);
+      u.offers = waysOut(w);
       return;
     }
     case "leave":
@@ -249,7 +249,7 @@ function finish(g: Game) {
   }
   const lead = partyPeople(w, p)[0];
   if (!lead) return;
-  const l = camp ? words : data.grades[grade], line = l[hashSeed(w.seed, `${place}:${turns}:out`) % l.length], says = `${line}${had ? ` ${cap(had)}.` : ""}${chased ? " Some of them are coming out after us." : ""}`;
+  const l = camp ? words : data.grades[grade], line = inTurn(w, `out:${camp ? (spotted.length ? "messy" : "ghost") : grade}`, l), says = `${line}${had ? ` ${cap(had)}.` : ""}${chased ? " Some of them are coming out after us." : ""}`;
   ui.saying = { who: lead.id, where: `${lead.name}, outside ${camp ? w.camps[camp].name : whereIs(place)}`, words: says, at: w.t, party: p.id };
   if (!camp) tell(w, "found", `${lead.name}, outside ${whereIs(place)}: ${says}`, lead.id);
 }

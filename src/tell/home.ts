@@ -5,7 +5,7 @@ import { sum } from "../world/dice";
 import { POST_GIVES, bedsOf, buildingOf, capacity, costOf, lasts, makes, needs, roomsOf, settlersWatching, spiritsOf, watchersWanted, worst, yardOf } from "../world/home";
 import { around, inside } from "../world/land";
 import { outsideNow } from "../world/night";
-import { athome, heads, ours } from "../world/people";
+import { abed, athome, heads, ours } from "../world/people";
 import { emptied, promises, whereIs } from "../world/places";
 import { GOODS, POSTS, type Good, type Post, type World } from "../world/types";
 import { CALLED, amounts, cap, inWords, listed, plural, roughly } from "../world/words";
@@ -29,7 +29,7 @@ export function lineParts(w: World): { outside: Words; stores: { name: string; a
     const out = outsideNow(w), yard = w.siege?.inside ?? 0;
     outside = yard > 0 ? `*${cap(roughly(yard))} in the yard.*` : out < 1 ? "Nothing outside." : `${cap(roughly(out))} outside.`;
   }
-  const out = w.parties.length, job = w.home.works[0], poorly = athome(w).filter((p) => p.sick > 30 || p.hurt > 42 || (p.bite && !p.bite.gone && p.bite.known)), low = worst(w);
+  const out = w.parties.length, job = w.home.works[0], poorly = athome(w).filter(abed), low = worst(w);
   let rest = "";
   if (poorly.length) rest = `${tie(poorly.length > 1 ? `${cap(inWords(poorly.length))} of us` : poorly[0].name, poorly.length > 1 ? "open:people" : `open:person:${poorly[0].id}`)} ${poorly.length > 1 ? "are" : "is"} in bed.`;
   else if (low.health < 40) rest = `${tie(low.post === "gate" ? "The gate" : `The ${low.post} wall`, `open:wall:${low.post}`)}'s going.`;
@@ -56,7 +56,7 @@ export const spirits = (n: number) => (n > 78 ? "People are singing" : n > 62 ? 
 
 /** What the home button opens: everything there is to see to, and how each of them stands. */
 export function homePage(w: World): Sheet {
-  const h = w.home, food = lasts(w, "food"), water = lasts(w, "water"), low = worst(w), job = h.works[0], n = heads(w), ill = ours(w).filter((p) => p.sick > 30 || p.hurt > 42 || (p.bite && !p.bite.gone && p.bite.known)).length;
+  const h = w.home, food = lasts(w, "food"), water = lasts(w, "water"), low = worst(w), job = h.works[0], n = heads(w), ill = ours(w).filter(abed).length;
   const met = Object.values(w.camps).filter((c) => c.met && !c.gone), angry = met.filter((c) => c.war != null).length, items: Choice[] = [
     { icon: "person", word: "Everyone", says: `${inWords(n)} of us${ill ? `, ${inWords(ill)} in bed` : ""}`, act: "open:people", bad: ill > 1 },
     { icon: "food", word: "Stores", says: `food ${briefly(food)}, water ${briefly(water)}`, act: "open:stores", bad: food < 1.5 || water < 1.5 },
@@ -94,6 +94,7 @@ export function storesPage(w: World): Sheet {
       good: g, name: cap(CALLED[g]), much: String(Math.floor(n)),
       says: last != null ? `${last >= 60 ? "as long as we like" : forDays(last)}${comes >= 0.7 ? `, and ${inWords(Math.round(comes))} more a day` : ""}` : USED[g] ?? "",
       bad: last != null ? last < 1.5 : g === "medicine" && n < 2,
+      ...(mightHave(w, g).length ? { act: `open:town:${g}` } : {}),
     });
   }
   const blocks: Block[] = [{ is: "goods", rows }];
@@ -135,8 +136,8 @@ export function worksPage(w: World): Sheet {
   const y = h.yard, items = YARD.map((k) => toBuild(w, k, WORKS[k].icon, (k === "tank" && y.tanks < 3) || (k === "bed" && y.beds < 3)));
   blocks.push(head("In the yard"), { is: "choices", items: items.slice().sort((a, b) => Number(!!a.off) - Number(!!b.off)) });
   blocks.push(head("Under a roof"));
-  const t = h.taken.filter((x) => !x.post);
-  blocks.push(words(t.length ? `${listed(t.map((x) => tie(buildingOf(x.id).called, `open:building:${x.id}`)))}. ${sum(t.map((x) => x.most - x.rooms.length))} rooms with nothing in them.`.replace(/^\[(\w)/, (m) => m.toUpperCase()) : "Nothing with a roof on it is ours."));
+  const t = h.taken.filter((x) => !x.post), spare = sum(t.map((x) => x.most - x.rooms.length));
+  blocks.push(words(t.length ? `${listed(t.map((x) => tie(buildingOf(x.id).called, `open:building:${x.id}`)))}. ${spare ? `${cap(inWords(spare))} ${plural(spare, "room")} with nothing in ${spare === 1 ? "it" : "them"}.` : "Every room's got something in it."}`.replace(/^\[(\w)/, (m) => m.toUpperCase()) : "Nothing with a roof on it is ours."));
   blocks.push(words(`Any building inside the wall can be taken in, or pulled down for what's in it. Touch it. ${tie("A longer wall", "stake:begin")} would take in more of them.`, { soft: true }));
   return { id: "works", title: "Build", under: `${Math.floor(h.stores.timber)} timber and ${Math.floor(h.stores.parts)} ${plural(Math.floor(h.stores.parts), "part")}. ${roomLeft(w)}`, blocks };
 }
@@ -237,12 +238,13 @@ export function metalPage(w: World, says: (i: World["home"]["implants"][number])
   };
 }
 
+const mightHave = (w: World, want: Good | null) => Object.values(PLACE).filter((p) => w.places[p.id].known > 0 && !w.places[p.id].mine && (!want || promises(p.id).includes(want)) && !(w.places[p.id].known === 3 && emptied(w.places[p.id])));
 /** Everywhere we know of that might have something in it, nearest first. */
 export function townPage(w: World, want: Good | null): Sheet {
-  const l = Object.values(PLACE).filter((p) => w.places[p.id].known > 0 && !w.places[p.id].mine && (!want || promises(p.id).includes(want)) && !(w.places[p.id].known === 3 && emptied(w.places[p.id]))).sort((a, b) => a.far - b.far).slice(0, 14);
+  const l = mightHave(w, want).sort((a, b) => a.far - b.far).slice(0, 14);
   return {
     id: `town${want ? `:${want}` : ""}`, title: want ? `Where there might be ${CALLED[want]}` : "Out there", under: `${light(dayOf(w.t)).dusk - (w.t % 24) > 0 ? `Dark by ${clock(light(dayOf(w.t)).dusk)}.` : "It's dark."}`,
-    blocks: [{ is: "goods", rows: l.map((p) => ({ good: KINDS[p.kind].sign ?? "door", name: cap(p.called), much: `${Math.round(p.far / 10) * 5} m`, says: `${p.where}${w.places[p.id].heard ? `, ${roughly(w.places[p.id].heard!)} in it` : ""}`, act: `go:place:${p.id}` })) }, words(tie("Go somewhere nobody's been", "go:look"))],
+    blocks: [{ is: "goods", rows: l.map((p) => ({ good: KINDS[p.kind].sign ?? "door", name: cap(p.called), much: `${Math.round(p.far / 10) * 5} m`, says: `${p.where}${w.places[p.id].heard ? `, ${roughly(w.places[p.id].heard!)} in it` : ""}`, act: `go:place:${p.id}${want ? `:${want}` : ""}` })) }, words(want ? `Or ${tie("anywhere we know of", "open:town")}, or ${tie("somewhere nobody's been", "go:look")}.` : tie("Go somewhere nobody's been", "go:look"))],
   };
 }
 /** "half past three" */

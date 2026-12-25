@@ -3,7 +3,7 @@
 
   "ask_water": {
     "camp": "boats", "when": "met:them & have:water>14", "again": 26, "where": "{b}, of {camp}", "who": { "b": "speaks" },
-    "says": ["I wouldn't ask. I'm asking. The little ones have been on half since Sunday, and there's a whole pond out there laughing at us. Fifteen would see us to the end of the week."],
+    "says": ["I wouldn't ask. I'm asking. The little ones have been on half since Sunday, and there's a whole pond out there laughing at us. Fifteen would see us to the end of the week.", "Filter's gone. It's my own fault, I said it'd last. Fifteen, and I'll never say anything'll last again.", "You'd think we'd be all right for water, wouldn't you. Everybody thinks that. Fifteen. I'd not ask if they weren't licking the tap."],
     "tags": [
       { "icon": "water", "word": "Send fifteen", "says": "", "do": "pay water 15; like them 17 'You sent water when we asked'; fame kind 3", "best": true },
       { "icon": "trade", "word": "Fifteen, for what it's worth", "says": "fish and timber", "do": "pay water 15; get food 11; get timber 5; like them 4 'You sold us water'" },
@@ -12,7 +12,7 @@
   },
   "ask_food": {
     "camp": "holdouts", "when": "met:them & have:food>16", "again": 28, "where": "{b}, of {camp}", "who": { "b": "speaks" },
-    "says": ["We find ourselves a little short. It's a question of storage. Twelve would be ample. We should of course regard it as an arrangement between equals."],
+    "says": ["We find ourselves a little short. It's a question of storage. Twelve would be ample. We should of course regard it as an arrangement between equals.", "There has been some unpleasantness with a freezer. Twelve would be a kindness. One doesn't like to ask. One is, however, asking.", "We were eleven to dinner last night, and enough for six. Twelve would see us straight. I shall remember it, one way or the other."],
     "tags": [
       { "icon": "food", "word": "Send twelve, and don't mention it", "says": "", "do": "pay food 12; like them 17 'You didn't mention it'; owes 1", "best": true },
       { "icon": "charge", "word": "Twelve, for charge and parts", "says": "", "do": "pay food 12; get charge 8; get parts 5; like them 4 'An arrangement between equals'" },
@@ -21,7 +21,7 @@
   },
   "ask_charge": {
     "camp": "guards", "when": "met:them & have:charge>8", "again": 24, "where": "{b}, of {camp}", "who": { "b": "second" },
-    "says": ["Our lights go out at four in the morning. Nobody's to know that, so now you do. Eight charge. He won't ask you himself, he says it's beneath him."],
+    "says": ["Our lights go out at four in the morning. Nobody's to know that, so now you do. Eight charge. He won't ask you himself, he says it's beneath him.", "The gate's electric. It seemed a good idea at the time. Eight charge, or we're sleeping with it open.", "He's had us going round with torches, and now we've run out of torches. Eight would do it. He doesn't know I'm here."],
     "tags": [
       { "icon": "charge", "word": "Eight charge", "says": "", "do": "pay charge 8; like them 13 'You kept our lights on'; get rounds 8", "best": true },
       { "icon": "weapons", "word": "Eight charge for forty rounds", "says": "", "do": "pay charge 8; get rounds 40; like them -2 'You drove a hard bargain'" },
@@ -30,7 +30,7 @@
   },
   "ask_medicine": {
     "camp": "any", "when": "met:them & have:medicine>4 & !temper:them-machines & !temper:them-gang & !war:them", "again": 20, "where": "{b}, of {camp}", "who": { "b": "second" },
-    "says": ["We've got a girl here with a leg. It's gone a colour. I've got the saw out, and I don't want to use it. Have you got anything? Have you got anything at all?"],
+    "says": ["We've got a girl here with a leg. It's gone a colour. I've got the saw out, and I don't want to use it. Have you got anything? Have you got anything at all?", "There's a cough going round and it's got into the little ones. We've tried everything that isn't medicine. Have you any that is?", "Somebody's come off a roof. I've done what I can with a sewing kit. Please."],
     "tags": [
       { "icon": "medicine", "word": "Three, now. Run", "says": "", "do": "pay medicine 3; like them 20 'The girl with the leg'; fame kind 4; owes 1", "best": true },
       { "icon": "person", "word": "Send our doctor", "says": "gone till tomorrow", "do": "like them 14 'You sent somebody'; fame kind 3; tired doctor 20; chance 0.7 { say 'Kept the leg. She called me a rude word. She'll be all right.' nobody } { say 'Lost the leg. Kept the girl.' nobody }" },
@@ -39,7 +39,7 @@
   },
   "surplus": {
     "camp": "any", "when": "met:them & !war:them & like:them>-10 & have:timber>4", "again": 12, "odds": 1.3, "where": "{b}, of {camp}", "who": { "b": "second" },
-    "says": ["We've more than we can keep of some things and none at all of others. Same as everybody. I'll put it on the wall and you put yours on the wall, and we'll see."],
+    "says": ["We've more than we can keep of some things and none at all of others. Same as everybody. I'll put it on the wall and you put yours on the wall, and we'll see.", "I've a cart full of things nobody at ours will look at any more. I expect you've got the same. Shall we swap what we're sick of?", "We had a count. There's a whole cupboard we'd forgotten about. You look in ours and we'll look in yours.", "Somebody has to go first, so I will. This is what we can spare. What can you?"],
     "tags": [
       { "icon": "trade", "word": "See what they've got", "says": "", "do": "trade", "best": true },
       { "icon": "wait", "word": "Not today", "says": "", "do": "like them -1 'Not today, you said'" }
@@ -148,7 +148,10 @@
     "camp": "machines", "when": "met:them & phase<4 & !war:them", "again": 16, "odds": 1.6, "where": "Keeper, at the gate", "who": { "b": "speaks" },
     "says": [
       "We made too much of this. It's a silly thing to say, we never make too much. It's just that we noticed you were low. Fourteen charge. Would you mind telling us how the winter stores are looking?",
-      "Good morning. Somebody of yours has a cough. We could hear it from the road. Here's a little something. How many of you sleep in the church?"
+      "Good morning. Somebody of yours has a cough. We could hear it from the road. Here's a little something. How many of you sleep in the church?",
+      "We were passing. We aren't often passing. We thought you might have a use for this. Is everybody sleeping better?",
+      "Please don't get up. It's only a small thing. We noticed there was somebody new at your table. What is it they do?",
+      "We hope this isn't a bad time. It was a bad time last week, so we waited. How is the wall?"
     ],
     "tags": [
       { "icon": "charge", "word": "Thank it, and tell it", "says": "fourteen charge, three medicine", "do": "charge 14; medicine 3; like them 7 'You always tell us things'; helps 4; below seen 7" },

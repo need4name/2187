@@ -1,6 +1,6 @@
 // The dice every rule throws. Where the next throw comes from is part of the world, so the same choices always lead to
 // the same days, a saved game carries on exactly as it would have, and nothing ever uses the clock or Math.random.
-import { roll, type Rng } from "../lineage/rng";
+import { hashSeed, roll, type Rng } from "../lineage/rng";
 import type { World } from "./types";
 
 export function dice(w: { dice: number }): Rng {
@@ -21,6 +21,15 @@ export function dice(w: { dice: number }): Rng {
     chance: (p) => next() < p,
     seed: () => Math.floor(next() * 4294967296) >>> 0,
   };
+}
+
+/** The nth thing off a list, going round it so that nothing comes up twice until everything's come up once. */
+export const nextOf = <T>(l: readonly T[], seed: number, n: number): T => l[((seed >>> 0) + n * ([7, 5, 11, 3].find((s) => l.length % s) ?? 1)) % l.length];
+/** Whichever way of saying it is next, keeping count of how often it's been said. */
+export function inTurn<T>(w: { seed: number; flags: Record<string, number> }, what: string, l: readonly T[]): T {
+  const k = `said:${what}`, n = w.flags[k] ?? 0;
+  if (l.length > 1) w.flags[k] = n + 1;
+  return nextOf(l, hashSeed(w.seed, what), n);
 }
 
 export const clamp = (v: number, lo = 0, hi = 100) => (v < lo ? lo : v > hi ? hi : v);

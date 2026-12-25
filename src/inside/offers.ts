@@ -93,6 +93,15 @@ export function lockedOnWay(i: Inside, from: number, to: number): Door | null {
   return null;
 }
 
+/** The first of them they'd have to get past, if it's only what's standing about that's stopping them. */
+export function inTheWay(i: Inside, from: number, to: number): Other | null {
+  const g = gridOf(i), known = new Map(standing(i).filter((o) => o.seen && o.kind !== "folk").map((o) => [o.at, o] as const));
+  const { far, via } = reach(g, [from], (a, b, what) => ((what !== OPEN && what !== SHUT) || (g.solid[b] && b !== to) || (outdoors(i, b) && !outdoors(i, a) && b !== to) ? Infinity : known.has(b) ? 7 : 1));
+  if (far[to] === Infinity) return null;
+  for (const t of wayBack(via, from, to)) if (known.has(t) && t !== to) return known.get(t)!;
+  return null;
+}
+
 /** Is anything that's awake nearer the other side of that door than this one? */
 function beyond(i: Inside, d: Door, mine: number): boolean {
   const awake = standing(i).filter((o) => o.is >= 2 && o.kind !== "folk" && o.kind !== "guard");
@@ -187,7 +196,7 @@ function otherOffers(w: World, i: Inside, all: Mate[], o: Other): Offer[] {
 }
 function groundOffers(w: World, i: Inside, all: Mate[], at: number): Offer[] {
   const out: Offer[] = [], g = gridOf(i);
-  if (outdoors(i, at) && all.some((m) => !outdoors(i, m.at))) return [getOut(w, "walk"), getOut(w, "creep"), getOut(w, "run")].filter((q): q is Offer => !!q);
+  if (outdoors(i, at) && all.some((m) => !outdoors(i, m.at))) return waysOut(w);
   if (i.round && outdoors(i, at) && all.every((m) => outdoors(i, m.at)) && i.room[at] !== i.room[all[0].at]) {
     const to = i.room[at] === i.room[i.round.back] ? i.round.back : i.round.front;
     return [{ id: "round", says: SAYS.round, note: `${turns(I.round)}, out in the open`, bad: false, pace: "walk", orders: all.map((m) => ({ m, way: [], job: { do: "round" as const, on: to, turns: 1 } })), told: { turns: I.round, stirs: 0, wakes: 0, comes: 0, close: 0, watched: false, heard: [] } }];
@@ -197,7 +206,7 @@ function groundOffers(w: World, i: Inside, all: Mate[], at: number): Offer[] {
     const to = spots.get(m.who), way = to === undefined || to === m.at ? null : wayTo(i, m.at, to);
     if (way?.length) orders.push({ m, way, job: null });
   }
-  if (orders.length) for (const pace of (i.calm ? ["walk", "creep", "run"] : ["creep", "walk", "run"]) as Pace[]) {
+  if (orders.length) for (const pace of paces(i)) {
     const told = foretell(w, orders, pace);
     out.push({ id: pace, says: SAYS[pace], note: both(turns(told.turns), hearing(i, told, loudest[pace])), bad: told.wakes > 0 || told.watched || (pace === "run" && told.stirs > 0), pace, orders, told });
   }
@@ -234,6 +243,9 @@ function useOffers(w: World, i: Inside, all: Mate[], at: number): Offer[] {
   return out;
 }
 
+/** The likeliest pace first: nobody creeps with something at their heels, or in their own kitchen. */
+const paces = (i: Inside): Pace[] => (standing(i).some((o) => o.is === 3) ? ["run", "walk", "creep"] : i.calm ? ["walk", "creep", "run"] : ["creep", "walk", "run"]);
+export const waysOut = (w: World): Offer[] => paces(w.inside!).map((p) => getOut(w, p)).filter((o): o is Offer => !!o);
 /** Everybody out, by the nearest way, at whatever pace. */
 export function getOut(w: World, pace: Pace): Offer | null {
   const i = w.inside!, orders: Order[] = about(i).map((m) => {

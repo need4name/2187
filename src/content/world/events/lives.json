@@ -3,7 +3,7 @@
 
   "quarrel": {
     "again": 30, "odds": 1.6, "who": { "a": "other", "b": "rival a" }, "where": "{a} and {b}, not together",
-    "says": ["{a} says {b} hums. {b} says {a} counts, out loud, everything, all day. They've each asked me to ask you to do something about it."],
+    "says": ["{a} says {b} hums. {b} says {a} counts, out loud, everything, all day. They've each asked me to ask you to do something about it.", "{a} won't sit at the table if {b}'s at the table. {b} was there first, {b} says. It's a big table.", "It's about a spoon. It isn't about a spoon. {a} and {b} haven't said a word to each other since Sunday, and they share a room.", "{b} moved {a}'s boots. Or {a} left them where {b} walks. I've had it from both of them, twice, and now I'm telling you."],
     "tags": [
       { "icon": "blade", "word": "Same job, same shovel", "says": "till they sort it out", "do": "chance 0.55 { bond a b 26; mood 2 '{a} and {b}, one shovel' } { bond a b -12; hurt b 5 }", "best": true },
       { "icon": "walk", "word": "Opposite ends of the wall", "says": "", "do": "bond a b 5; strain a -4; strain b -4" },

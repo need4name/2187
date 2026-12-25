@@ -8,7 +8,7 @@ import lives from "../content/world/events/lives.json";
 import story from "../content/world/events/story.json";
 import street from "../content/world/events/street.json";
 import { dayOf } from "./calendar";
-import { clamp, dice, newId } from "./dice";
+import { clamp, dice, inTurn, newId } from "./dice";
 import { ageOf, athome, canGo, everyone, firstPerson, isChild, makePerson, skill, stat } from "./people";
 import { fillIn, holds, read, run } from "./script";
 import { unshut } from "./shut";
@@ -104,7 +104,7 @@ export function campFor(w: World, want: string | undefined): string | null | und
 export function put(w: World, id: string, given: { who?: Record<string, string>; camp?: string | null; party?: string; where?: string; tags?: Tag[] } = {}): Call | null {
   const e = EVENTS[id];
   if (!e) throw new Error(`nothing written called "${id}"`);
-  const r = dice(w), camp = given.camp !== undefined ? given.camp : campFor(w, e.camp);
+  const camp = given.camp !== undefined ? given.camp : campFor(w, e.camp);
   if (camp === undefined) return null;
   const who: Record<string, string> = { ...given.who };
   if (given.party) who.party = given.party;
@@ -117,7 +117,7 @@ export function put(w: World, id: string, given: { who?: Record<string, string>;
   const c: Call = { id: newId(w, "c"), what: id, at: w.t, from: who.a ?? null, camp, where: "", says: "", tags: [], who, until: e.until ? w.t + e.until : null, then: e.then ?? "" };
   if (e.when?.includes("them") && camp && !holds(w, e.when.replace(/them/g, camp))) return null;
   c.where = fillIn(w, c, given.where ?? e.where ?? (who.a ? "{a}" : camp ? "{camp}" : ""));
-  c.says = fillIn(w, c, r.pick(e.says));
+  c.says = fillIn(w, c, inTurn(w, id, e.says));
   w.last[id] = w.t;
   if (e.now) run(w, c, read(e.now));
   const so = (x: string) => holds(w, x.replace(/them/g, camp ?? "nobody"));

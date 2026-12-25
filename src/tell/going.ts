@@ -92,7 +92,7 @@ export function facts(w: World, p: Plan): { says: string; bad: boolean }[] {
   out.push({ says: `Back ${tomorrow ? "tomorrow, " : ""}about ${clock(r.due % 24)}${r.dark && !isDark(w.t) ? ", after dark" : ""}.`, bad: r.dark });
   const sky = weatherOf(w, dayOf(w.t)).sky, out_ = lying(w, dayOf(w.t)) ? "In the snow. Everybody'll see where they went." : OUT[sky];
   if (out_) out.push({ says: out_, bad: sky === "scorch" || sky === "dust" });
-  if (p.to.kind !== "camp" || p.why === "trade" || p.why === "raid") if (!["look", "talk", "clear", "take"].includes(p.why)) out.push({ says: `${cap(n > 1 ? "they" : "one")} can carry ${Math.round(r.carry)} or so.`, bad: false });
+  if (p.to.kind !== "camp" || p.why === "trade" || p.why === "raid") if (!["look", "talk", "clear", "take"].includes(p.why)) out.push({ says: `Room in the ${n > 1 ? "bags" : "bag"} for ${Math.round(r.carry)} or so.`, bad: false });
   if (p.to.kind === "place" && w.places[p.to.id].asleep > 0 && p.why !== "look") out.push({ says: r.wake > 0.55 ? "They'll wake something." : r.wake > 0.3 ? "They might wake something." : r.wake > 0.12 ? "They probably won't wake anything." : "They won't be heard.", bad: r.wake > 0.55 });
   const left = athome(w).filter((x) => canGo(w, x) && !p.people.includes(x.id)).length;
   if (left < 3) out.push({ says: left ? `Only ${inWords(left)} left who could hold the wall.` : "Nobody left who could hold the wall.", bad: true });
@@ -110,7 +110,7 @@ export function toPick(w: World, p: Plan): Face[] {
 export function bagsPage(w: World, p: Plan): Sheet {
   const c = w.camps[p.to.id], s = w.home.stores, keep = (g: Good) => Math.floor(s[g] - (p.with[g] ?? 0)), goods = (["food", "water", "medicine", "timber", "charge", "rounds", "parts", "filters", "plm", "papers"] as Good[]).filter((g) => s[g] >= 1);
   return {
-    id: "bags", title: `What do we take to ${c.name}?`, under: p.people.length ? `They can carry ${Math.round(reckon(w, p).carry)} or so.` : "Nobody's going yet.",
+    id: "bags", title: `What do we take to ${c.name}?`, under: p.people.length ? `Room in the bags for ${Math.round(reckon(w, p).carry)} or so.` : "Nobody's going yet.",
     blocks: [{ is: "piles", from: "ours", piles: goods.map((g) => ({ good: g, name: cap(CALLED[g]), n: p.with[g] ?? 0, act: `plan:with:${g}`, off: keep(g) < 1 && !(p.with[g] ?? 0) })) }, words(`Touch to put more in. ${tie("Take it all out", "plan:with:none")}`, { soft: true })],
   };
 }

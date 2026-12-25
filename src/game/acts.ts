@@ -6,7 +6,7 @@ import { dayOf, hourOf, isDark, light, nextPart } from "../world/calendar";
 import { answer } from "../world/calls";
 import { fillGap, spare as spareOf, strike, talkAt } from "../world/camps";
 import { GROUNDS, N, NEARBY, PLACE, PLACES } from "../world/content";
-import { dice, sum } from "../world/dice";
+import { inTurn, sum } from "../world/dice";
 import { dealFor, errands, inGame, isSmall, seeToIt, unseen } from "../world/errands";
 import { buildingOf, cornersOf as OUTLINE, costOf, foreman, noStores, start, stopWork, weigh } from "../world/home";
 import { apart, around, inside, joined, onRing, outTo, plot, ringRound, share } from "../world/land";
@@ -31,7 +31,7 @@ export const MOST_OUT = 3;
 /** How much one touch puts in a bag. */
 export const HANDFUL: Record<Good, number> = { food: 5, water: 5, medicine: 1, timber: 5, charge: 2, rounds: 5, parts: 2, filters: 1, plm: 1, papers: 1 };
 
-const pick = (w: World, l: readonly string[]) => dice(w).pick(l);
+const pick = (w: World, l: readonly string[]) => inTurn(w, l[0].slice(0, 16), l);
 const say = (g: Game, who: string | null, words: string, party?: string) => {
   g.ui.saying = { who, where: who ? (g.w.people[who]?.name ?? "") : "", words, at: g.w.t, party };
 };
@@ -185,7 +185,7 @@ export function act(g: Game, a: string): void {
       if (costOf(w, what).stop || !start(w, what)) return;
       const p = athome(w).filter((q) => q.job === "build")[0] ?? bestFor(w, (q) => able(w, q, "strength", "building"));
       if (p && !p.set && p.job !== "watch") p.job = "build";
-      ui.answered = pick(w, said.built_on);
+      ui.answered = pick(w, costOf(w, what).days > 5 ? said.built_long : said.built_on);
       return;
     }
     case "stopwork":
@@ -295,7 +295,7 @@ function plan(g: Game, what: string, which: string) {
       if (p.people.includes(which)) p.people = [which, ...p.people.filter((id) => id !== which)];
       return;
     case "to":
-      return push(g, "town");
+      return push(g, GOODS.includes(p.why as Good) ? `town:${p.why}` : "town");
     case "why": {
       const l = whys(w, p.to);
       p.why = which && l.includes(which as For) ? (which as For) : after(l, p.why);
@@ -406,7 +406,7 @@ function stake(g: Game, what: string, x: string, y: string) {
     if (costOf(w, "long").stop || !start(w, "long")) return void (w.home.plan = was);
     ui.stakes = null;
     look(g, "wall");
-    return say(g, bestFor(w, (p) => able(w, p, "strength", "building"))?.id ?? null, pick(w, said.built_on));
+    return say(g, bestFor(w, (p) => able(w, p, "strength", "building"))?.id ?? null, pick(w, said.built_long));
   } else if (what === "spot" && Number.isFinite(Number(x)) && Number.isFinite(Number(y))) s.more.push({ id: null, at: [Number(x), Number(y)] });
   else if (buildingOf(what)) {
     const had = s.more.findIndex((m) => m.id === what);

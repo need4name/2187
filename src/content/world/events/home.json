@@ -30,7 +30,7 @@
   },
   "road_people": {
     "when": "day>12 & kind>4 & food>4", "again": 24, "odds": 1.3, "who": { "a": "watch" }, "where": "{a}, on the gate",
-    "says": ["There's five at the gate who say somebody at the market told them we don't turn people away. I don't know who told the market.", "Six of them today. One's got our name written on her hand, so as not to forget it."],
+    "says": ["There's five at the gate who say somebody at the market told them we don't turn people away. I don't know who told the market.", "Five of them today. One's got our name written on her hand, so as not to forget it.", "There's a family at the gate, and an uncle. They've walked from somewhere I've never heard of. They'd heard of us.", "Five out there, very polite. They've lined up in order of height. I think they practised."],
     "tags": [
       { "icon": "home", "word": "Then we'd better not", "says": "five more to feed", "do": "settlers 5; mood 2 'More of us'; fame kind 3", "best": "free>4 & food>6 & water>4" },
       { "icon": "food", "word": "One night, and breakfast", "says": "", "do": "food -5; fame kind 1", "best": true },

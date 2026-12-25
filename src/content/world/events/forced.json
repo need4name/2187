@@ -6,7 +6,13 @@
       "There's {n} behind us. They've not seen us. They've heard something, though.",
       "Don't turn round. {n} of them, back by the bus shelter, and they're going where we're going.",
       "We've picked some up. {n}. They're not hurrying. They don't, do they, till they do.",
-      "Something's got their attention, and I think it's us. {n}, over the road."
+      "Something's got their attention, and I think it's us. {n}, over the road.",
+      "Stop. Stop walking. {n} behind us, and they've stopped as well. No, they haven't.",
+      "{n} on our tail. One of them's in slippers. It's keeping up.",
+      "I thought that was our own feet. It isn't. It's {n} of them.",
+      "We kicked a tin. I kicked a tin. There's {n} of them coming to see about it.",
+      "They came out of the side road, {n} of them. They've not looked up yet.",
+      "Keep walking, keep talking. {n}, behind the van. Don't look at the van."
     ],
     "tags": [
       { "icon": "creep", "word": "Go to ground", "says": "wait for them to pass: {hides}", "do": "hide", "best": true },
@@ -20,7 +26,12 @@
       "They're on us. {n} of them.",
       "Came round the corner and there they were. {n}. They're looking right at us.",
       "{n}, both sides of the road! What do we do?",
-      "Too close. They're too close. {n} of them."
+      "Too close. They're too close. {n} of them.",
+      "They were behind the fence the whole time. {n} of them. There isn't a fence any more.",
+      "{n} of them, and they're between us and the way home.",
+      "One had hold of my sleeve before I saw it. There's {n}. Quick.",
+      "Wrong road. It doesn't go anywhere, and {n} of them have just found the end that does.",
+      "They were lying down. We thought they were only lying down. {n}, getting up."
     ],
     "tags": [
       { "icon": "blade", "word": "Stand and fight", "says": "{fights}", "do": "fight" },
@@ -32,7 +43,14 @@
     "says": [
       "We're at the door. I can hear them. {about}, I'd say, all breathing at once.",
       "Dark in there. {about}. One's just the other side of the door, I can hear its feet.",
-      "Put my ear to it. {about}. They sound asleep. They always sound asleep."
+      "Put my ear to it. {about}. They sound asleep. They always sound asleep.",
+      "There's a smell coming under the door. {about}, going by that.",
+      "I had a look through the letterbox. {about}. All facing the wall, like they've been told off.",
+      "{about}. You can see them through the blinds. They sway a bit. That's how you know they're asleep.",
+      "They've gone in out of the light, same as anybody would. {about}, I make it.",
+      "I counted {about} through the glass, and then I ran out of glass.",
+      "The door's on the latch, that's the good news. The other news is {about}.",
+      "Something's knocking in there. Slowly. It's one of them, walking into a door. {about}, altogether."
     ],
     "tags": [
       { "icon": "creep", "word": "Go in quietly", "says": "{sleeps}", "do": "goin quietly", "best": true },
@@ -45,7 +63,10 @@
     "says": [
       "Can't hear a thing in there. That isn't the same as nobody home.",
       "It's quiet. I've knocked. I don't know why I knocked.",
-      "Nothing. No feet, no breathing. Shall we?"
+      "Nothing. No feet, no breathing. Shall we?",
+      "I put my hand flat on the door, and waited. Nothing. It's only a door.",
+      "There's post on the mat, and dust on the post.",
+      "If there's anything in there it's better at this than I am."
     ],
     "tags": [
       { "icon": "creep", "word": "Go in quietly", "says": "they'll carry less", "do": "goin quietly" },
@@ -55,7 +76,7 @@
     ]
   },
   "shut": {
-    "says": ["It's locked, and it's a proper lock. I've snapped two picks in it.", "Somebody shut this place up who meant it. We're not getting in the front."],
+    "says": ["It's locked, and it's a proper lock. I've snapped two picks in it.", "Somebody shut this place up who meant it. We're not getting in the front.", "New lock, old door. Somebody meant to come back for this. We can't budge it.", "It's bolted from the inside. I don't love that.", "I've put my shoulder to it, and now I've only the one shoulder."],
     "tags": [
       { "icon": "climb", "word": "Find another way", "says": "up and over, if anyone can climb", "do": "otherway", "best": true },
       { "icon": "run", "word": "Break it down", "says": "the whole street will hear", "do": "force" },
@@ -64,7 +85,7 @@
     ]
   },
   "woken": {
-    "says": ["They're awake. {about} of them. We're in the back room with a table against the door.", "Something went over and they all got up. {about}. We can hear them in the front."],
+    "says": ["They're awake. {about} of them. We're in the back room with a table against the door.", "Something went over and they all got up. {about}. We can hear them in the front.", "That's them up. {about}. We're under the counter, and they're going round and round it.", "Somebody's alarm clock. Months, it's sat there, and it goes off now. {about}, all on their feet.", "I trod on a crisp packet. One crisp packet. {about}, and they're all looking for it.", "It was going so well. {about} awake, and they're between us and the way in."],
     "tags": [
       { "icon": "run", "word": "Out the back", "says": "{runs}, but not with everything", "do": "run", "best": true },
       { "icon": "blade", "word": "Fight for it", "says": "{fights}", "do": "fight" },
@@ -72,7 +93,7 @@
     ]
   },
   "empty": {
-    "says": ["There's nothing left in here. Somebody's had it. Thinking about it, that was us."],
+    "says": ["There's nothing left in here. Somebody's had it. Thinking about it, that was us.", "Shelves, and the clean patches where things used to be on the shelves. That's all there is.", "Nothing. We've had the lot. There's a calendar, if anybody wants a calendar."],
     "tags": [
       { "icon": "door", "word": "Try somewhere else", "says": "the next place like it", "do": "nextplace", "best": true },
       { "icon": "home", "word": "Come home", "says": "", "do": "gohome" }
@@ -81,7 +102,7 @@
 
   "crowd_seen": {
     "who": { "a": "most senses" }, "where": "{a}, on the roof",
-    "says": ["There's a crowd of them out there. {about}, and more coming in behind. They'll be here once it's dark, and if they keep facing the way they're facing they'll come in {side}.", "You'll want to see this. No, you won't. {about}. They've been gathering since breakfast. {side}, I'd say, tonight."],
+    "says": ["There's a crowd of them out there. {about}, and more coming in behind. They'll be here once it's dark, and if they keep facing the way they're facing they'll come in {side}.", "You'll want to see this. No, you won't. {about}. They've been gathering since breakfast. {side}, I'd say, tonight.", "Come up here a minute. {about}, all stood facing us. If it's tonight it'll be {side}, and I think it's tonight.", "The birds have gone from down there. {about}, and it's filling up. They'll come {side}, once the sun's gone.", "They've stopped wandering about. {about}, shoulder to shoulder, like it's a queue. The front of it's {side}.", "I'd bring the washing in. {about}. {side}, I think, and not long after dark."],
     "tags": [
       { "icon": "wall", "word": "Everybody mends", "says": "till it's dark, and leave the rest", "do": "ready", "best": true },
       { "icon": "sun", "word": "Everybody rests", "says": "it'll be a long night", "do": "tired all -22; strain all -4" },
@@ -91,7 +112,7 @@
   },
   "bad_night": {
     "where": "{a}, on the wall",
-    "says": ["They're here. {about}, and most of them {side}. Are you running this, or am I?", "Here we go. {about}. Tell me where you want people."],
+    "says": ["They're here. {about}, and most of them {side}. Are you running this, or am I?", "Here we go. {about}. Tell me where you want people.", "Everybody up. {about}, and most of them {side}. What do you want doing?", "You can hear the wall. {about}, all leaning on it, {side}. Where do you want us?", "It's tonight, then. {about}. The most of them are {side}. I've a stick and a bucket. Say when.", "They've all turned round. All of them, at once. {about}, and they'll be {side} first. Do you want this, or shall I?"],
     "tags": [
       { "icon": "wall", "word": "I'll take the wall", "says": "who stands where, and what we use", "do": "takewall", "best": true },
       { "icon": "person", "word": "You run it", "says": "tell me in the morning", "do": "watchit" }
@@ -100,7 +121,7 @@
   },
   "raiders": {
     "where": "{a}, on the wall, whispering",
-    "says": ["There's people at the wall. {n} of them, {side}. They've got a ladder, and they think I'm asleep."],
+    "says": ["There's people at the wall. {n} of them, {side}. They've got a ladder, and they think I'm asleep.", "Don't light anything. {n} people, live ones, {side}. They've taken their shoes off. They think that helps.", "That's not the dead. The dead don't whisper. {n}, {side}, and one of them's counting our lamps.", "Somebody's just put a rope over, {side}. {n} of them. I'm sat next to the rope."],
     "tags": [
       { "icon": "blade", "word": "Everybody up", "says": "loudly, and now", "do": "repel", "best": true },
       { "icon": "hood", "word": "Wait till they're over", "says": "and have them in the yard", "do": "repel wait" },
@@ -110,7 +131,7 @@
   },
   "robbed": {
     "who": { "a": "watch" }, "where": "{a}, in the store",
-    "says": ["Somebody's been over the wall in the night. {what}, gone. I never heard a thing. {trace}"],
+    "says": ["Somebody's been over the wall in the night. {what}, gone. I never heard a thing. {trace}", "The count's out. {what}. It was there at supper. {trace}", "They shut the door behind them. That's what gets me. {what}, gone, and they shut the door. {trace}"],
     "tags": [
       { "icon": "talk", "word": "Send word to {camp}", "says": "we know it was you", "do": "chance 0.45 { get food 8; get parts 3; like them -4 'You knew it was us'; say 'It came back. In a wheelbarrow. No note.' nobody } { like them -9 'You called us thieves' }", "best": true },
       { "icon": "wall", "word": "Two on that side from now on", "says": "", "do": "strain a 5; mood 2 'Two on that side'" },
@@ -195,7 +216,7 @@
   },
   "cart": {
     "camp": "any", "where": "{b}, with a handcart",
-    "says": ["It's cart day. Same as last week, only heavier. What are you short of?", "Cart's here. Mind the wheel, it bites. What do you need?"],
+    "says": ["It's cart day. Same as last week, only heavier. What are you short of?", "Cart's here. Mind the wheel, it bites. What do you need?", "Don't shoot, it's cart day. What've you run out of?", "Took us twice as long. One wheel thinks it's going to the seaside. What do you want?", "Same cart, same road, same old face. What'll it be?", "We nearly didn't come. Then we remembered what we'd be having for tea if we didn't. What've you got?", "Right. It's all got to go back uphill if it doesn't stop here. Who's buying?"],
     "tags": [
       { "icon": "trade", "word": "See what's on it", "says": "", "do": "trade", "best": true },
       { "icon": "talk", "word": "A cup of something and the news", "says": "", "do": "gossip; like them 2 'You're good company'" },
@@ -335,7 +356,7 @@
   },
   "bitten": {
     "who": { "a": "most medicine" }, "where": "{a}, with {b}",
-    "says": ["{b}'s bitten. You can see the teeth. {days}, if it goes with {b} the way it goes with everyone. The sooner I start the better I like it."],
+    "says": ["{b}'s bitten. You can see the teeth. {days}, if it goes with {b} the way it goes with everyone. The sooner I start the better I like it.", "{b} put a sleeve up and showed me, and didn't say anything. It's a bite. {days}, and I'd sooner not use any of it up talking.", "It's gone through the glove. I'd hoped the glove had held. {days}, I'd say, for {b}. I've water boiling.", "I've washed it three times and it's still a bite. {b} wants to know how long. {days}. I'd like to start now, please."],
     "tags": [
       { "icon": "blade", "word": "Cut it out", "says": "{cut}", "do": "treat b", "best": true },
       { "icon": "saw", "word": "Take the limb", "says": "{limb}", "do": "treat b limb" },

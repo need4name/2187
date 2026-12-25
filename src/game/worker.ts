@@ -61,12 +61,15 @@ function begin(w: World, yards: Yards = {}) {
 const asked = (): Begin => ({ seed: (Date.now() ^ (Math.random() * 2 ** 31)) >>> 0, hard: setup?.hard ?? 1, chipped: setup?.chipped ?? true, leader: setup?.leader });
 const fresh = (b: Partial<Begin> = {}) => newWorld({ ...asked(), ...b });
 
-/** Put it away by itself, at every part of the day and whenever the page goes out of sight. */
+/** When something was last done that hasn't been put away yet. */
+let owed = 0;
+/** Put it away by itself: at every part of the day, a moment after anything's done, and whenever the page goes out of sight. */
 function keep(now = false) {
   if (!game || setup) return;
   const { w } = game;
   if (w.siege || (!now && (partOf(w.t).at === partOf(keptAt).at && w.t - keptAt < 3))) return;
   keptAt = w.t;
+  owed = 0;
   void keeper.put("auto", saved(w, game.yards, Date.now()));
 }
 
@@ -136,6 +139,7 @@ function beat() {
   listen();
   if (moved || changed) moment();
   if (changed) keep();
+  if (owed && now - owed > 900) keep(true);
 }
 function wind() {
   if (timer) clearInterval(timer);
@@ -211,7 +215,10 @@ self.onmessage = async (e: MessageEvent<ToGame>) => {
   else if (m.type === "eye") {
     game.see(m.box, m.level);
     return void moment();
-  } else if (m.type === "act") act(m.act);
+  } else if (m.type === "act") {
+    act(m.act);
+    owed = performance.now();
+  }
   else if (m.type === "touch") {
     if (!setup) game.touch(m.x, m.y, m.level, m.reach, m.ask);
   } else if (m.type === "bring") load(readSaved(m.text));
