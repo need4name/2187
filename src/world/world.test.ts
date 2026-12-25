@@ -3,7 +3,7 @@ import { play } from "../game/player";
 import { situation } from "../../tools/world/situations";
 import { makeRng } from "../lineage/rng";
 import { pass } from "./advance";
-import { EVENTS, answer } from "./calls";
+import { EVENTS, answer, put } from "./calls";
 import { athome, ours } from "./people";
 import { DOES, holds, read, type Step } from "./script";
 import { newWorld } from "./start";
@@ -52,6 +52,17 @@ describe("what's written", () => {
       if (id !== "talk") for (const s of e.says) expect(s.length, `${id} says nothing`).toBeGreaterThan(8);
     }
     expect(bad).toEqual([]);
+  });
+  it("never says a thing the same way twice until it's said it every other way", () => {
+    const w = newWorld({ seed: 4, hard: 1, chipped: false }), who = { a: "kit", about: "ten or so", n: "10", sleeps: "they'd sleep through it" };
+    for (const id of ["door", "followed", "caught", "woken", "bad_night", "crowd_seen"]) {
+      const ways = EVENTS[id].says.length, heard = Array.from({ length: ways * 2 }, () => put(w, id, { who })!.says);
+      expect(new Set(heard.slice(0, ways)).size, id).toBe(ways);
+      expect(heard.slice(ways), id).toEqual(heard.slice(0, ways));
+      // and having been asked isn't the same as having answered: nobody settles it for you on the strength of that
+      expect(w.flags[`said:${id}`], id).toBeUndefined();
+      w.calls = [];
+    }
   });
   it("keeps the apostrophes in what people say", () => {
     expect(read("mood 7 'We're at the end of the table'; like them 3 'Bea's idea'; say 'It's the wolves' tree, isn't it' a")).toEqual([

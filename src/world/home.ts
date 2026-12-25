@@ -342,16 +342,18 @@ export function foreman(w: World) {
       left.shift()!.job = j;
     }
   };
+  // nobody just out of bed, or past seventy, picks up a hammer or a night on the wall while there's anybody else
+  const up = (p: Person) => -(p.sick > 8 ? 12 : 0) - (p.hurt > 22 ? 12 : 0) - Math.max(0, ageOf(w, p) - 60) * 0.5;
   const poorly = athome(w).filter((p) => p.sick > 12 || p.hurt > 15 || p.bite).length;
   if (poorly) take("doctor", poorly > 5 ? 2 : 1, (p) => able(w, p, "hands", "medicine") + p.nature.kind);
-  take("watch", Math.max(1, watchersWanted(w) - settlersWatching(w)), (p) => stat(w, p, "senses") + stat(w, p, "nerve") * 0.7 - p.tired * 0.06 - (ageOf(w, p) < 17 ? 4 : 0) - skill(w, p, "building") * 0.5);
+  take("watch", Math.max(1, watchersWanted(w) - settlersWatching(w)), (p) => stat(w, p, "senses") + stat(w, p, "nerve") * 0.7 - p.tired * 0.06 - (ageOf(w, p) < 17 ? 4 : 0) - skill(w, p, "building") * 0.5 + up(p));
   if (h.yard.beds && w.home.settlers * 0.4 < h.yard.beds / 5) take("grow", Math.ceil(h.yard.beds / 7), (p) => (p.past === "grower" ? 6 : 0) + p.nature.patient);
-  if (worst(w).health < 78 || (w.flags.torn ?? 0) > 0) take("mend", worst(w).health < 45 ? 3 : 1, (p) => able(w, p, "strength", "building"));
-  if (h.works.length) take("build", Math.min(3, 1 + h.works.length), (p) => able(w, p, "strength", "building"));
+  if (worst(w).health < 78 || (w.flags.torn ?? 0) > 0) take("mend", worst(w).health < 45 ? 3 : 1, (p) => able(w, p, "strength", "building") + up(p));
+  if (h.works.length) take("build", Math.min(3, 1 + h.works.length), (p) => able(w, p, "strength", "building") + up(p));
   if (w.found.length > 1 || h.implants.some((i) => !i.looked) || h.stores.papers >= 1) take("study", 1, (p) => able(w, p, "wits", "machines") + (ageOf(w, p) > 60 ? 3 : 0));
   if (home.some((p) => ageOf(w, p) < 18) && roomsOf(w, "school")) take("teach", 1, (p) => ageOf(w, p) * 0.1 + p.nature.patient);
   if (h.stores.parts > 4 && (h.stores.rounds < 25 || h.stores.filters < 6)) take("make", 1, (p) => able(w, p, "hands", "machines"));
-  for (const p of left) p.job = p.tired > 45 || p.strain > 45 ? "rest" : p.id === w.leader ? "talk" : p.stats.nerve + p.stats.strength > 11 ? "train" : "rest";
+  for (const p of left) p.job = p.tired > 45 || p.strain > 45 || p.sick > 8 || p.hurt > 22 ? "rest" : p.id === w.leader ? "talk" : p.stats.nerve + p.stats.strength > 11 ? "train" : "rest";
 }
 
 /** Once a day, first thing: how everyone's bearing up. */

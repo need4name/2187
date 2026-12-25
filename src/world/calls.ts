@@ -9,7 +9,7 @@ import story from "../content/world/events/story.json";
 import street from "../content/world/events/street.json";
 import { dayOf } from "./calendar";
 import { clamp, dice, inTurn, newId } from "./dice";
-import { ageOf, athome, canGo, everyone, firstPerson, isChild, makePerson, skill, stat } from "./people";
+import { abed, ageOf, athome, canGo, everyone, firstPerson, isChild, makePerson, skill, stat } from "./people";
 import { fillIn, holds, read, run } from "./script";
 import { unshut } from "./shut";
 import { bondKey } from "./ties";
@@ -37,7 +37,8 @@ export const EVENTS: Record<string, Written> = Object.assign({}, ...Object.value
 export function cast(w: World, spec: string, so: Record<string, string>, camp: string | null, party?: string): string | null {
   const r = dice(w), [what, of = ""] = spec.split(/[ :](.*)/), used = new Set(Object.values(so));
   const from = (party ? (w.parties.find((g) => g.id === party)?.people ?? []).map((id) => w.people[id]) : athome(w)).filter((p) => p && !p.dead && !used.has(p.id));
-  const grown = from.filter((p) => !isChild(w, p)), some = (l: Person[]) => (l.length ? r.pick(l).id : null), by = (l: Person[], f: (p: Person) => number) => (l.length ? l.reduce((a, b) => (f(b) > f(a) ? b : a)).id : null);
+  // anybody grown up, and out of bed if there's anybody out of bed
+  const old = from.filter((p) => !isChild(w, p)), up = old.filter((p) => !abed(p)), grown = what === "worst" || !up.length ? old : up, some = (l: Person[]) => (l.length ? r.pick(l).id : null), by = (l: Person[], f: (p: Person) => number) => (l.length ? l.reduce((a, b) => (f(b) > f(a) ? b : a)).id : null);
   const tied = (min: number, ties?: string[]) => grown.filter((p) => {
     const b = w.bonds[bondKey(p.id, so[of] ?? of)];
     return b && (ties ? ties.includes(b.tie) : min > 0 ? b.like >= min : b.like <= min);

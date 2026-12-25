@@ -27,7 +27,7 @@ export function dice(w: { dice: number }): Rng {
 export const nextOf = <T>(l: readonly T[], seed: number, n: number): T => l[((seed >>> 0) + n * ([7, 5, 11, 3].find((s) => l.length % s) ?? 1)) % l.length];
 /** Whichever way of saying it is next, keeping count of how often it's been said. */
 export function inTurn<T>(w: { seed: number; flags: Record<string, number> }, what: string, l: readonly T[]): T {
-  const k = `said:${what}`, n = w.flags[k] ?? 0;
+  const k = `way:${what}`, n = w.flags[k] ?? 0;
   if (l.length > 1) w.flags[k] = n + 1;
   return nextOf(l, hashSeed(w.seed, what), n);
 }
