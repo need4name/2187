@@ -718,5 +718,150 @@
       { "icon": "run", "word": "Go after them", "says": "and tell them the wrong side", "do": "chance 0.65 { flag expecting 1; say 'They wrote it down. They thanked me for it.' a } { say 'Gone. They walked very quickly, for somebody who only wanted to ask.' a }" },
       { "icon": "wait", "word": "It's only a question", "says": "", "do": "strain a 3" }
     ]
+  },
+
+  "gate_open": {
+    "who": { "a": "watch" },
+    "where": "{a}, at the back gate",
+    "says": [
+      "This was open. I bolted it last night, and I said out loud that I'd bolted it, because I'm like that. Somebody's unbolted it from in here.",
+      "There's a brick holding the back gate open. It's one of our bricks. It's on the inside."
+    ],
+    "tags": [
+      { "icon": "eye", "word": "Sit up and watch it", "says": "two of us, in the dark, with a flask", "do": "tired a 16; chance 0.68 { catchone } { say 'Nobody came. The cat came. We were very nearly sick.' a }", "best": true },
+      { "icon": "keys", "word": "A lock, and one key", "says": "", "do": "parts -2; settled" },
+      { "icon": "talk", "word": "Say so, at breakfast", "says": "and see who stops eating", "do": "chance 0.4 { catchone } { mood -4 'Everybody looking at everybody'; strain all 3 }" },
+      { "icon": "wait", "word": "It's only a gate", "says": "", "do": "flag gate_open 1" }
+    ]
+  },
+  "stores_fire": {
+    "who": { "a": "watch" },
+    "where": "{a}, at the stores, with a bucket",
+    "says": [
+      "It's out. It was in the corner, behind the sacks, and somebody'd laid it properly, with the paper folded. We've lost {what}. You don't fold the paper if it's an accident.",
+      "There's been a fire in the stores. There isn't one now. We've lost {what}, and I've lost these eyebrows."
+    ],
+    "tags": [
+      { "icon": "eye", "word": "Find out who folds paper like that", "says": "", "do": "chance 0.55 { catchone } { strain all 3; mood -3 'Everybody folding paper' }", "best": true },
+      { "icon": "food", "word": "Leave a plate out", "says": "with a cover on, and nobody watching it", "do": "food -2; chance 0.5 { forgiven; fame kind 4; mood 4 'The plate'; say 'It's been washed, and put back, and there's a note. It says thank you for the plate.' a } { say 'It's still there. There's a cover on it. I ate it in the end.' a }" },
+      { "icon": "wall", "word": "Somebody sleeps in there", "says": "from now on", "do": "tired able 4; settled" },
+      { "icon": "wait", "word": "These things happen", "says": "", "do": "mood -5 'The fire'" }
+    ]
+  },
+  "one_of_them": {
+    "who": { "a": "watch", "b": "new 30" },
+    "where": "{a}, with {b}",
+    "says": [
+      "It was {b}. One of the ones from {camp}. I asked why, and {b} asked me if I remembered the night we came. I do remember it. I've been trying not to.",
+      "It was {b}, from {camp}. {b} isn't sorry. {b} says there's a bowl in our kitchen that used to be somebody's mother's, and could we stop putting soup in it."
+    ],
+    "tags": [
+      { "icon": "person", "word": "{b} sits next to me from now on", "says": "at every meal, till one of us gives in", "do": "settlers -1; join b; loyal b -25; mood 3 'Who sits next to who'; chance 0.6 { forgiven } { }", "best": true },
+      { "icon": "door", "word": "{b} can go, with a bag", "says": "", "do": "settlers -1; food -2; settled; mood -3 '{b} going'" },
+      { "icon": "blade", "word": "Out. Now", "says": "and no bag", "do": "settlers -1; settled; fame hard 5; fame kind -4; mood -7 'Putting {b} out in the dark'", "bad": true },
+      { "icon": "heart", "word": "We'd have done the same", "says": "", "do": "fame kind 3; chance 0.4 { forgiven; mood 4 'Saying so' } { mood -3 'Letting it go' }" }
+    ]
+  },
+  "they_joined": {
+    "who": { "a": "watch" },
+    "where": "{a}, who's been talking to the carts",
+    "says": [
+      "The ones who got away from {was} are at {camp} now. They've drawn our wall for them, from memory. It's got the short ladder on it.",
+      "There's faces from {was} on the wall at {camp}. They waved. It wasn't a nice wave."
+    ],
+    "tags": [
+      { "icon": "timber", "word": "Move everything round", "says": "so it isn't where they drew it", "do": "timber -5; tired able 7; moved", "best": true },
+      { "icon": "talk", "word": "Go and see {camp} about it", "says": "", "do": "envoy" },
+      { "icon": "food", "word": "Send something round", "says": "six food, and no note", "do": "pay food 6; like them 9 'You sent something round'" },
+      { "icon": "wait", "word": "Let them draw", "says": "", "do": "strain a 3" }
+    ]
+  },
+  "kettle": {
+    "who": { "a": "leader" },
+    "where": "{a}, on the floor of the kitchen",
+    "says": [
+      "Somebody's put a hole in the kettle. I was holding it. It's all right, it's only tea. I'm going to stay down here for a bit.",
+      "That came from over the wall. It's been through the window, and the calendar, and it's in the plaster where my head was, before I bent down for a spoon."
+    ],
+    "tags": [
+      { "icon": "creep", "word": "Go round behind them", "says": "two of us, the long way", "do": "chance 0.6 { settled; rounds 6; say 'There was a mat up there, and a flask, and a very good view of our kitchen. Nobody. They'd gone in a hurry. They left the box.' a } { hurt watch 9; say 'They saw us coming. It's a very good view.' a }" },
+      { "icon": "timber", "word": "Boards on that side", "says": "", "do": "timber -4; mood -2 'The dark kitchen'", "best": true },
+      { "icon": "talk", "word": "Shout that there's more tea", "says": "", "do": "chance 0.35 { forgiven; rounds 5; mood 6 'The kettle'; say 'It's gone quiet. There's a rifle on the gatepost, and it's got a bow on it. It's string. It's a string bow.' a } { strain a 7 }" },
+      { "icon": "wait", "word": "Get another kettle", "says": "", "do": "chance 0.3 { hurt a 28; strain a 12; news '{a} went back to that window. {a} says it only hurts when it rains.' home } { strain a 5 }" }
+    ]
+  },
+  "came_back": {
+    "where": "{b}, of {camp}",
+    "says": [
+      "You'll have thought that was that. So did we, for a bit. There's {n} of us, and we've mended the gate, and I've painted a sign. I'm not here to start anything. I'm here so that you know it's us."
+    ],
+    "tags": [
+      { "icon": "talk", "word": "It's good to see the smoke", "says": "", "do": "like them 9 'You said it was good to see the smoke'; mood 2 'Smoke where there wasn't any'", "best": true },
+      { "icon": "food", "word": "Give back what we took", "says": "some of it", "do": "pay food 14; pay medicine 2; like them 27 'You brought some of it back'; fame kind 5; fame word 4; mood 4 'Giving it back'" },
+      { "icon": "wall", "word": "That's your side of the road", "says": "", "do": "like them -6 'Your side of the road'" },
+      { "icon": "blade", "word": "We can do it again", "says": "", "do": "war; fame hard 6; mood -6 'Saying that'", "bad": true }
+    ]
+  },
+  "kneel_short": {
+    "who": { "b": "second" },
+    "where": "{b}, of {camp}, with the cart",
+    "says": [
+      "That's your share. It's less than last week, and last week was less than the week before. I can do you a drawing of it, if it helps.",
+      "Here's yours. We had ours yesterday. It didn't take long."
+    ],
+    "tags": [
+      { "icon": "trade", "word": "That'll do", "says": "", "do": "get food 5; like them 3 'You said it'd do'", "best": true },
+      { "icon": "heart", "word": "That's the last one", "says": "come as neighbours, or don't come", "do": "letoff; like them 30 'You let us off'; fame kind 6; mood 4 'Letting them off'" },
+      { "icon": "blade", "word": "All of it, next time", "says": "", "do": "get food 11; like them -13 'All of it, next time'; fame hard 3" }
+    ]
+  },
+  "kneel_cart": {
+    "who": { "a": "watch" },
+    "where": "{a}, up on the gate",
+    "says": ["{camp}'s cart's early. It's riding low, for potatoes. I can see a boot."],
+    "tags": [
+      { "icon": "wall", "word": "Have them unload it out there", "says": "all of it, slowly", "do": "letoff; like them -6 'You looked under the sacks'; say 'Six of them got out from under the sacks and stood in a row. Nobody knew what to do with their hands. I said good morning.' a", "best": true },
+      { "icon": "talk", "word": "Go out and ask how they've been", "says": "", "do": "chance 0.5 { letoff; like them 22 'You came out and asked'; mood 5 'What was under the potatoes'; say 'They've had a good long cry about it, on the cart. We've got the potatoes. They've got their wall back.' a } { letoff; hurt a 18; war }" },
+      { "icon": "door", "word": "Open the gate", "says": "it's only a boot", "do": "letoff; overrun", "bad": true }
+    ]
+  },
+  "submits": {
+    "who": { "b": "speaks" },
+    "where": "{b}, of {camp}, with a cart",
+    "says": [
+      "We've heard what you do. We'd sooner you didn't do it to us. So there's a cart, and it'll come every week, and please don't get up."
+    ],
+    "tags": [
+      { "icon": "heart", "word": "There's no need for that", "says": "", "do": "like them 22 'You sent the cart home'; fame kind 5; fame hard -4; mood 4 'Sending the cart home'", "best": true },
+      { "icon": "trade", "word": "Every week, then", "says": "", "do": "kneels; get food 8; fame hard 3; mood -3 'Being who they're afraid of'" },
+      { "icon": "talk", "word": "What is it you've heard?", "says": "", "do": "like them 5 'You asked'; say 'That you don't run. That you never shout, and you never run, and you wipe your feet after.' b; strain leader 6" }
+    ]
+  },
+  "banded": {
+    "who": { "a": "watch" },
+    "where": "{a}, on the wall, with the good glasses",
+    "says": [
+      "There's people from {them} on the wall at {camp}. I've counted them twice. They've brought their own chairs.",
+      "{camp} and {them} had their tea together last night. They can't stand each other. It'll have been about us."
+    ],
+    "tags": [
+      { "icon": "talk", "word": "Go and see {camp}", "says": "they mind us less", "do": "envoy", "best": true },
+      { "icon": "hood", "word": "Let something slip about {them}", "says": "where {camp} will hear it", "do": "fame word -3; chance 0.6 { unband; say 'They've stopped having their tea together. There was a row about the chairs.' a } { like them -10 'You tried to split us up' }" },
+      { "icon": "food", "word": "Send them both a cart", "says": "", "do": "food -12; like them 13 'You sent a cart'; soothe; fame kind 2" },
+      { "icon": "wall", "word": "Let them have their tea", "says": "and nobody sleeps", "do": "flag expecting 1; tired able 5" }
+    ]
+  },
+  "fallen_leader": {
+    "who": { "a": "watch" },
+    "where": "{a}, up on the wall",
+    "says": [
+      "There's one here already, and it isn't dark. Third from the left, in the good coat. I know that coat. That's {b}.",
+      "You see the one by the post? That's {b}. {b} always did come early."
+    ],
+    "tags": [
+      { "icon": "gun", "word": "Do it from here", "says": "one round", "do": "rounds -1; laid b; strain a 6; mood -2 'Doing that to {b}'", "best": true },
+      { "icon": "heart", "word": "Go out for {b}", "says": "now, and put a stone up", "do": "chance 0.72 { laid b; fame kind 4; mood 5 'A stone for {b}'; tired a 10 } { hurt a 20; strain a 8; say 'We couldn't get to {b}. There were others. {b} looked straight at me. I don't think it was at me.' a }" },
+      { "icon": "wait", "word": "Leave {b} be", "says": "", "do": "strain a 6; mood -3 '{b}, by the post'" }
+    ]
   }
 }

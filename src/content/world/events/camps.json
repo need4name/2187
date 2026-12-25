@@ -236,5 +236,20 @@
       { "icon": "food", "word": "Send {g}, and split it", "says": "", "do": "tired g 24; chance 0.8 { food 16; water 8; medicine 2; like them 10 'The shop past the hospital'; bond g b 12 } { food 6; hurt g 26; like them 4 'The shop past the hospital' }; learns g scouting 0.6", "best": true },
       { "icon": "wait", "word": "Not this time", "says": "", "do": "like them -2 'You weren't interested'" }
     ]
+  },
+
+  "white_flag": {
+    "camp": "any", "when": "met:them & war:them & like:them<-6", "again": 30, "odds": 1.8, "who": { "a": "most senses", "b": "second" },
+    "where": "{b}, of {camp}, with both hands up",
+    "says": [
+      "There's four of us, and our hands are up. We've come to say that's enough. Could we say it inside? My arms are getting tired."
+    ],
+    "now": "whiteflag",
+    "tags": [
+      { "icon": "door", "word": "Come in, then", "says": "and wipe your feet", "do": "if flag:trick { overrun } { promise peace; like them 24 'You let us in'; mood 8 'It's over with {camp}' }" },
+      { "icon": "talk", "word": "You can say it from there", "says": "", "do": "if flag:trick { flag expecting 1; say 'They were very polite about it. They've gone. There were nine more behind the hedge.' a } { promise peace; like them 7 'You talked to us through a gate'; mood 5 'It's over with {camp}' }", "best": true },
+      { "icon": "eye", "word": "How many is it really?", "says": "{a} can count the shoes", "if": "flag:sawtrick", "do": "flag expecting 1; like them -3 'You counted our feet'; say 'They put their hands down. One of them laughed. Then a whole hedge got up and went home.' a" },
+      { "icon": "blade", "word": "Keep them up, and keep walking", "says": "", "do": "like them -7 'You sent us home with our hands up'; fame hard 3" }
+    ]
   }
 }

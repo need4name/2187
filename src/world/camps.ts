@@ -385,6 +385,9 @@ export function gone(w: World, id: string, how: string) {
   const c = w.camps[id], r = dice(w);
   if (c.gone) return;
   c.gone = { at: w.t, how };
+  // nobody's as finished as they look (grudges.ts)
+  if (c.temper !== "machines" && (how === "us" || how === "burned")) w.flags[`grudge:${id}`] = w.t;
+  if (c.temper !== "machines" && how === "dead" && c.met === 2) w.flags[`fell:${id}`] = w.t;
   c.pacts = [];
   c.war = null;
   for (const o of Object.values(w.camps)) delete o.feud[id];
@@ -468,7 +471,9 @@ export function nightRaids(w: World) {
     if (!at || c.gone || h < 1 || h > 4.5) continue;
     delete w.flags[`raid:${c.id}`];
     c.idea = null;
-    raided(w, c.id, Math.max(3, Math.round(c.people * (0.16 + dice(w).next() * 0.16))));
+    // half as many again, if somebody else has lent them some
+    const band = w.flags[`band:${c.id}`] != null && w.t - w.flags[`band:${c.id}`] < 45 * 24;
+    raided(w, c.id, Math.max(3, Math.round(c.people * (0.16 + dice(w).next() * 0.16) * (band ? 1.5 : 1))));
   }
 }
 /** Leaders get old, and get pushed. */
@@ -676,6 +681,7 @@ teach({
       const n = Math.max(1, Math.round(k.people * 0.6));
       w.home.settlers += n;
       w.home.tally.came += n;
+      w.flags[`among:${k.id}`] = n;
       mood(w, `${cap(k.name)}'s people at our table`, -7);
       if (g) addStores(g.got, fillFrom(k.stores, canCarry(w, people) * 1.6));
       gone(w, k.id, "us");

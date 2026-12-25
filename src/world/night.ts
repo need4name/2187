@@ -395,6 +395,12 @@ export function nightfall(w: World) {
   w.siege = begin(w, n, { from: big ? from : undefined });
   w.siege.helps = w.flags.helps ?? 0;
   w.flags.helps = 0;
+  if (w.flags.gate_open) {
+    // somebody said it was only a gate
+    w.siege.inside = 2 + dice(w).int(0, 2);
+    say(w, w.siege, "They're in the yard. Nothing's broken. The back gate was open.", true);
+    w.flags.gate_open = 0;
+  }
   w.last.night = w.t;
   if (big >= 20 || n > Math.max(30, (N.crowdFirst + heads(w) * N.crowdEach) * 1.6)) {
     const who = onWall(w).sort((a, b) => stat(w, b, "nerve") - stat(w, a, "nerve"))[0] ?? hands(w)[0];
@@ -406,7 +412,7 @@ export function nightfall(w: World) {
 /** People at the wall in the night, not the dead. `n` of them, from a camp. */
 export function raided(w: World, id: string, n: number) {
   const c = w.camps[id], r = dice(w), watch = onWall(w), lit = w.home.lit && w.home.yard.lamps > 0;
-  const sees = clamp(0.25 + sum(watch.map((p) => stat(w, p, "senses") + stat(w, p, "nerve") * 0.3)) * 0.03 + settlersWatching(w) * 0.05 + (lit ? 0.18 : 0) + w.home.yard.towers * 0.12 + (w.flags.dog ? 0.14 : 0) + (w.flags.expecting ? 0.6 : 0) - (c.temper === "gang" ? 0.12 : 0), 0.05, 0.97);
+  const sees = clamp(0.25 + sum(watch.map((p) => stat(w, p, "senses") + stat(w, p, "nerve") * 0.3)) * 0.03 + settlersWatching(w) * 0.05 + (lit ? 0.18 : 0) + w.home.yard.towers * 0.12 + (w.flags.dog ? 0.14 : 0) + (w.flags.expecting ? 0.6 : 0) - (w.flags.gate_open ? 0.4 : 0) - (w.t - (w.flags[`knowsus:${id}`] ?? -1e9) < 60 * 24 ? 0.16 : 0) - (c.temper === "gang" ? 0.12 : 0), 0.05, 0.97);
   w.flags.expecting = 0;
   c.last.raid = w.t;
   if (r.chance(sees) && watch.length) {

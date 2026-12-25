@@ -367,7 +367,7 @@ export function home(w: World, g: Party) {
   together(w, people, h, 1.5);
   const got = [amounts(g.got), g.keys.length ? (g.keys.length > 1 ? `${inWords(g.keys.length)} keys` : "a key") : "", g.implants.length ? (g.implants.length > 1 ? `${inWords(g.implants.length)} implants` : "an implant") : ""].filter(Boolean);
   const hurt = people.filter((p) => p.hurt > 24), bad = people.filter((p) => p.bite && !p.bite.gone && p.bite.known && p.bite.at > g.left);
-  const from = (g.why === "talk" || g.why === "listen") && GROUNDS[g.to.id] ? ` from ${GROUNDS[g.to.id].name}` : (g.why === "clear" || g.why === "take") && PLACE[g.to.id] ? ` from ${PLACE[g.to.id].called}` : "";
+  const from = (g.why === "talk" || g.why === "listen") && GROUNDS[g.to.id] ? ` from ${w.camps[g.to.id]?.name ?? GROUNDS[g.to.id].name}` : (g.why === "clear" || g.why === "take") && PLACE[g.to.id] ? ` from ${PLACE[g.to.id].called}` : "";
   const says = [`${called(people)} ${people.length > 1 ? "are" : "is"} back${from}${got.length ? ` with ${listed(got)}` : g.why === "look" || g.why === "talk" || g.why === "listen" || g.why === "clear" || g.why === "take" ? "" : ", with nothing"}.`];
   if (over.food || over.water) says.push(`There's nowhere to put it all.`);
   if (hurt.length) says.push(`${called(hurt)} ${hurt.length > 1 ? "are" : "is"} hurt.`);

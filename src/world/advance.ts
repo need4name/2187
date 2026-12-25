@@ -3,6 +3,7 @@
 import { dayOf, hourOf, light, nextPart } from "./calendar";
 import { answer, draw, put } from "./calls";
 import { daysCamps, nightRaids } from "./camps";
+import { daysGrudges, evening } from "./grudges";
 import { daysHeld } from "./spies";
 import { dice } from "./dice";
 import { hourAtHome, morningAtHome } from "./home";
@@ -42,6 +43,7 @@ export function step(w: World, h = STEP) {
     daysLives(w);
     daysCamps(w);
     daysHeld(w);
+    daysGrudges(w);
     daysStory(w);
     morningAtHome(w);
     forget(w);
@@ -57,6 +59,7 @@ export function step(w: World, h = STEP) {
     w.flags[k] = 0;
     if (!w.calls.length && !w.siege) something(w);
   }
+  if (passed(from, w.t, dusk - 0.75)) evening(w);
   if (!w.siege && passed(from, w.t, dusk + 0.25)) nightfall(w);
   for (const c of w.calls.slice()) if (c.until != null && w.t >= c.until) answer(w, c.id, -1);
   if (!ours(w).length && !w.home.settlers && !w.over) w.over = { at: w.t, how: "Nobody's left." };
