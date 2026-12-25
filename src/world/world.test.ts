@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { play } from "../../tools/world/player";
+import { situation } from "../../tools/world/situations";
 import { makeRng } from "../lineage/rng";
 import { pass } from "./advance";
-import { DECKS, EVENTS, answer, put } from "./calls";
+import { EVENTS, answer } from "./calls";
 import { athome, ours } from "./people";
 import { DOES, holds, read, type Step } from "./script";
 import { newWorld } from "./start";
-import { PAIRS } from "./story";
 import type { World } from "./types";
 
 const copy = (w: World): World => structuredClone(w);
@@ -68,33 +68,7 @@ describe("every situation, and every answer to it", () => {
     it(`can be put to you and answered (${name})`, () => {
       const never: string[] = [], bad: string[] = [];
       for (const [id, e] of all) {
-        const w = copy(w0), camp = e.camp ? (Object.values(w.camps).find((c) => !c.gone && (c.id === e.camp || c.temper === e.camp)) ?? Object.values(w.camps).find((c) => !c.gone && e.camp !== "boats"))?.id : id.match(/_(close|pool|station|baths|chapel|glass)$/)?.[1] ?? "pool";
-        const k = camp ? w.camps[camp] : null, q = e.when ?? "", people = athome(w).filter((x) => x.id !== w.leader && x.born < 0);
-        for (const x of Object.values(w.camps)) Object.assign(x, { gone: null, met: 2 });
-        for (const f of q.match(/!flag:\w+/g) ?? []) w.flags[f.slice(6)] = 0;
-        if (k) {
-          k.war = /(^|[^!])war:them/.test(q) ? w.t - 50 : null;
-          k.reasons = [{ why: "For the test", worth: Number(/like:them>(-?\d+)/.exec(q)?.[1] ?? /like:them<(-?\d+)/.exec(q)?.[1] ?? 20) + (/like:them</.test(q) ? -6 : 6), fades: 0.1 }];
-          if (/pact:them-defence/.test(q) && !/!pact:them-defence/.test(q)) k.pacts.push({ kind: "defence", since: w.t });
-          if (/!pact:them/.test(q)) k.pacts = [];
-          if (/owes:them</.test(q)) k.owes = -3;
-          const knows = /knows:them-(\w+)/.exec(q);
-          if (knows) k.uncovered.push(knows[1]);
-        }
-        const toCamp = /creepin|stormin|knock/.test(JSON.stringify(e.tags ?? [])) || /^(talk|meet_)/.test(id);
-        for (const g of w.parties) for (const p of g.people) if (w.people[p]) w.people[p].out = null;
-        const out = people.slice(0, 3);
-        w.parties = [{ id: "g1", people: out.map((x) => x.id), to: { kind: toCamp ? "camp" : "place", id: toCamp ? camp! : "chemist", at: [0, 0] }, why: "medicine", how: "as usual", trouble: "call", left: w.t - 1, due: w.t + 3, state: "out", since: w.t - 1, far: 1.5, got: { ...w.home.stores }, keys: [], implants: [], papers: [], with: null, stay: 1, street: false, orders: null, behind: 0, late: false }];
-        for (const x of out) x.out = "g1";
-        // what a rule would have filled in before putting it to you
-        const forced = !e.odds || e.odds === 0 ? Object.keys(DECKS.forced).includes(id) || e.odds === 0 : false;
-        const given: Record<string, string> = !forced ? {} : {
-          n: "4", party: "g1", side: "on the north side", about: "a dozen", days: "3", place: "the chemist's", hides: "likely", runs: "likely", fights: "somebody would get hurt", sleeps: "something might wake", clears: "they'd manage that", creeps: "likely", what: "4 food", trace: "", them: "station", other: "station", how: "by force", was: "Celia", one: "the tape", two: "the wire", p: `${PAIRS[0].a}|${PAIRS[0].b}`,
-          ...Object.fromEntries([...new Set(JSON.stringify([e.says, e.where, e.tags]).match(/\{\w\}|\b[a-d]\b/g) ?? [])].map((x) => x.replace(/[{}]/g, "")).filter((x) => /^[a-dl]$/.test(x) && !e.who?.[x]).map((x, i) => [x, (id.startsWith("turns_") || (id === "born" && x === "c") ? people[3] : (people.slice(3)[i] ?? people[0])).id])),
-        };
-        const party = id in DECKS.street ? "g1" : undefined;
-        // if nobody here fits the part, somebody else plays it
-        const c = put(w, id, { who: given, camp, party }) ?? put(w, id, { who: { ...given, ...Object.fromEntries(Object.keys(e.who ?? {}).map((x, i) => [x, (people.slice(3)[i] ?? people[0]).id])) }, camp, party });
+        const { w, c } = situation(w0, id);
         if (!c) {
           never.push(id);
           continue;

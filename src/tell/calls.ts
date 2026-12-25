@@ -1,0 +1,78 @@
+// Somebody needs you: the note with their face on it and the answers hanging under it. And, when nobody does, what's
+// most worth doing next, in the mouth of whoever would say it.
+import { isDark, light, dayOf, seasonOf } from "../world/calendar";
+import { GROUNDS, KINDS, PLACE, PLACES } from "../world/content";
+import { bedsOf, costOf, lasts, worst } from "../world/home";
+import { athome, heads, isChild, ours, stat } from "../world/people";
+import { emptied, promises } from "../world/places";
+import type { Call, Good, Person, World } from "../world/types";
+import { CALLED, cap, inWords } from "../world/words";
+import { tie, type Choice, type Note, type Words } from "./blocks";
+import { forDays } from "./home";
+import { whereabouts, whereTo } from "./going";
+
+/** Which call is being put to you. One at a time, the oldest first: nobody dies while you're looking elsewhere. */
+export const asking = (w: World): Call | null => w.calls[0] ?? null;
+export function noteOf(w: World, c: Call): Note {
+  return { who: c.from && w.people[c.from] ? c.from : c.camp ? (w.camps[c.camp]?.leader ?? null) : null, where: c.where, words: c.says, party: c.who.party, bad: c.tags.some((t) => t.bad) && !c.tags.some((t) => !t.bad) };
+}
+export const answersTo = (c: Call): Choice[] =>
+  c.tags.map((t, i) => ({ icon: t.icon, word: t.word, says: t.says, act: `${t.do === "board" ? "inside" : "answer"}:${c.id}:${i}`, ...(t.bad ? { bad: true } : {}), ...(t.best ? { best: true } : {}) }));
+
+export interface Idea {
+  who: string | null;
+  says: Words;
+  /** how badly it's wanted, 0 to 10 */
+  much: number;
+}
+const by = (l: Person[], f: (p: Person) => number) => (l.length ? l.reduce((a, b) => (f(b) > f(a) ? b : a)) : null);
+/** The nearest place we know of that might still have some, with not too many asleep in it. */
+export function nearest(w: World, g: Good | "keys"): string | null {
+  const l = PLACES.filter((p) => {
+    const at = w.places[p.id], gives = g === "keys" ? KINDS[p.kind].keys : promises(p.id).includes(g);
+    return gives && at.known > 0 && !at.mine && !(at.known > 1 && (g === "keys" ? !at.keys.length : (at.left[g] ?? 0) < 1)) && !(at.known === 3 && emptied(at));
+  });
+  const cost = (id: string) => PLACE[id].far + (w.places[id].heard ?? KINDS[PLACE[id].kind].asleep[0] * 1.6) * 34 + w.places[id].loud * 7;
+  return l.sort((a, b) => cost(a.id) - cost(b.id))[0]?.id ?? null;
+}
+/** What wants doing, most pressing first. */
+export function ideas(w: World): Idea[] {
+  const here = athome(w).filter((p) => !isChild(w, p) && p.id !== w.leader), out: Idea[] = [], s = w.home.stores, day = dayOf(w.t), dark = isDark(w.t);
+  const cook = by(here, (p) => p.nature.generous + p.nature.kind + (p.past === "cook" ? 5 : 0) + (p.id === "bea" ? 2 : 0)), eyes = by(here, (p) => stat(w, p, "senses") + (p.job === "watch" ? 3 : 0)), nurse = by(here, (p) => p.skills.medicine), hands = by(here, (p) => p.skills.building), nosy = by(here, (p) => stat(w, p, "wits") + (p.job === "study" ? 5 : 0));
+  const going = (g: Good) => w.parties.some((p) => p.why === g || p.why === "anything");
+  const fetch = (g: Good, who: Person | null, much: number, say: (at: string) => Words) => {
+    if (much <= 0 || going(g)) return;
+    const id = nearest(w, g);
+    out.push({ who: who?.id ?? null, much, says: id ? say(tie(`${PLACE[id].called} ${PLACE[id].where}`, `go:place:${id}:${g}`)) : `We want ${CALLED[g]}, and there's nowhere left we know of. ${tie("Somebody should have a look round", "go:look")}.` });
+  };
+  const food = lasts(w, "food"), water = lasts(w, "water");
+  if (!dark) {
+    fetch("water", cook, 9.5 - water * 2.4, (at) => `Water ${forDays(water)}. There's ${at}, and there'll be something in the cellar.`.replace("something in the cellar", PLACE[nearest(w, "water")!].kind === "pub" ? "something in the cellar" : "some in there"));
+    fetch("food", cook, 9 - food * 1.6, (at) => `Food ${forDays(food)}, if nobody has seconds. There's ${at}.`);
+    if (ours(w).some((p) => p.sick > 26 || p.hurt > 40)) fetch("medicine", nurse, 7.5 - s.medicine * 1.2, (at) => `${s.medicine < 1 ? "There's no medicine" : `There's enough medicine for ${s.medicine < 3 ? "one of them" : "a few days"}`}. There's ${at}.`);
+    if (s.timber < 7) fetch("timber", hands, 4.4 - s.timber * 0.3, (at) => `There's nothing to mend with. There's ${at}, and nobody ever robs one for the planks.`);
+  }
+  const low = worst(w);
+  if (low.health < 55 && !athome(w).some((p) => p.job === "mend")) out.push({ who: (hands ?? eyes)?.id ?? null, much: 7.5 - low.health * 0.08, says: `${low.post === "gate" ? "The gate" : `The ${low.post} side`} won't take many more nights. ${tie("Somebody ought to mend it", `open:wall:${low.post}`)}.` });
+  if (!w.home.works.length) {
+    const first = (["tank", "bed", "glass", "radio", "traps", "tower", "well"] as const).find((k) => !costOf(w, k).stop && (k !== "tank" || w.home.yard.tanks < 3) && (k !== "bed" || (w.home.yard.beds < heads(w) * 0.7 && seasonOf(day) !== "winter")) && (k !== "radio" || day > 4) && (k !== "glass" || ["autumn", "winter"].includes(seasonOf(day))));
+    if (first) out.push({ who: hands?.id ?? null, much: 3.6, says: `I could be ${tie(first === "tank" ? "putting up another tank" : first === "bed" ? "digging another bed" : first === "glass" ? "getting glass over the beds" : first === "radio" ? "making a radio" : "building something", "open:works")}. If anybody wanted.` });
+  }
+  if (bedsOf(w) < heads(w)) out.push({ who: cook?.id ?? null, much: 3.4, says: `There's people sleeping in the pews. ${tie("We need more room", "open:works")}.` });
+  const smoke = Object.values(w.camps).find((c) => c.met === 1 && !c.gone && (c.last.looked == null || w.t - c.last.looked > 24 * 6));
+  if (smoke && day > 1 && !dark) out.push({ who: eyes?.id ?? null, much: 3.2, says: `${GROUNDS[smoke.id].smoke} ${tie("Somebody ought to go and say hello", `go:camp:${smoke.id}:talk`)}.` });
+  if (w.found.length >= 2 && !w.tied.length) out.push({ who: nosy?.id ?? null, much: 2.6, says: `Come and look at ${tie("what's on the table", "open:found")}. It's probably nothing.` });
+  if (day < 3 && !dark && !w.parties.length) out.push({ who: eyes?.id ?? null, much: 2.2, says: `We've never been past the end of the road. ${tie("Somebody should have a look round", "go:look")}.` });
+  return out.filter((x) => x.much > 1).sort((a, b) => b.much - a.much);
+}
+/** Whose face goes on the note when nothing's being asked, and what they say. */
+export function idle(w: World): Note | null {
+  if (w.passing && w.t - w.passing.at < 4 && w.passing.says) {
+    const g = w.parties.find((p) => p.people.includes(w.passing!.who ?? ""));
+    const who = w.passing.who && w.people[w.passing.who] ? w.passing.who : w.passing.camp ? (w.camps[w.passing.camp]?.leader ?? null) : null;
+    return { who, where: g ? `${w.people[g.people[0]]?.name}, ${whereabouts(w, g)}` : who ? w.people[who].name : "", words: w.passing.says, party: g?.id };
+  }
+  const x = ideas(w)[0];
+  return x ? { who: x.who, where: x.who ? w.people[x.who].name : "", words: x.says } : null;
+}
+export { cap, inWords, light, whereTo };

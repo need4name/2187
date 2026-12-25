@@ -1,0 +1,21 @@
+{
+  "about": "Small things people say as they go, that nothing hangs on. {place} is where they're off to, {when} is when they'd be back.",
+  "off": ["Back about {when}. Leave the gate on the latch.", "{when}, if nobody stops to look at anything.", "Shan't be long. {when}, call it.", "Same as always. Quiet there, heavy back.", "If it's locked, it's locked. Back about {when}.", "We've got the bags. We've got the other bags."],
+  "off_far": ["It's a long way. Don't wait up.", "{when}. Tomorrow's {when}, mind.", "We'll sleep somewhere with a door."],
+  "off_camp": ["I've washed my face and everything.", "Hands empty, nice and slow. Back about {when}.", "What do you even say to somebody? Hello, I suppose."],
+  "off_raid": ["Nobody'll be singing on the way home.", "If this goes badly it was your idea."],
+  "called": ["Right you are. Coming home.", "We'd only just got the lid off. Coming.", "Heard you. Coming back in."],
+  "job": {
+    "watch": ["I'll want a coat.", "Nights it is.", "Somebody wake me at six."], "mend": ["There's a bit on the west side I don't like the look of.", "I'll need nails. I'll always need nails."],
+    "build": ["Measure twice, they say.", "Where d'you want it?"], "grow": ["They come up whether you're looking or not. But they like it if you look.", "I'll do the slugs first."],
+    "doctor": ["I'll wash my hands, then.", "Who's worst?"], "make": ["Mind the powder.", "It's fiddly. I like fiddly."], "train": ["Again. And don't drop your elbow.", "I'll set some tins up on the wall."],
+    "study": ["I've read this one twice. It's different every time.", "Somebody ought to write some of this down."], "teach": ["Right. Who can tell me what this is?", "They'd rather be on the wall."],
+    "talk": ["I'll put the kettle on, and see who comes.", "People tell you things if you're carrying something."], "rest": ["I'm not going to argue.", "Five minutes. Then I'll be up."]
+  },
+  "free": ["I'll find something.", "Suits me."],
+  "notied": ["No. They're just two things on a table.", "I thought so as well, for about an hour.", "It'd be nice if they did."],
+  "short": ["That's two meals, then. Not three.", "They'll moan. They'll still be here to moan."],
+  "full": ["Seconds. Somebody actually said seconds."],
+  "dark": ["Lamps out. Mind the step."], "lit": ["There. You can see who's knocking."],
+  "built_on": ["We'll start on it this morning.", "I'll get the saw.", "That's a good week's swearing, that is."]
+}

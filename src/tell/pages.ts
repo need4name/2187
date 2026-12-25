@@ -1,0 +1,70 @@
+// Every page there is, by its name.
+import type { Game } from "../game/types";
+import { dateOf, dayOf } from "../world/calendar";
+import { heads } from "../world/people";
+import type { Good, Post } from "../world/types";
+import { cap, inWords, plural } from "../world/words";
+import { words, type Block, type Sheet } from "./blocks";
+import { campPage, campsPage, tablePage, togetherPage } from "./camps";
+import { bagsPage, partyPage } from "./going";
+import { buildingPage, homePage, metalPage, spiritsPage, storesPage, townPage, wallPage, workPage, worksPage } from "./home";
+import { everyonePage, fitPage, jobsPage, metalSays, personPage } from "./people";
+import { reportPage } from "./report";
+import { foundPage } from "./story";
+
+/** Saved games, as far as the pages need to know about them. */
+export interface Kept {
+  slots: ({ says: string; at: string } | null)[];
+  auto: { says: string; at: string } | null;
+}
+export function savesPage(kept: Kept): Sheet {
+  return {
+    id: "saves", title: "Save, or start again", under: "It saves itself every part of the day. These are for keeping.",
+    blocks: [
+      { is: "goods", rows: kept.slots.map((s, i) => ({ good: s ? "papers" : "wait", name: s ? s.says : "Nothing here", much: "", says: s?.at ?? "", act: s ? `open:slot:${i}` : `save:${i}` })) },
+      { is: "choices", items: [{ icon: "door", word: "Put it in a file", says: "to keep somewhere else", act: "export" }, { icon: "home", word: "Back to the start", says: "this one's kept", act: "title" }] },
+    ],
+  };
+}
+const slotPage = (kept: Kept, i: number): Sheet | null => {
+  const s = kept.slots[i];
+  return s ? { id: `slot:${i}`, title: s.says, under: s.at, blocks: [{ is: "choices", items: [{ icon: "papers", word: "Save over it", says: "that one's gone, then", act: `save:${i}`, bad: true }, { icon: "home", word: "Go back to it", says: "and lose where we are now", act: `load:${i}`, bad: true }] }] } : null;
+};
+export function overPage(g: Game): Sheet {
+  const { w } = g, r = w.record, t = w.home.tally, blocks: Block[] = [words(w.over?.how ?? "", { big: true })];
+  blocks.push(words(`${cap(inWords(r.days))} ${plural(r.days, "day")}. ${cap(inWords(r.raids))} ${plural(r.raids, "trip")} out. ${t.buried ? `${cap(inWords(t.buried))} buried` : "Nobody buried"}, ${t.born ? `${inWords(t.born)} born` : "nobody born"}.`));
+  blocks.push(words(`${dateOf(dayOf(w.over?.at ?? w.t)).says} ${dateOf(dayOf(w.over?.at ?? w.t)).year}.`, { soft: true }));
+  blocks.push({ is: "choices", items: [{ icon: "sun", word: "Begin again", says: "months later", act: "title", best: true }, { icon: "home", word: "Go back to a save", says: "if you kept one", act: "open:saves" }] });
+  return { id: "over", title: heads(w) ? "That's the end of it" : "Nobody's left", blocks };
+}
+
+export function page(g: Game, id: string, kept: Kept = { slots: [null, null, null], auto: null }): Sheet | null {
+  const { w, ui } = g, [kind, rest = ""] = id.split(/:(.*)/), person = w.people[rest];
+  switch (kind) {
+    case "home": return homePage(w);
+    case "people": return everyonePage(w);
+    case "person": return person ? personPage(w, rest) : null;
+    case "jobs": return person && !person.dead ? jobsPage(w, rest) : null;
+    case "fit": return person && !person.dead && w.home.implants.length ? fitPage(w, rest) : null;
+    case "metal": return metalPage(w, metalSays);
+    case "stores": return storesPage(w);
+    case "spirits": return spiritsPage(w);
+    case "works": return worksPage(w);
+    case "work": return workPage(w, rest);
+    case "building": return buildingPage(w, rest);
+    case "wall": return wallPage(w, (rest || null) as Post | null);
+    case "town": return townPage(w, (rest || null) as Good | null);
+    case "camps": return campsPage(w);
+    case "camp": return campPage(w, rest);
+    case "together": return togetherPage(w);
+    case "table": return tablePage(w);
+    case "bags": return ui.plan?.to.kind === "camp" ? bagsPage(w, ui.plan) : null;
+    case "party": return partyPage(w, rest);
+    case "found": return foundPage(w, ui.tying);
+    case "report": return reportPage(w, ui.report.from, ui.report.title);
+    case "saves": return savesPage(kept);
+    case "slot": return slotPage(kept, Number(rest));
+    case "over": return overPage(g);
+  }
+  return null;
+}
