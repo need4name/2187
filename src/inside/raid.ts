@@ -27,7 +27,7 @@ export function overTheWall(w: World, g: Party): Inside {
   const c = w.camps[g.to.id], r = dice(w), wary = robbedLately(w, c);
   const l = layOut({ kind: "camp", floor: "keep", lock: clamp(Math.round(2 + c.wall * 0.035), 2, 7) }, 14, 12, makeRng(hashSeed(w.seed, `keep:${c.id}`)));
   const i = setOut(w, l, g, { place: c.id, camp: c.id, called: c.name, kind: "keep", want: g.why === "raid" ? "anything" : g.why, clear: false });
-  stock(w, i, l, fillFrom({ ...c.stores }, canCarry(w, partyPeople(w, g)) * 1.6), keysOf(c).slice(0, 2).map((key) => ({ of: "key" as const, more: { key } })), 0.98);
+  stock(w, i, l, fillFrom({ ...c.stores }, canCarry(w, partyPeople(w, g)) * 1.6), keysOf(c).slice(0, 2).map((key) => ({ of: "key" as const, more: { key } })), 0.98, "the store");
   for (const d of i.doors) if (d.lock > 0) d.kept = true;
   // on their rounds. One on their own does the yard and the racks both; two take one each. Where they've been robbed
   // before there's one more, and somebody who never goes far from the back door

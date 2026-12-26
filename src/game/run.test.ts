@@ -48,6 +48,19 @@ const pick = (run: Running, icon: string) => {
   run.act(`answer:${c.id}:${c.tags.findIndex((t) => t.icon === icon)}`);
 };
 
+describe("walking with somebody when one of them's got hold of them", () => {
+  it("says how it went, whatever you told them to do about it", () => {
+    for (const [seed, icon] of [[3, "blade"], [4, "run"], [5, "person"], [6, "blade"]] as const) {
+      const { run, g } = out(seed);
+      run.foot!.caught();
+      expect(asking(run.w)!.what).toBe("caught");
+      pick(run, icon);
+      if (!run.w.parties.includes(g) || asking(run.w)) continue; // it went as badly as it can, or there's a bite to see to
+      expect(view(run).note?.who).toBeTruthy();
+      expect(view(run).note!.words.length).toBeGreaterThan(8);
+    }
+  });
+});
 describe("walking with somebody when it goes off at home", () => {
   it("take the wall, and they run for it by themselves, and end up on it with you", () => {
     const { run, g } = out(3), people = g.people.slice();
@@ -121,6 +134,8 @@ describe("where they are, all the way there and back", () => {
         was = now;
       }
       expect(far).toBeLessThan(40);
+      // and what they've brought is said as they come in, not when you next let time go by
+      if (!run.w.calls.length && run.w.news.some((n) => n.kind === "in")) expect(view(run).note?.words).toMatch(/ (is|are) back/);
     }
     expect(asked).toBeGreaterThan(1);
   });

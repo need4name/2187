@@ -146,7 +146,8 @@ export class Foot {
   /** Stand them along their route, the one in front so far along it. */
   lay(line: number[], at: number) {
     const { w, party } = this, h = w.home, people = partyPeople(w, party), back = party.state !== "out", yard = this.town.way(h.fire, h.gate), first = lengthOf(yard), whole = [...yard, ...line.slice(2)], long = lengthOf(whole), lead = first + at;
-    const spots = people.map((_, i) => clamp(back ? lead + i * APART : lead - i * APART, 0, long));
+    const bunch = people.length - 1; // just out of a door, they're all stood in front of it
+    const spots = people.map((_, i) => clamp(back ? Math.min(lead + i * APART, long - (bunch - i) * 4) : lead - i * APART, 0, long));
     this.street.people = people.map((p, i): Person => {
       const [x, y] = placeAt(whole, spots[i]);
       let way: number[] = [];
@@ -738,7 +739,12 @@ export class Foot {
       const long = lengthOf(this.string), at = Math.max(0, long - 90 - this.street.people.length * APART);
       this.lay(this.string, at);
     }
-    if (this.found) this.pass(this.found);
+    // and somebody says how it went
+    const how = w.passing && w.passing.at >= w.t - 0.02 && left.has(w.passing.who ?? "") ? w.passing : null;
+    if (how) {
+      this.pass({ line: "look", who: how.who, says: how.says, ...(this.found ? { and: this.found.says } : {}) });
+      w.passing = null;
+    } else if (this.found) this.pass(this.found);
     this.found = null;
     return fell;
   }

@@ -94,7 +94,7 @@ export function because(w: World, id: string, why: string, worth: number, fades 
 }
 
 // ------------------------------------------------------------------------------------------ what things are worth
-const WORTH: Record<Good, number> = { food: 1, water: 1, medicine: 4.2, timber: 0.7, charge: 1.5, rounds: 1.1, parts: 1.6, filters: 1.8, plm: 4, papers: 6 };
+export const WORTH: Record<Good, number> = { food: 1, water: 1, medicine: 4.2, timber: 0.7, charge: 1.5, rounds: 1.1, parts: 1.6, filters: 1.8, plm: 4, papers: 6 };
 export const KEY_WORTH = 60;
 /** Some neighbours would sooner have an answer than anything in a bag. Each can be given once, and it's kept. */
 export const TELLS: Record<Tell, { name: string; worth: number; seen: number; helped: number }> = {
@@ -272,16 +272,19 @@ atCamp.go = (w, g) => {
   }
   talkAt(w, c.id, g);
 };
+/** What comes out of somebody's stores with this much room to carry it: light and dear first, a third of what there is
+ *  of each at most, and no one thing filling the bags, so it's the guards you go to for rounds and the machines for
+ *  charge. Whatever room's left after that goes on food. */
 export const fillFrom = (s: Stores, room: number) => {
-  const out: Partial<Stores> = {};
-  for (const g of ["medicine", "food", "rounds", "parts", "charge", "filters", "water", "timber"] as Good[]) {
-    const n = Math.min(Math.floor(s[g]), Math.floor(room / N.heavy[g]));
-    if (n > 0) {
-      out[g] = n;
-      s[g] -= n;
-      room -= n * N.heavy[g];
-    }
-  }
+  const out: Partial<Stores> = {}, all = room, take = (g: Good, most: number) => {
+    const n = Math.min(Math.floor(s[g]), Math.floor(Math.min(room, most) / N.heavy[g]));
+    if (n <= 0) return;
+    out[g] = (out[g] ?? 0) + n;
+    s[g] -= n;
+    room -= n * N.heavy[g];
+  };
+  for (const g of GOODS.slice().sort((a, b) => WORTH[b] / N.heavy[b] - WORTH[a] / N.heavy[a])) take(g, Math.min(all * 0.3, Math.ceil(s[g] / 3) * N.heavy[g]));
+  for (const g of ["food", "medicine", "water", "parts", "charge", "filters", "rounds", "timber"] as Good[]) take(g, room);
   return out;
 };
 /** Sit down with whoever speaks for them. Two or three things can be said in a visit, no more. */

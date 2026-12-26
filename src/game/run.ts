@@ -24,7 +24,7 @@ import { partyPeople } from "../world/places";
 import { lampsNear } from "../world/streets";
 import { home as cameHome } from "../world/trips";
 import { POSTS, type P, type Party, type Person, type World } from "../world/types";
-import { act, newLines, pass, slip } from "./acts";
+import { act, newLines, pass, slip, telling } from "./acts";
 import { arrowsNear, ghostOf, Names, seesGhosts } from "./ghosts";
 import { floorOf, indoorsAct, indoorsBeat } from "./indoors";
 import { Crowd, Outside, type Lying } from "./crowd";
@@ -255,7 +255,9 @@ export class Running {
     cameHome(w, f.party);
     this.heard.push({ what: "gate" });
     this.dropFoot();
+    // whatever they've got to say for themselves, they say now, not when you next let time go by
     g.ui.told = w.t - 0.01;
+    telling(g);
   }
 
   /** A touch on the map, turned into what it means. */

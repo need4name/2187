@@ -18,8 +18,10 @@ export function streetAt(x: number, y: number, most = 260): { name: string; off:
         if (off < d) [d, name] = [off, s.name];
       }
   }
-  return name ? { name, off: d } : null;
+  return name ? { name: said(name), off: d } : null;
 }
+/** The way anybody says it: "round by the High Street", "over on the Strand", "down Church Street". */
+export const said = (name: string) => (name === "High Street" ? "the High Street" : name.replace(/^The /, "the "));
 /** Where the lamps stand in the streets round about, every so often. Half of them have been dead for months. */
 export function lampsNear(x: number, y: number, within = 430, every = 44): [number, number][] {
   const out: [number, number][] = [];

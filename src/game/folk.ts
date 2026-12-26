@@ -5,6 +5,7 @@ import { SIZE } from "../camp/things";
 import { goAlong } from "../street/lines";
 import { hourOf, isDark } from "../world/calendar";
 import type { Grounds } from "../world/content";
+import { afterDark } from "../world/home";
 import { inside, onRing } from "../world/land";
 import { hands } from "../world/night";
 import { ageOf, athome, isChild } from "../world/people";
@@ -85,17 +86,20 @@ export class Folk {
 
   /** Your own people, by their jobs, the hour, and who's on the wall. */
   home(w: World, town: Town, rim: Rim, things: readonly Thing[], instant = false) {
-    const h = w.home, yard: Yard = { ...h, things }, hour = hourOf(w.t), siege = w.siege && !w.siege.done ? w.siege : null, bed = !siege && isDark(w.t) && (hour >= 21 || hour < 5), l = athome(w), able = new Set(hands(w).map((p) => p.id));
+    const h = w.home, yard: Yard = { ...h, things }, hour = hourOf(w.t), siege = w.siege && !w.siege.done ? w.siege : null, bed = !siege && isDark(w.t) && (hour >= 22 || hour < 5), l = athome(w), able = new Set(hands(w).map((p) => p.id));
     const by = (what: Thing["what"], k = 0): P | null => {
       const all = things.filter((t) => t.what === what), t = all[k % Math.max(1, all.length)];
       return t ? [t.x + SIZE[t.what][0] / 2, t.y + SIZE[t.what][1] + 7] : null;
     };
+    const round = (i: number): P => [h.fire[0] + Math.cos(i * 2.4) * (13 + i), h.fire[1] + Math.sin(i * 2.4) * (10 + i * 0.7)];
     const here = new Set<string>(), watch = l.filter((p) => p.job === "watch" && able.has(p.id)), door: P = [h.middle[0], h.middle[1] + 6];
     l.forEach((p, i) => {
       here.add(p.id);
       const put = (doing: string, near: P) => this.set(town, p.id, doing, () => this.stand(yard, town, near, p.id), false, instant);
       if (siege) {
         const post = siege.guards[p.id];
+        // a quiet evening: nobody's going to bed yet
+        if (!post && afterDark(w, p) === "fire" && p.sick < 35 && p.hurt < 60 && ageOf(w, p) >= 1.6) return put("fire", round(i));
         if (!post) return this.set(town, p.id, "in", () => door, true, instant);
         const mates = Object.keys(siege.guards).filter((q) => siege.guards[q] === post).sort(), k = mates.indexOf(p.id);
         return this.set(town, p.id, `post:${post}:${k}:${mates.length}`, () => rim.along(post, k, mates.length, siege.lure === post && k === 0 ? 34 : -6), false, instant);
@@ -119,7 +123,7 @@ export class Folk {
       if (job === "doctor" || job === "study" || job === "teach") return put(job, by("cloth") ?? h.fire);
       // nothing asked of them: some by the fire, the rest wherever they've made themselves at home
       const mine = i % 3 ? null : ([by("tent", i), by("beds", i + 1), by("cloth"), by("tanks", i)][(i / 3) % 4 | 0] ?? null);
-      put("rest", mine ?? [h.fire[0] + Math.cos(i * 2.4) * (13 + i), h.fire[1] + Math.sin(i * 2.4) * (10 + i * 0.7)]);
+      put("rest", mine ?? round(i));
     });
     // and the ones nobody's introduced
     const n = Math.min(12, h.settlers);
@@ -132,7 +136,8 @@ export class Folk {
     for (let k = mate + 1; k <= n; k++) {
       const who = `any:${k}`, spots = [by("tent", k), by("beds", k), by("cloth"), by("crates"), h.fire, by("tanks", k), by("stove"), by("racks", k), by("wood")].filter((s): s is P => !!s);
       here.add(who);
-      if (bed || siege) this.set(town, who, "in", () => door, true, instant);
+      if (siege && k % 2 && afterDark(w, null) === "fire") this.set(town, who, "fire", () => this.stand(yard, town, round(l.length + k), who), false, instant);
+      else if (bed || siege) this.set(town, who, "in", () => door, true, instant);
       else this.set(town, who, "about", () => this.stand(yard, town, spots[k % spots.length], who), false, instant);
     }
     for (const who of this.souls.keys()) if (!here.has(who)) this.souls.delete(who);

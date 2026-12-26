@@ -310,6 +310,18 @@ describe("over somebody else's wall", () => {
     return { w, g, i: w.inside! };
   };
   const CAMPS = ["close", "pool", "station", "baths", "chapel", "glass"];
+  it("has on its racks whatever that camp's got plenty of", () => {
+    for (let seed = 1; seed <= 4; seed++) {
+      const store = (id: string, good: string) => {
+        const { i } = raid(id, seed);
+        return i.piles.filter((p) => p.of === good && i.rooms[i.room[p.at]].name === "the store").reduce((n, p) => n + p.much, 0);
+      };
+      expect(store("station", "rounds")).toBeGreaterThan(25);
+      expect(store("glass", "charge")).toBeGreaterThan(20);
+      expect(store("baths", "plm")).toBeGreaterThan(10);
+      for (const id of CAMPS) expect(store(id, "food")).toBeGreaterThan(5);
+    }
+  });
   it("takes what they take from what the others really have, and always ends", () => {
     let away = 0, seen = 0;
     for (const id of CAMPS) for (let seed = 1; seed <= 4; seed++) for (const manner of ["careful", "careless", "monkey"] as const) {

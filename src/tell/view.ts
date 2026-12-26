@@ -172,7 +172,7 @@ function tiles(g: Game): Tile[] {
 /** The big button has to be short: "To midday", "To dawn", "To 2 a.m." */
 export const sunWord = (t: number) => {
   const says = partOf(nextPart(t) + 0.01).says;
-  return `To ${{ "the small hours": "2 a.m.", "before dawn": "5 a.m.", "first light": "dawn", night: partOf(t).says === "nightfall" ? "8 p.m." : "nightfall" }[says] ?? says}`;
+  return `To ${{ "the small hours": "2 a.m.", "before dawn": "5 a.m.", "first light": "dawn", afternoon: "2 p.m.", night: partOf(t).says === "nightfall" ? "8 p.m." : "nightfall" }[says] ?? says}`;
 };
 const namesOf = (l: string[]) => (l.length > 3 ? `${l.slice(0, 2).join(", ")} and ${inWords(l.length - 2)} more` : l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`);
 export { along, whereabouts, whySays, cap, costOf };

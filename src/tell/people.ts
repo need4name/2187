@@ -2,6 +2,7 @@
 import { biteLeft } from "../world/fights";
 import { dateOf, dayOf } from "../world/calendar";
 import { IMPLANTS, MARKS, PASTS, PLACE, WOUNDS } from "../world/content";
+import { afterDark } from "../world/home";
 import { canFit, doctorFor, fitOdds } from "../world/lives";
 import { lastOne } from "../world/metal";
 import { shareSays } from "../world/lent";
@@ -26,6 +27,13 @@ export const JOBS: { job: Job; word: string; now: string; icon: string; says: st
 ];
 const nowAt = (j: Job) => JOBS.find((x) => x.job === j)!.now;
 
+/** After dark nobody's digging. */
+function atNight(w: World, p: Person): string | null {
+  const at = afterDark(w, p);
+  if (at === "wall") return p.job === "watch" ? null : "on the wall";
+  if (!at || p.job === "watch" || (p.job === "doctor" && athome(w).some((q) => q.id !== p.id && abed(q)))) return null;
+  return at === "fire" ? "by the fire" : at === "bed" ? "asleep" : "indoors";
+}
 /** In a word, how somebody is or what they're at: what goes under their face. */
 export function state(w: World, p: Person): { says: string; bad: boolean } {
   if (p.bite && !p.bite.gone && p.bite.known) return { says: "bitten", bad: true };
@@ -33,8 +41,9 @@ export function state(w: World, p: Person): { says: string; bad: boolean } {
   if (p.hurt > 42) return { says: "hurt", bad: true };
   if (p.strain > 80) return { says: "not right", bad: true };
   if (p.away) return p.away.why === "held" ? { says: "held", bad: true } : { says: "away", bad: false };
-  const age = ageOf(w, p);
+  const age = ageOf(w, p), night = atNight(w, p);
   if (age < 3) return { says: "a baby", bad: false };
+  if (night) return { says: night, bad: false };
   if (age < 8) return { says: "playing", bad: false };
   if (isChild(w, p)) return { says: "errands", bad: false };
   if (p.tired > 78) return { says: "worn out", bad: false };

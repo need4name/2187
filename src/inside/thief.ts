@@ -1,7 +1,7 @@
 // Somebody light on their feet in somebody else's yard. They work out where every lantern's going to be pointing for the
 // next half a minute, and each time they're somewhere else. This is who goes when you leave them to it, and who the
 // tests send over the wall.
-import { N } from "../world/content";
+import { WORTH } from "../world/camps";
 import type { World } from "../world/types";
 import { beside, between, doorIs, gridOf, inReach, OPEN, reach, SHUT, sides, sound, straight, WALL } from "./floor";
 import { filling, guardSees, locked, outdoors, personOf, pickTurns, roomIn, roundAhead, standing, strikeOdds } from "./rules";
@@ -124,7 +124,8 @@ export function creepOn(w: World, m: Mate, l: Lanterns, after: "take" | "out" | 
       if (p.much <= 0 || !i.seen[p.at] || !inReach(g, t, p.at)) continue;
       const f = filling(w, m, p, "fill");
       if (f.much < 1 || !stays(s, f.turns)) continue;
-      const worth = p.key ? 60 : p.implant ? 30 : p.paper ? 14 : Math.min(18, f.much * N.heavy[p.of as "food"]) * (p.of === i.want ? 3 : 2);
+      // whatever's worth the climb: nobody carries water past a rack of ammunition
+      const worth = p.key ? 60 : p.implant ? 30 : p.paper ? 14 : Math.min(36, f.much * WORTH[p.of as "food"] * 0.8) * (p.of === i.want ? 1.5 : 1);
       better(worth * near, s, f.turns, { do: "fill", on: i.piles.indexOf(p), turns: f.turns }, `pile:${p.at}`);
     }
     for (const d of i.doors) {

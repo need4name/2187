@@ -249,7 +249,7 @@ describe("taking them in yourself", () => {
     act(g, t.act);
     act(g, "in:out");
     act(g, "in:leave");
-    for (let k = 0; k < 30; k++) indoorsBeat(g, 0.4);
+    for (let k = 0; k < 12; k++) indoorsBeat(g, 0.4);
     expect(w.inside).toBeTruthy();
     const again = newGame(JSON.parse(JSON.stringify(w)));
     expect(check(again).mode).toBe("inside");

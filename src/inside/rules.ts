@@ -983,9 +983,9 @@ export function setOut(w: World, l: Layout, g: Party, o: Pick<Inside, "place" | 
   return i;
 }
 /** Things put where they'd be kept: most of it deep in the building, a little by the door. */
-export function stock(w: World, i: Inside, l: Layout, goods: Partial<Record<Good, number>>, single: { of: PileOf; more: Partial<Pile> }[], from = 0.92) {
+export function stock(w: World, i: Inside, l: Layout, goods: Partial<Record<Good, number>>, single: { of: PileOf; more: Partial<Pile> }[], from = 0.92, first?: string) {
   const r = dice(w), used = new Set<number>(i.piles.map((p) => p.at)), put = (of: PileOf, much: number, deep: number, more: Partial<Pile> = {}) => {
-    const at = spots(l, of, used), k = at[Math.min(at.length - 1, Math.floor((1 - deep) * at.length + r.next() * 1.5))] ?? floorSpot(i, l, used, r.next());
+    const at = spots(l, of, used, of === "key" ? undefined : first), k = at[Math.min(at.length - 1, Math.floor((1 - deep) * at.length + r.next() * 1.5))] ?? floorSpot(i, l, used, r.next());
     used.add(k.at);
     i.piles.push({ on: k.on, at: k.at, of, much, was: much, ...more });
   };

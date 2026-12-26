@@ -50,6 +50,8 @@ export const ASKS: Record<string, Asks> = {
   found: (w) => w.found.length,
   tied: (w) => w.tied.length,
   flag: (w, of) => w.flags[of] ?? 0,
+  /** Something only the call knows, filled in before it's asked: "is:{stands}". */
+  is: (_w, of) => Number(of),
   since: (w, of) => (w.last[of] == null ? 999 : (w.t - w.last[of]) / 24),
   implants: (w) => ours(w).reduce((n, p) => n + p.implants.length, 0),
   taken: (w) => ours(w).reduce((n, p) => n + p.implants.filter((i) => i.from === "taken").length, 0),

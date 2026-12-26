@@ -11,7 +11,7 @@ import { scuffle, type Fight } from "./fights";
 import { addStores, capacity, noStores, taking, weigh } from "./home";
 import { apart, onRing } from "./land";
 import { keyFor } from "./keys";
-import { die, tell } from "./lives";
+import { die, firstOfIt, tell } from "./lives";
 import { inTheHeat, offOne, ON_THEM } from "./metal";
 import { able, against, canGo, hasMark, isMachine, learn, makeImplant, skill, stat, strainOn } from "./people";
 import { best, canCarry, partyPeople, quiet, searchPlace, wakes, whereIs, type Search } from "./places";
@@ -167,7 +167,8 @@ export const match = (w: World, people: Person[], n: number) => (sum(people.map(
 const fightWords = (m: number) => (m > 2 ? "they'd manage that" : m > 1.2 ? "they'd probably manage" : m > 0.75 ? "somebody would get hurt" : m > 0.45 ? "somebody might not come back" : "they'd be eaten");
 export const roadOdds = (w: World, g: Party, n: number) => {
   const people = partyPeople(w, g);
-  return { hides: likely(hideOdds(w, people)), runs: likely(runOdds(w, people, n)), fights: fightWords(match(w, people, n)) };
+  // `stands`: whether most people would stay and see to it
+  return { hides: likely(hideOdds(w, people)), runs: likely(runOdds(w, people, n)), fights: fightWords(match(w, people, n)), stands: match(w, people, n) > 1.2 ? "1" : "0", em: n === 1 ? "it" : "them" };
 };
 
 /** What a fight did to them, and to the town's dead. */
@@ -396,6 +397,8 @@ export function home(w: World, g: Party) {
   const hurt = people.filter((p) => p.hurt > 24), bad = people.filter((p) => p.bite && !p.bite.gone && p.bite.known && p.bite.at > g.left);
   const from = (g.why === "talk" || g.why === "listen") && GROUNDS[g.to.id] ? ` from ${w.camps[g.to.id]?.name ?? GROUNDS[g.to.id].name}` : (g.why === "clear" || g.why === "take") && PLACE[g.to.id] ? ` from ${PLACE[g.to.id].called}` : "";
   const says = [`${called(people)} ${people.length > 1 ? "are" : "is"} back${from}${got.length ? ` with ${listed(got)}` : g.why === "look" || g.why === "talk" || g.why === "listen" || g.why === "clear" || g.why === "take" ? "" : ", with nothing"}.`];
+  const given = g.got.medicine >= 1 ? firstOfIt(w) : "";
+  if (given) says.push(given);
   if (over.food || over.water) says.push(`There's nowhere to put it all.`);
   if (hurt.length) says.push(`${called(hurt)} ${hurt.length > 1 ? "are" : "is"} hurt.`);
   if (bad.length) says.push(`${called(bad)} ${bad.length > 1 ? "have" : "has"} been bitten.`);
@@ -411,11 +414,11 @@ const of = (w: World, c: Call) => w.parties.find((g) => g.id === c.who.party);
 const facing = (c: Call) => Number(c.who.m ?? c.who.n ?? 1);
 const asTheyWere = (w: World, g: Party) => partyPeople(w, g).map((p) => ({ p, hurt: p.hurt }));
 /** It was you who said what to do, so whoever's leading (or `who` did it) says how it went. */
-function went(w: World, how: "hid" | "stood" | "ran" | "ran_dropped" | "hurried" | "drew" | "gutter", was: ReturnType<typeof asTheyWere>, who?: Person) {
+function went(w: World, how: "hid" | "stood" | "ran" | "ran_dropped" | "hurried" | "drew" | "gutter", was: ReturnType<typeof asTheyWere>, who?: Person, n = 2) {
   const left = was.filter((x) => !x.p.dead).map((x) => x.p), lost = was.find((x) => x.p.dead)?.p, lead = who && !who.dead ? who : left[0];
   if (!lead) return; // there's nobody to say
   const hurt = was.filter((x) => !x.p.dead && x.p.hurt > x.hurt + 8).map((x) => x.p), b = lost ?? hurt.find((p) => p !== lead) ?? hurt[0];
-  const l = lost ? "road_lost" : how === "gutter" || !b ? (`road_${how}` as const) : b === lead ? "road_hurt_me" : "road_hurt";
+  const l = lost ? "road_lost" : how === "gutter" || !b ? (n === 1 && (how === "stood" || how === "ran" || how === "drew") ? (`road_${how}_one` as const) : (`road_${how}` as const)) : b === lead ? "road_hurt_me" : "road_hurt";
   w.passing = { who: lead.id, camp: null, says: inTurn(w, l, said[l]).replaceAll("{b}", b?.name ?? ""), at: w.t };
 }
 teach({
@@ -445,14 +448,14 @@ teach({
     if (!g) return;
     g.orders = "on";
     const was = asTheyWere(w, g), had = weigh(g.got);
-    went(w, stand(w, g, facing(c)) ? "stood" : weigh(g.got) < had ? "ran_dropped" : "ran", was);
+    went(w, stand(w, g, facing(c)) ? "stood" : weigh(g.got) < had ? "ran_dropped" : "ran", was, undefined, Number(c.who.n ?? 2));
   },
   run: (w, c) => {
     const g = of(w, c);
     if (!g) return;
     const was = asTheyWere(w, g), had = weigh(g.got);
     runFor(w, g, facing(c));
-    went(w, weigh(g.got) < had ? "ran_dropped" : "ran", was);
+    went(w, weigh(g.got) < had ? "ran_dropped" : "ran", was, undefined, Number(c.who.n ?? 2));
   },
   /** One of them makes a noise and goes the other way, so the rest can walk. */
   drawoff: (w, c) => {
@@ -464,7 +467,7 @@ teach({
     if (r.chance(clamp(runOdds(w, [p], n) + 0.12, 0.1, 0.95))) {
       for (const q of people) if (q.id !== p.id) q.loyal = clamp(q.loyal + 3);
     } else after(w, g, scuffle(w, [p], Math.max(1, Math.round(n * 0.7)), { run: true }));
-    went(w, "drew", was, p);
+    went(w, "drew", was, p, Number(c.who.n ?? 2));
     g.orders = "on";
   },
   gohome: (w, c) => {

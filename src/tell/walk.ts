@@ -8,17 +8,23 @@ import { jobOf, type Said } from "../street/words";
 import type { Choice, Face, Note, Words } from "./blocks";
 import type { View } from "./view";
 import { nameTo } from "../world/trips";
-import { cap, likely } from "../world/words";
+import { GOODS } from "../world/types";
+import { amounts, cap, likely } from "../world/words";
 import { clock } from "./home";
 
 const WORD: Record<Pace, string> = { creep: "Creep", walk: "Walk", run: "Run" };
 const said = (g: Game, s: Said): Note => ({ who: s.who, where: s.who ? (g.w.people[s.who]?.name ?? "") : "", words: `${s.says}${s.and ? ` ${s.and}` : ""}` });
 
+/** What they've got with them, while it's short enough to say. */
+const bags = (p: Foot["party"]) => {
+  const some = GOODS.filter((k) => p.got[k] >= 1);
+  return !some.length ? "" : some.length > 2 ? ", bags full" : ` with ${amounts(p.got)}`;
+};
 export function walkView(g: Game, f: Foot, v: View): View {
   const { w } = g, p = f.party, going = f.going || g.ui.run != null, bound = nameTo(w, p.to), out = p.state !== "back";
   const line: Words = f.mode === "there"
-    ? `They're ${p.to.kind === "camp" ? `with ${bound}` : p.to.kind === "place" ? `at ${bound}` : "having a look round"}.`
-    : f.chased ? (near(f.street).filter((d) => d.mood === "after").length === 1 ? "*It's after us.*" : "*They're after us.*") : out ? `For ${p.to.kind === "spot" ? (bound === "out there" ? "somewhere out there" : bound) : bound}. Back by ${clock(p.due)}.` : `On the way home${p.late ? ", and late" : ""}.`;
+    ? `They're ${p.to.kind === "camp" ? `with ${bound}` : p.to.kind === "place" ? `at ${bound}` : "having a look round"}${p.state === "there" && p.since + p.stay > w.t ? ` till about ${clock(p.since + p.stay)}` : ""}.`
+    : f.chased ? (near(f.street).filter((d) => d.mood === "after").length === 1 ? "*It's after us.*" : "*They're after us.*") : out ? `For ${p.to.kind === "spot" ? (bound === "out there" ? "somewhere out there" : bound) : bound}. Back by ${clock(p.due)}.` : `${p.late ? "Late home" : "Heading home"}${bags(p)}.`;
   const faces: Face[] = f.street.people.map((q, i): Face => {
     const s = w.people[q.who];
     return { who: q.who, name: s.name, says: s.hurt > 42 ? "hurt" : q.it ? "carries" : jobOf(i, f.street.people.length).replace("goes alone", "alone"), bad: s.hurt > 42, act: `open:person:${q.who}` };

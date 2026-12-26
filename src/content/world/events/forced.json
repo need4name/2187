@@ -53,9 +53,9 @@
       "They were lying down. We thought they were only lying down. {n}, getting up."
     ],
     "tags": [
-      { "icon": "blade", "word": "Stand and fight", "says": "{fights}", "do": "fight" },
-      { "icon": "run", "word": "Drop it and run", "says": "{runs}", "do": "run", "best": true },
-      { "icon": "person", "word": "Somebody draw them off", "says": "whoever's quickest, on their own", "do": "drawoff" }
+      { "icon": "blade", "word": "Stand and fight", "says": "{fights}", "do": "fight", "best": "is:{stands}" },
+      { "icon": "run", "word": "Drop it and run", "says": "{runs}", "do": "run", "best": "!is:{stands}" },
+      { "icon": "person", "word": "Somebody draw {em} off", "says": "whoever's quickest, on their own", "do": "drawoff" }
     ]
   },
   "door": {
@@ -136,9 +136,9 @@
     ],
     "says": ["They're awake. {about} of them. We're in the back room with a table against the door.", "Something went over and they all got up. {about}. We can hear them in the front.", "That's them up. {about}. We're under the counter, and they're going round and round it.", "Somebody's alarm clock. Months, it's sat there, and it goes off now. {about}, all on their feet.", "I trod on a crisp packet. One crisp packet. {about}, and they're all looking for it.", "It was going so well. {about} awake, and they're between us and the way in."],
     "tags": [
-      { "icon": "run", "word": "Out the back", "says": "{runs}, but not with everything", "do": "run", "best": true },
-      { "icon": "blade", "word": "Fight for it", "says": "{fights}", "do": "fight" },
-      { "icon": "person", "word": "Somebody draw them off", "says": "whoever's quickest, on their own", "do": "drawoff" }
+      { "icon": "run", "word": "Out the back", "says": "{runs}, but not with everything", "do": "run", "best": "!is:{stands}" },
+      { "icon": "blade", "word": "Fight for it", "says": "{fights}", "do": "fight", "best": "is:{stands}" },
+      { "icon": "person", "word": "Somebody draw {em} off", "says": "whoever's quickest, on their own", "do": "drawoff" }
     ]
   },
   "empty": {

@@ -2,7 +2,8 @@
 import { dayOf } from "./calendar";
 import { put } from "./calls";
 import { IMPLANTS, MARKS, N, WOUNDS } from "./content";
-import { clamp, dice, sum } from "./dice";
+import said from "../content/world/said.json";
+import { clamp, dice, inTurn, sum } from "./dice";
 import { biteLeft, cut, cutOdds, cutting, scuffle } from "./fights";
 import { mood, roomsOf } from "./home";
 import { able, against, ageOf, athome, canGo, hasMark, isChild, learn, looksFor, makeChild, makePerson, mark, ours, skill, stat, strainOn } from "./people";
@@ -101,28 +102,56 @@ export function known(w: World, p: Person): string {
 // ------------------------------------------------------------------------------------------ a day in everyone's life
 const YEARLY = (age: number) => (age < 68 ? 0 : ((age - 64) / 10) ** 2.1 * 0.05);
 
+/** Whoever's best at it, of the ones on their feet. */
+const nurse = (w: World): Person | undefined => athome(w).filter((p) => p.sick < 40 && ageOf(w, p) > 14).sort((a, b) => able(w, b, "hands", "medicine") - able(w, a, "hands", "medicine"))[0];
+function dose(w: World, p: Person, doctor: Person | undefined) {
+  w.home.stores.medicine--;
+  p.last.dose = w.t;
+  p.sick = clamp(p.sick - N.sickDose * (1 + roomsOf(w, "clinic") * 0.2));
+  if (p.sick < 12) p.sick = 0;
+  if (doctor && doctor.id !== p.id) {
+    learn(doctor, "medicine", 0.12);
+    bond(w, doctor, p).like = clamp(bond(w, doctor, p).like + 3, -100, 100);
+  }
+}
+/** Medicine's come in through the gate, and there's been none: the worst of them don't lie there till morning for it. */
+export function firstOfIt(w: World): string {
+  const doctor = nurse(w), ill = athome(w).filter((p) => p.sick > 38 && w.t - (p.last.dose ?? -99) > 20).sort((a, b) => b.sick - a.sick).slice(0, Math.floor(w.home.stores.medicine));
+  for (const p of ill) {
+    p.last.ill = w.t;
+    dose(w, p, doctor);
+  }
+  const by = doctor && !ill.includes(doctor) ? doctor : null, key = by ? "first_dose" : "first_dose_alone";
+  return ill.length ? inTurn(w, key, said[key]).replaceAll("{p}", called(ill)).replaceAll("{has}", ill.length > 1 ? "have" : "has").replaceAll("{d}", by?.name ?? "") : "";
+}
+
 export function daysLives(w: World) {
-  const r = dice(w), doctors = athome(w).filter((p) => p.sick < 40 && ageOf(w, p) > 14).sort((a, b) => able(w, b, "hands", "medicine") - able(w, a, "hands", "medicine")), doctor = doctors[0], clinic = roomsOf(w, "clinic");
+  const r = dice(w), doctor = nurse(w), clinic = roomsOf(w, "clinic");
   // fevers: the worst first, if there's anything to give them
   for (const p of ours(w).sort((a, b) => b.sick - a.sick)) {
+    if (p.sick > 38) p.last.ill = w.t;
     if (p.sick > 18 && !p.out && w.home.stores.medicine >= 1 && !(p.sick < 35 && w.home.stores.medicine < 3)) {
-      w.home.stores.medicine--;
-      p.sick = clamp(p.sick - N.sickDose * (1 + clinic * 0.2));
-      if (p.sick < 12) p.sick = 0;
-      if (doctor && doctor.id !== p.id) {
-        learn(doctor, "medicine", 0.12);
-        bond(w, doctor, p).like = clamp(bond(w, doctor, p).like + 3, -100, 100);
-      }
+      if (w.t - (p.last.dose ?? -99) > 5) dose(w, p, doctor);
     } else if (p.sick > 38) p.sick = clamp(p.sick + (doctor && doctor.id !== p.id ? 3.4 - able(w, doctor, "hands", "medicine") * 0.16 : 5) * (1.4 - stat(w, p, "toughness") * 0.06) + r.next() * 3 - 1);
     else p.sick = clamp(p.sick - N.sickDay);
     if (p.sick >= 100) {
       die(w, p, "fever");
       continue;
     }
+    // it's broken, and everybody in the building knows by breakfast
+    if (p.sick < 1 && p.last.ill != null) {
+      if (w.t - p.last.ill < 24 * 21 && !p.out && !p.away) {
+        const key = ageOf(w, p) < 5 ? "fever_broke_small" : "fever_broke";
+        tell(w, "life", inTurn(w, key, said[key]).replaceAll("{p}", p.name), p.id);
+        mood(w, `${p.name} pulling through`, 3);
+      }
+      delete p.last.ill;
+    }
     // where new ones come from: open wounds, bad air, too many to a room, being worn out
     const open = p.wounds.filter((x) => WOUNDS[x.what].days && w.t - x.since < 24 * 6).length;
     if (p.sick < 1 && r.chance(N.fever + open * 0.02 * (w.home.stores.medicine >= 1 ? 0.3 : 1) + (p.tired > 70 ? 0.008 : 0) + (w.home.spirits < 30 ? 0.004 : 0) + (ageOf(w, p) > 65 ? 0.004 : 0))) {
       p.sick = 26 + r.int(0, 22);
+      p.last.ill = w.t;
       if (!p.out && !p.away) tell(w, "life", `${p.name} is running a fever.`, p.id);
     }
   }

@@ -6,7 +6,7 @@ import { DOWN, N, NEARBY, PLACE, PLACES, ROOMS, SHUT, TAKE, TIERS, WORKS, WOUNDS
 import { clamp, dice, newId, sum, whole } from "./dice";
 import { hashSeed } from "../lineage/rng";
 import { area, inside, onRing, stretches } from "./land";
-import { able, ageOf, athome, heads, isChild, learn, mouths, ours, skill, stat } from "./people";
+import { able, ageOf, athome, heads, isChild, isMachine, learn, mouths, ours, skill, stat } from "./people";
 import { GOODS, POSTS, type Good, type Home, type Job, type Person, type Post, type Room, type RoomKind, type Stores, type Taken, type Work, type World } from "./types";
 import { cap, isAre } from "./words";
 
@@ -115,6 +115,16 @@ export function spiritsOf(w: World): { to: number; why: { why: string; worth: nu
 }
 
 // ------------------------------------------------------------------------------------------ an hour at home
+/** Where somebody is once it's dark: on the wall if they're wanted there, or round the fire till about ten if it's dry and nothing's
+ *  got in, and then asleep. Null by day, and for the ones who don't sleep. */
+export function afterDark(w: World, p: Person | null): "wall" | "fire" | "in" | "bed" | null {
+  if (!isDark(w.t) || (p && isMachine(p))) return null;
+  const h = hourOf(w.t), s = w.siege && !w.siege.done ? w.siege : null, sky = weatherOf(w, dayOf(w.t));
+  if (p && s?.guards[p.id]) return "wall";
+  if (s && (s.played || s.all || s.inside)) return "in";
+  if (h >= 22 || h < 5) return "bed";
+  return sky.heat < 6 || ["rain", "storm", "snow", "dust"].includes(sky.sky) ? "in" : "fire";
+}
 /** Everyone eats, drinks, gets warmer or colder, mends, tires and sleeps, for part of a day. */
 export function hourAtHome(w: World, hours: number) {
   const h = w.home, d = hours / 24, use = needs(w), day = dayOf(w.t), hour = hourOf(w.t), gives = makes(w, day), { dawn, dusk } = light(day), cap = capacity(w);

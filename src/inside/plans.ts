@@ -13,7 +13,7 @@ const LOW = ["counter", "till", "crate", "desk", "table", "bed", "bench", "pew",
 /** What each good would be kept in, the likeliest first. */
 const KEPT: Record<PileOf, string[]> = {
   medicine: ["cabinet", "shelf", "fridge", "rack", "counter"], filters: ["shelf", "rack", "cabinet", "crate"], food: ["fridge", "shelf", "rack", "crate", "sink", "rows", "bales", "table"], water: ["stack", "crate", "rack", "shelf", "tank"],
-  timber: ["timber", "stack", "bales", "crate", "pew", "table", "bench", "desk", "shelf"], parts: ["rack", "machine", "crate", "vehicle", "shelf", "cabinet"], charge: ["battery", "rack", "machine", "cabinet"], rounds: ["locker", "cabinet", "crate"], plm: ["cabinet", "shelf"],
+  timber: ["timber", "stack", "bales", "crate", "pew", "table", "bench", "desk", "shelf"], parts: ["rack", "machine", "crate", "vehicle", "shelf", "cabinet"], charge: ["battery", "rack", "machine", "cabinet"], rounds: ["locker", "cabinet", "crate", "rack"], plm: ["cabinet", "shelf", "rack"],
   papers: ["desk", "shelf", "cabinet", "case", "table"], key: ["safe", "desk", "cabinet"], implant: ["case", "cabinet", "fridge", "rack"], paper: ["desk", "counter", "table", "altar", "shelf"],
 };
 
@@ -569,11 +569,12 @@ function stairsOf(d: Drawing): number | null {
   return t ? (t.y + t.h - 1) * d.w + t.x : null;
 }
 
-/** Everywhere something could be kept, the best places for it first and the furthest in before the rest. */
+/** Everywhere something could be kept, the best places for it first and the furthest in before the rest. `first`: the
+ *  room anything goes in while there's space. */
 const HOLDS = new Set(Object.values(KEPT).flat());
 /** Is it the sort of thing anything's ever kept on, or in? */
 export const holds = (what: string) => HOLDS.has(what as never);
-export function spots(l: Layout, of: PileOf, used: ReadonlySet<number>): { at: number; on: number }[] {
+export function spots(l: Layout, of: PileOf, used: ReadonlySet<number>, first?: string): { at: number; on: number }[] {
   const g = gridOf(l), { far } = reach(g, [l.start], (_a, b, what) => (what === WALL || (g.solid[b] && b !== l.start) ? Infinity : what === SHUT ? 4 : 1)), out: { at: number; on: number; worth: number }[] = [];
   l.things.forEach((t, on) => {
     const like = KEPT[of].indexOf(t.what);
@@ -586,7 +587,7 @@ export function spots(l: Layout, of: PileOf, used: ReadonlySet<number>): { at: n
         const what = s === at + 1 ? g.right[at] : s === at - 1 ? g.right[s] : s > at ? g.below[at] : g.below[s];
         if (what !== WALL && what !== SHUT) near = Math.min(near, far[s]);
       }
-      if (near < Infinity) out.push({ at, on, worth: near - like * 5 });
+      if (near < Infinity) out.push({ at, on, worth: near - like * 5 + (first && l.rooms[l.room[at]]?.name === first ? 40 : 0) });
     }
   });
   return out.sort((a, b) => b.worth - a.worth || a.at - b.at).map(({ at, on }) => ({ at, on }));

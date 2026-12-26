@@ -7,7 +7,9 @@ import { EVENTS, answer, canSpare, put } from "./calls";
 import { athome, ours } from "./people";
 import { DOES, holds, read, type Step } from "./script";
 import { ICONS, SAME } from "../screen/icons";
+import { daysLives, firstOfIt } from "./lives";
 import { newWorld } from "./start";
+import { home, send } from "./trips";
 import type { World } from "./types";
 
 const copy = (w: World): World => structuredClone(w);
@@ -48,7 +50,7 @@ describe("what's written", () => {
           else if (words[s.verb] && !words[s.verb].includes(s.args.length)) bad.push(`${id}: ${s.verb} with ${s.args.length} words: ${line}`);
         }
       }
-      for (const q of [e.when, ...(e.tags ?? []).flatMap((t) => [t.if, typeof t.best === "string" ? t.best : undefined])]) if (q) holds(mid, q.replace(/them/g, "pool"));
+      for (const q of [e.when, ...(e.tags ?? []).flatMap((t) => [t.if, typeof t.best === "string" ? t.best : undefined])]) if (q) holds(mid, q.replace(/them/g, "pool").replace(/\{\w+\}/g, "0"));
       for (const t of e.tags ?? []) if (!ICONS[SAME[t.icon] ?? t.icon]) bad.push(`${id}: there's no picture called "${t.icon}"`);
       expect(e.says.length, id).toBeGreaterThan(0);
       if (id !== "talk" && !id.startsWith("morning_")) for (const s of e.says) expect(s.length, `${id} says nothing`).toBeGreaterThan(8);
@@ -199,5 +201,30 @@ describe("being bitten", () => {
     expect(new Set(asked.map((l) => l.join(" ")))).toEqual(new Set(["bitten", "bitten bitten_again", "bitten bitten_again bitten_last"]));
     expect([...ends].filter((e) => !["cut out", "walked", "fever", "table"].includes(e))).toEqual([]);
     expect(ends.has("cut out") && ends.has("walked")).toBe(true);
+  });
+});
+
+describe("somebody lying ill", () => {
+  it("gets the first of what's brought home as it comes through the gate, and everybody hears when the fever breaks", () => {
+    const w = newWorld({ seed: 4, hard: 1, chipped: false }), nell = w.people.nell, was = nell.sick;
+    w.calls = [];
+    w.home.stores.medicine = 0;
+    const g = send(w, { people: ["wen", "kit"], to: { kind: "place", id: "chemist", at: [0, 0] }, why: "medicine", how: "quietly", trouble: "call" })!;
+    w.t += 6;
+    Object.assign(g, { state: "back", got: { ...g.got, medicine: 6 } });
+    home(w, g);
+    expect(nell.sick).toBeLessThan(was - 20);
+    expect(w.home.stores.medicine).toBe(5);
+    expect(w.news.find((n) => n.kind === "in")!.says).toMatch(/back with 6 medicine\. .*Nell/);
+    // brought twice in a day, it's still only the one dose
+    const now = nell.sick;
+    firstOfIt(w);
+    expect(nell.sick).toBe(now);
+    for (let k = 0; k < 6 && nell.sick; k++) {
+      w.t += 18;
+      daysLives(w);
+    }
+    expect(nell.sick).toBe(0);
+    expect(w.news.filter((n) => n.who === "nell" && n.kind === "life").length).toBe(1);
   });
 });
