@@ -225,5 +225,42 @@
       { "icon": "eye", "word": "Let it", "says": "it'll take a few minutes", "do": "slower 0.1; morning start", "best": true },
       { "icon": "walk", "word": "Walk past it", "says": "", "do": "strain a 2" }
     ]
+  },
+
+  "walker_road": {
+    "when": "day>9 & heat>20 & hour>=10 & hour<18", "again": 35, "who": { "a": "lead" }, "where": "{a}, flat against a wall",
+    "says": ["There's one coming down the middle of the road with the sun on it. Not shuffling. Walking. It looks like it's off to work.", "That one's got fins down its back, like the back of a fridge. The sun's not touching it. It's got to the end of the road, and turned round, and now it's coming back."],
+    "tags": [
+      { "icon": "blade", "word": "Wait for it by the van", "says": "and have what's in it", "do": "slower 0.3; scrap 1; chance 0.6 { gives cooling 1; say 'Feel that. It's been out in the sun since January, and it's still cold.' a } { say 'It came out in two bits. It was a good one, as well.' a }", "best": true },
+      { "icon": "wait", "word": "Let it go by", "says": "it'll be back this way", "do": "slower 0.4; strain a 2" },
+      { "icon": "walk", "word": "Walk along behind it", "says": "the rest don't give it a look", "do": "chance 0.8 { slower -0.2; say 'Nothing so much as turned its head. We went right through them, behind it, like ducklings.' a } { scrap 3; say 'It stopped to do up its shoe. It hasn't got shoes. We all walked into the back of it.' a }" }
+    ]
+  },
+  "burnt_out": {
+    "when": "day>9 & heat>18 & hour>=10 & hour<19", "again": 35, "who": { "a": "lead" }, "where": "{a}, stood well back",
+    "says": ["There's one on its face in the road, and the tar's gone soft all round it. It was running. You can see where it started. It only got from there to here.", "Don't touch that one, it'll take your hand off. It's cooked itself. It must have seen somebody, and gone for them, and not known how to stop."],
+    "tags": [
+      { "icon": "eye", "word": "See what it was after", "says": "", "do": "slower 0.3; chance 0.65 { bags food 3 water 2; strain a 5; say 'There's a car with all its windows up, and somebody's shopping in the back. That's all I'm saying about the car.' a } { reveal; say 'A bin bag, in a tree. It ran itself to death after a bin bag.' a }", "best": true },
+      { "icon": "tools", "word": "Let it cool, and have a look", "says": "an hour, in the shade", "do": "slower 1; bags parts 2 charge 1" },
+      { "icon": "walk", "word": "Go round it", "says": "", "do": "strain a 1" }
+    ]
+  },
+  "lying_down": {
+    "when": "day>14 & heat>26 & hour>=13 & hour<18", "again": 40, "who": { "a": "lead" }, "where": "{a}, at the end of the road",
+    "says": ["They're lying all over the road. I got to thirty. They're not dead. I mean, they are. It's only the sun that's put them down, and the sun goes in.", "It's like a beach. They've all just gone down where they were stood. I can see a way through, if everybody minds where they put their feet."],
+    "tags": [
+      { "icon": "step", "word": "Through the middle", "says": "and nobody say a word", "do": "chance 0.86 { slower -0.5; strain a 8; say 'One of them's got hold of my lace. It's not awake. It's just got hold of it.' a } { scrap 4 }" },
+      { "icon": "walk", "word": "The long way round", "says": "", "do": "slower 0.6", "best": true },
+      { "icon": "blade", "word": "Now, while they can't get up", "says": "as many as you can stand", "do": "slower 0.9; tired a 14; fells 12; strain a 12; nature a kind -1; say 'I did twelve. I could've done more. They'd started to look like people having a lie down.' a" }
+    ]
+  },
+  "army_one": {
+    "when": "phase>2 & hour>=8 & hour<20", "again": 60, "who": { "a": "lead" }, "where": "{a}, not looking round",
+    "says": ["There's one behind us. It's been behind us for four streets. When we stop, it stops. That's army, what's in that one.", "Don't turn round. One of them's back there, and it's not wandering. It's doing the doorways. It's doing them properly, both sides of the road."],
+    "tags": [
+      { "icon": "door", "word": "In at the front, out at the back", "says": "and don't shut anything loudly", "do": "slower 0.6; tired a 8; chance 0.82 { say 'It's stood outside the front with its hands behind its back. I think it's going to stand there all night.' a } { scrap 2; hurt a 14 }", "best": true },
+      { "icon": "blade", "word": "Have it on the stairs", "says": "all of you, all at once", "do": "slower 0.4; scrap 4; chance 0.7 { gives cooling 3; say 'It's got a number on it, what was in that. And a date, and somebody's initials, like it was signed for.' a } { say 'It took the banister with it. There's nothing left worth carrying.' a }" },
+      { "icon": "bag", "word": "Drop the bags and run", "says": "", "do": "lose 1; tired a 14; strain a 6" }
+    ]
   }
 }

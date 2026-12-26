@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { alongRoute, decodeNav, findRoute, locate } from "../walk/nav";
+import { alongRoute, decodeNav, findRoute, locate, straightWay } from "../walk/nav";
 import { makeWalk } from "../walk/walker";
 import { keepClear } from "./clear";
 import { goAlong, lengthOf, nearestOn, payOut } from "./lines";
 import { choices, foretell, inSight, whoHears } from "./plan";
 import { R, type Pace } from "./rules";
-import { ears, hearsAt, kindOf, listensToday, step, worth, type Dead, type Going, type Nest, type Street } from "./street";
+import { cooked, ears, hearsAt, inTheSun, kindOf, listensToday, step, sunKind, whereabouts, worth, type Dead, type Going, type Kind, type Nest, type Street } from "./street";
 import scene from "./testing/on_foot.json";
 import { clatter, trickFor } from "./tricks";
 import { hearing, roughly } from "./words";
@@ -166,6 +166,110 @@ describe("the ones that aren't like the rest", () => {
     expect(ears[4].filter((f) => ears[5].includes(f) || ears[6].includes(f))).toEqual([]);
     expect(all.filter((f) => listensToday(f, 3, 0))).toEqual([]);
     expect([worth({ kind: "big" }), worth({ kind: undefined })]).toEqual([3, 1]);
+  });
+});
+
+describe("the ones out in the sun", () => {
+  // the longest clear run there is to where your people are stood
+  const clear = (a: number) => {
+    let r = 0;
+    while (r < 160 && straightWay(nav, lead.x, lead.y, lead.x + Math.cos(a) * (r + 5), lead.y + Math.sin(a) * (r + 5))) r += 5;
+    return r;
+  };
+  const way = Array.from({ length: 90 }, (_, k) => (k / 45) * Math.PI).sort((a, b) => clear(b) - clear(a))[0], OFF = 64;
+  const behind = (kind: Kind | undefined, more: Partial<Dead> = {}): Partial<Dead> => ({ kind, x: lead.x + Math.cos(way) * OFF, y: lead.y + Math.sin(way) * OFF, mood: "after", heard: [lead.x, lead.y], wait: 0, takes: 0.7, ...more });
+  /** How far each one's come in so many seconds, with your people stood still. */
+  const comes = (kind: Kind | undefined, seconds: number, sun = 0, more: Partial<Dead> = {}) => {
+    let s: Street = { ...bare([behind(kind, more)]), sun };
+    for (let k = 0; k < seconds / R.tick; k++) s = step(s, nav, null).street;
+    return { far: OFF - Math.hypot(s.dead[0].x - lead.x, s.dead[0].y - lead.y), is: s.dead[0].mood };
+  };
+  it("there's room to see them come", () => expect(clear(way)).toBeGreaterThan(OFF));
+  it("one that's cooking is slower the later it gets, and then it drops and that's that till dark", () => {
+    const by = [0, 0.3, 0.6].map((sun) => comes("slow", 2, sun).far);
+    expect(by[0]).toBeCloseTo(comes(undefined, 2).far);
+    expect(by[1]).toBeLessThan(by[0] * 0.8);
+    expect(by[2]).toBeLessThan(by[1] * 0.8);
+    expect(cooked({ kind: "slow", takes: 0.7 }, 0.35)).toBeCloseTo(0.5);
+    let s: Street = { ...bare([{ kind: "slow", x: lead.x, y: lead.y - 14, takes: 0.7 }]), sun: 0.71 };
+    s = step(s, nav, null).street;
+    expect(s.dead[0].mood).toBe("down");
+    // nothing wakes it: not running past, not one that listens, and it's no part of anybody's counting
+    const run: Going = { walk: makeWalk([lead.x, lead.y, lead.x, lead.y - 10], []), at: 0, pace: "run" }, { tags } = choices(s, nav, run);
+    expect(tags.map((t) => t.says)).toEqual(["nobody hears", "nobody hears", "nobody hears"]);
+    for (let k = 0; k < 40; k++) s = step(s, nav, run).street;
+    expect(s.dead[0].mood).toBe("down");
+    const ear = { kind: "ear" as const, x: lead.x, y: lead.y - R.heard.walk - 8 }, told = step({ ...bare([ear, { kind: "slow", mood: "down", x: ear.x + 6, y: ear.y - 6, takes: 0.7 }]), sun: 0.8 }, nav, { ...run, pace: "walk" });
+    expect(told.street.dead[1].mood).toBe("down");
+  });
+  it("it gets up when it's dark, but not under anybody's feet", () => {
+    const dusk = (off: number) => {
+      let s: Street = { ...bare([{ kind: "slow", mood: "down", x: lead.x, y: lead.y - off, wait: 5, takes: 0.7, hot: 0.4 }]), dark: true };
+      for (let k = 0; k < 60; k++) s = step(s, nav, null).street;
+      return s.dead[0];
+    };
+    expect(dusk(40)).toMatchObject({ mood: "wandering", hot: 0 });
+    expect(dusk(12).mood).toBe("down");
+  });
+  it("runs itself into the ground after you, on a hot afternoon", () => {
+    expect(comes("slow", 20, 0.55).is).toBe("down");
+    expect(comes("slow", 20, 0).is).not.toBe("down");
+  });
+  it("one that burns is faster than anybody, for a few seconds, and then it's finished", () => {
+    expect(R.comes * R.sun.burns.speed).toBeGreaterThan(R.speed.run * 1.3);
+    expect(comes("burns", 2).far).toBeGreaterThan(comes("quick", 2).far * 1.4);
+    expect(comes("burns", R.sun.burns.burst - 0.6).is).toBe("after");
+    // it's sooner on a hot day
+    const lasts = (sun: number) => {
+      let s: Street = { ...bare([behind("burns")]), sun }, k = 0;
+      for (; k < 60 && s.dead[0].mood !== "down"; k++) s = step(s, nav, null).street;
+      return k * R.tick;
+    };
+    expect(lasts(0)).toBeCloseTo(R.sun.burns.burst, 0);
+    expect(lasts(0.8)).toBeLessThan(lasts(0) * 0.8);
+  });
+  it("the tags know that one will drop before it gets there, and what to do about it", () => {
+    const on = findRoute(nav, lead.x, lead.y, 2640, 8960)!.pts, going: Going = { walk: makeWalk(on, alongRoute(nav, on).slow), at: 0, pace: "run" };
+    // well behind them, coming up the way they've come
+    const s: Street = { ...bare([{ kind: "burns", x: people[2].x - 14, y: people[2].y + 20, mood: "after", heard: [people[2].x, people[2].y], wait: 0 }]), sun: 0.3 }, { tags, best } = choices(s, nav, going);
+    expect(tags.find((t) => t.pace === "run")).toMatchObject({ says: "it drops first", bad: false });
+    expect(tags.find((t) => t.pace === "creep")).toMatchObject({ says: "it gets us", bad: true });
+    expect(best).toBe("run");
+    const { s: end, caught } = go(s, going);
+    expect([caught, end.dead[0].mood]).toEqual([false, "down"]);
+  });
+  it("one that's off somewhere is reckoned to be anywhere along its way", () => {
+    const going: Going = { walk: makeWalk([lead.x, lead.y, lead.x, lead.y - 8], []), at: 0, pace: "creep" }, d = { kind: "walks" as const, x: lead.x - 20, y: lead.y - 14 };
+    const still = bare([d]), off = bare([{ ...d, goal: [lead.x + 4, lead.y - 8] }]);
+    expect(whereabouts(off.dead[0]).length).toBeGreaterThan(6);
+    expect(whereabouts(one(1, { x: 5, y: 5, goal: [9, 9] }))).toEqual([[5, 5]]);
+    expect(choices(still, nav, going).tags[0].says).toBe("nobody hears");
+    expect(choices(off, nav, going).tags[0].says).toBe("one hears");
+  });
+  it("goes up and down a good deal further and faster than the rest shuffle about", () => {
+    const roams = (kind?: Kind) => {
+      const at = [lead.x + Math.cos(way) * OFF, lead.y + Math.sin(way) * OFF];
+      let s = bare([{ kind, x: at[0], y: at[1], wait: 0 }]), most = 0;
+      for (let k = 0; k < 900; k++) {
+        s = step(s, nav, null).street;
+        if (s.dead[0].mood === "wandering") most = Math.max(most, Math.hypot(s.dead[0].x - at[0], s.dead[0].y - at[1]));
+      }
+      return [most, s.dead[0].walked];
+    };
+    const [far, walked] = roams("walks"), [near, shuffled] = roams();
+    expect(far).toBeGreaterThan(near * 1.5);
+    expect(walked).toBeGreaterThan(shuffled * 3);
+  });
+  it("comes in the right numbers: none at first, more as it goes on, and the army ones only late", () => {
+    const all = Array.from({ length: 1000 }, (_, k) => k / 1000), count = (more: number, stage: number) => (["slow", "walks", "burns", "hunts"] as const).map((k) => all.filter((f) => sunKind(f, more, stage) === k).length);
+    expect(count(0, 5)).toEqual([0, 0, 0, 0]);
+    expect(count(1, 0)).toEqual([80, 17, 17, 0]);
+    expect(count(1, R.sun.hunts.from)[3]).toBe(6);
+    expect(count(2, 4)[0]).toBeGreaterThan(count(1, 4)[0]);
+    expect([undefined, "quick", "slow", "walks", "burns", "hunts"].map((k) => inTheSun(k as Kind))).toEqual([false, false, true, true, true, true]);
+    expect(worth({ kind: "hunts" })).toBeGreaterThan(1);
+    // never heard from further than they could be seen
+    for (const pace of ["creep", "walk"] as const) expect(hearsAt({ kind: "hunts", mood: "wandering" }, R.heard[pace] * 1.16)).toBeLessThan(R.sight * 0.62 - 2 * R.apart);
   });
 });
 

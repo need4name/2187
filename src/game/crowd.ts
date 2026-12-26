@@ -1,16 +1,18 @@
 // The dead of the whole town, one lasting crowd (bible 7.7). By day some wander and more sleep on their feet in the
-// shade; after dark they're all about, and more come out of the houses. Only the ones near your people or your wall are
+// shade; after dark they're all about, and more come out of the houses. The ones with something in them against the heat
+// (bible 7.3) are out in the open whatever the time. Only the ones near your people or your wall are
 // moved. When you're walking with a group, src/street takes the ones round it over and they walk by its rules; the
 // rest of the time what they do here is only to be looked at. Nights at the wall are settled by src/world/night.ts.
 import { hashSeed } from "../lineage/rng";
 import { scatter, type Placed } from "../street/scatter";
-import { kindOf, listensToday, type Dead } from "../street/street";
+import { R } from "../street/rules";
+import { cooked, inTheSun, kindOf, listensToday, patrols, sunKind, type Dead } from "../street/street";
 import { straightWay, type Nav } from "../walk/nav";
 import { inside, onRing } from "../world/land";
 import { POSTS, type P, type Post, type Siege } from "../world/types";
 import type { Rim } from "./rim";
 
-const CELL = 64, ROAM = 14;
+const CELL = 64, ROAM = 14, FURTHEST = R.sun.walks.within;
 export interface Eye {
   x: number;
   y: number;
@@ -47,8 +49,14 @@ export class Crowd {
   private rank: Float32Array;
   /** where each one falls between 0 and 1: which of them aren't like the rest */
   private sort: Float32Array;
+  /** and whether it has something in it against the heat */
+  private warm: Float32Array;
   private more = -1;
   private day = -1;
+  private stage = -1;
+  /** the ones the sun's getting to, and how far it's got */
+  private sunned: Dead[] = [];
+  private sun = 0;
   private shade: Uint8Array;
   private die = new Quick(77);
   dark = false;
@@ -66,35 +74,61 @@ export class Crowd {
     this.rank = new Float32Array(day.length + night.length);
     this.shade = new Uint8Array(day.length + night.length);
     this.sort = new Float32Array(day.length + night.length);
+    this.warm = new Float32Array(day.length + night.length);
+    const [least, most] = R.sun.slow.takes;
     for (const d of [...this.byDay, ...this.byNight]) {
       this.sort[d.id] = (hashSeed(seed, `k${d.id}`) % 10007) / 10007;
       this.rank[d.id] = (hashSeed(seed, `r${d.id}`) % 10007) / 10007;
+      this.warm[d.id] = (hashSeed(seed, `w${d.id}`) % 10007) / 10007;
+      d.takes = least + (most - least) * ((hashSeed(seed, `t${d.id}`) % 10007) / 10007);
       this.shade[d.id] = d.mood === "asleep" ? 1 : 0;
       const k = Math.floor(d.spot[1] / CELL) * 4096 + Math.floor(d.spot[0] / CELL), l = this.grid.get(k);
       if (l) l.push(d);
       else this.grid.set(k, [d]);
     }
-    this.sorts(1, 0);
+    this.sorts(1, 0, 0);
   }
   /** More of them turn out not to be like the rest, the further on things get. The ones that stand and listen take it in
    *  turns, a day each; those that sleep in the shade never do. */
-  sorts(more: number, day: number) {
-    if (more === this.more && day === this.day) return;
+  sorts(more: number, day: number, stage: number) {
+    if (more === this.more && day === this.day && stage === this.stage) return;
     this.more = more;
     this.day = day;
-    for (const l of [this.byDay, this.byNight]) for (const d of l) d.kind = kindOf(this.sort[d.id], more) ?? (!this.shade[d.id] && listensToday(this.sort[d.id], day, more) ? "ear" : undefined);
+    this.stage = stage;
+    for (const l of [this.byDay, this.byNight]) for (const d of l) {
+      const shade = this.shade[d.id];
+      d.kind = kindOf(this.sort[d.id], more) ?? (shade ? undefined : (sunKind(this.warm[d.id], more, stage) ?? (listensToday(this.sort[d.id], day, more) ? "ear" : undefined)));
+    }
+    this.sunned = [...this.byDay, ...this.byNight].filter((d) => d.kind === "slow");
+    this.drops();
   }
   /** Is this one out just now? */
-  isOut = (d: Dead) => !d.inside && (d.id >= this.rank.length || this.rank[d.id] < this.left * (d.id < this.byDay.length ? 1 : this.dark ? 0.7 : this.cold * 0.5));
+  isOut = (d: Dead) => !d.inside && (d.id >= this.rank.length || this.rank[d.id] < this.left * (d.id < this.byDay.length ? 1 : this.dark ? 0.7 : inTheSun(d.kind) ? 1 : this.cold * 0.5));
   /** Night falls, or it gets light. */
   turn(dark: boolean) {
     if (dark === this.dark) return;
     this.dark = dark;
-    for (const d of this.byDay) if (this.shade[d.id]) d.mood = dark ? "wandering" : "asleep";
+    for (const l of [this.byDay, this.byNight]) for (const d of l) {
+      if (d.mood === "down") Object.assign(d, { mood: "wandering", hot: 0 });
+      if (this.shade[d.id]) d.mood = dark ? "wandering" : "asleep";
+    }
+    this.drops();
+  }
+  /** The day gets hotter, or it goes over: one by one the ones it's cooking lie down in the road. */
+  cook(sun: number) {
+    if (Math.abs(sun - this.sun) < 0.004) return;
+    this.sun = sun;
+    this.drops();
+  }
+  private drops() {
+    for (const d of this.sunned) if (!this.taken.has(d.id)) {
+      const down = !this.dark && this.sun > 0 && cooked(d, this.sun) >= 1;
+      if (down !== (d.mood === "down") && (down || d.kind === "slow")) Object.assign(d, { mood: down ? "down" : "wandering", path: [], goal: null });
+    }
   }
   /** Everyone who's out within reach of somewhere. */
   near({ x, y, r }: Eye): Dead[] {
-    const out: Dead[] = [], far = r + ROAM;
+    const out: Dead[] = [], far = r + Math.max(ROAM, FURTHEST);
     for (let j = Math.floor((y - far) / CELL); j <= Math.floor((y + far) / CELL); j++)
       for (let i = Math.floor((x - far) / CELL); i <= Math.floor((x + far) / CELL); i++)
         for (const d of this.grid.get(j * 4096 + i) ?? []) if (this.isOut(d) && (d.x - x) ** 2 + (d.y - y) ** 2 <= r * r) out.push(d);
@@ -113,11 +147,11 @@ export class Crowd {
   clear(inside: (x: number, y: number) => boolean) {
     for (const l of this.grid.values()) for (const d of l) if (inside(d.x, d.y)) d.inside = true;
   }
-  /** Move one to where it's got to: it keeps about there from now on. */
-  settle(d: Dead, x: number, y: number) {
+  /** Move one to where it's got to: it keeps about there from now on, and it's as hot as it was. */
+  settle(d: Dead, x: number, y: number, as: Pick<Dead, "mood" | "hot"> = {} as Dead) {
     const from = this.grid.get(Math.floor(d.spot[1] / CELL) * 4096 + Math.floor(d.spot[0] / CELL)), k = Math.floor(y / CELL) * 4096 + Math.floor(x / CELL), i = from?.indexOf(d) ?? -1;
     if (i >= 0) from!.splice(i, 1);
-    Object.assign(d, { x, y, spot: [x, y], goal: null, path: [], aim: null });
+    Object.assign(d, { x, y, spot: [x, y], goal: null, path: [], aim: null, hot: as.hot ?? 0, ...(as.mood === "down" ? { mood: "down" } : {}) });
     const l = this.grid.get(k);
     if (l) l.push(d);
     else this.grid.set(k, [d]);
@@ -125,16 +159,17 @@ export class Crowd {
   /** A little shuffling about, near where they always are. */
   stir(list: readonly Dead[], seconds: number, nav: Nav, speed = 2.2) {
     for (const d of list) {
-      if (d.mood === "asleep" || d.kind === "ear" || this.taken.has(d.id)) continue;
+      if (d.mood === "asleep" || d.mood === "down" || d.kind === "ear" || this.taken.has(d.id)) continue;
+      const on = patrols(d), fast = on ? speed * 2 : speed * (d.kind === "slow" ? 1 - 0.6 * cooked(d, this.sun) : 1);
       if (d.path.length < 2) {
         d.wait -= seconds;
         if (d.wait > 0) continue;
-        d.wait = 1.5 + this.die.next() * 6;
-        const a = this.die.next() * Math.PI * 2, far = this.die.next() * ROAM, tx = d.spot[0] + Math.cos(a) * far, ty = d.spot[1] + Math.sin(a) * far * 0.8;
+        d.wait = 1.5 + this.die.next() * (on ? 3 : 6);
+        const a = this.die.next() * Math.PI * 2, far = this.die.next() * (on ? FURTHEST : ROAM), tx = d.spot[0] + Math.cos(a) * far, ty = d.spot[1] + Math.sin(a) * far * 0.8;
         if (straightWay(nav, d.x, d.y, tx, ty)) d.path = [tx, ty];
         continue;
       }
-      const dx = d.path[0] - d.x, dy = d.path[1] - d.y, long = Math.hypot(dx, dy), go = Math.min(long, speed * seconds);
+      const dx = d.path[0] - d.x, dy = d.path[1] - d.y, long = Math.hypot(dx, dy), go = Math.min(long, fast * seconds);
       if (long < 0.3) {
         d.path = [];
         continue;

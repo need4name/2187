@@ -14,7 +14,7 @@ export const R = {
   /** the day's clock runs this many times faster than that */
   dayRuns: data.dayRunsFaster,
   /** seen from above, sent on by themselves: how many steps go by for one of the street's own */
-  sun: { fast: data.sun.fast },
+  fromAbove: { fast: data.fromAbove.fast },
   speed: { creep: u(data.speed.creep), walk: u(data.speed.walk), run: u(data.speed.run) } as Record<Pace, number>,
   /** how much slower they go in water */
   wading: data.speed.wading,
@@ -67,6 +67,14 @@ export const R = {
     quick: { speed: data.kinds.quick.speed, afterDark: data.kinds.quick.afterDark, counts: data.kinds.quick.counts },
     big: { speed: data.kinds.big.speed, counts: data.kinds.big.counts },
     ear: { hears: data.kinds.ear.hears, most: u(data.kinds.ear.most), tells: u(data.kinds.ear.tells) },
+  },
+  /** and the ones that are out in the sun */
+  sun: {
+    share: { slow: data.sun.slow.share / 100, walks: data.sun.walks.share / 100, burns: data.sun.burns.share / 100, hunts: data.sun.hunts.share / 100 },
+    slow: { slowest: data.sun.slow.slowest, takes: data.sun.slow.takes as [number, number], running: data.sun.slow.running },
+    walks: { speed: u(data.sun.walks.speed), within: u(data.sun.walks.within), rests: data.sun.walks.rest as [number, number], givesUp: data.sun.walks.givesUp },
+    burns: { speed: data.sun.burns.speed, burst: data.sun.burns.burst, hotter: data.sun.burns.hotter, counts: data.sun.burns.counts },
+    hunts: { from: data.sun.hunts.from, speed: data.sun.hunts.speed, hears: data.sun.hunts.hears, givesUp: data.sun.hunts.givesUp, counts: data.sun.hunts.counts },
   },
   byDay: {
     wandering: {

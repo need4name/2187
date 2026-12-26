@@ -1,0 +1,75 @@
+{
+  "about": "What the one in front says about one of the dead when you touch it on the map (bible 7.3: tap for what it is). Which line it is depends on which of them it is, so the same one's always the same person. Never a rule or a number: only what somebody stood there would notice.",
+  "plain": [
+    "That’s a postman’s bag. There’s still letters in it.",
+    "Slippers. It got as far as here in its slippers.",
+    "It keeps going back to the same spot. I think it’s looking for its keys.",
+    "It’s got a lanyard on. I can’t read the name from here. I’m not sorry.",
+    "One shoe. It’s always one shoe.",
+    "Nothing clever about that one. If we keep it down it won’t know we’ve been.",
+    "That’s somebody’s mum, that is. Don’t look at its hands.",
+    "It was dressed for a wedding.",
+    "That was a good scarf, once.",
+    "It’s still got a paper cup. It keeps trying to drink out of it.",
+    "That’s a school tie. I’d rather you hadn’t pointed at it.",
+    "It’s got its phone out. It’s holding it up, look. It’s trying to get a signal.",
+    "I know the coat. I don’t know the face. That’s how I’d like to leave it.",
+    "It’s waiting to cross. There’s nothing coming. It’s still waiting."
+  ],
+  "asleep": [
+    "Fast asleep, on its feet. They don’t hear much like that. They hear some.",
+    "It’s got its head on the wall, like a kid counting. Let’s not find out what comes after ten.",
+    "It’ll stop in the shade till the sun goes. So will all the others.",
+    "Don’t breathe on it.",
+    "It’s snoring. I didn’t know they did that. I wish I still didn’t.",
+    "It’s got both hands in its pockets. It looks like it’s waiting for a bus."
+  ],
+  "quick": [
+    "That one can’t keep still. If it gets wind of us we won’t outrun it by much.",
+    "Somebody paid good money for those legs. They still work.",
+    "Look at it twitch. It’s quick, that one. It’s worse after dark."
+  ],
+  "big": [
+    "It used to lift for a living. One of those is worth three of the rest.",
+    "Look at the arms on it. If it comes, we walk away. It’s slow. It’s the one thing it is.",
+    "It’s carrying something. I don’t think it knows it’s carrying something."
+  ],
+  "ear": [
+    "It won’t come after us. It’ll stand there and tell the others. Give it plenty of room.",
+    "That’s the one to worry about, and it’s not even moving. It’s listening."
+  ],
+  "slow": [
+    "The sun’s cooking it. Look at it smoke. It gets slower and slower, and by teatime it’s on its face.",
+    "There’s something in it telling it it’s fine. It isn’t fine.",
+    "It’s been out in that since breakfast. Leave it be. It’s doing our job for us."
+  ],
+  "scorched": [
+    "It’s burnt all down one side. It must stand out in it all day.",
+    "That one doesn’t bother with the shade. You can see what it’s done to it."
+  ],
+  "down": [
+    "The heat’s had it. It’ll be up again when it’s dark. They all will.",
+    "It’s not dead. I mean, it is. It’s only lying down. Step round it."
+  ],
+  "walks": [
+    "That’s got proper cooling in it. The sun’s nothing to it. It goes up and down all day like it’s got a job.",
+    "I’d like what’s in that one. I’d like it in me, in August.",
+    "It’s not even sweating. None of them sweat. You know what I mean."
+  ],
+  "burns": [
+    "Somebody’s been at its cooler. It’ll come at you faster than anything you’ve seen, for about five seconds. Then it’s finished.",
+    "You can smell it from here. If it hears us, run, and keep running. It can’t keep it up."
+  ],
+  "burnt": [
+    "That’s cooked itself. Don’t touch it. It’ll take your hand off.",
+    "That’s what’s left when they run. You could fry an egg on it."
+  ],
+  "hunts": [
+    "That’s army, what’s in that one. It’s quick, it’s got ears, and it doesn’t get bored.",
+    "It walks like it’s still on duty. Keep down. Right down."
+  ],
+  "after": [
+    "Never mind who it was. Move.",
+    "It’s looking right at us. That’s all I need to know about it."
+  ]
+}

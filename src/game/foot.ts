@@ -6,17 +6,19 @@ import { keepClear } from "../street/clear";
 import { atHome, lookout, type Home } from "../street/home";
 import { extend, lengthOf, nearestOn, payOut, upTo } from "../street/lines";
 import { R, type Pace } from "../street/rules";
-import { ears, step, worth, type Going, type Happened, type Nest, type Person, type Street } from "../street/street";
+import { ears, step, worth, type Dead, type Going, type Happened, type Kind, type Nest, type Person, type Street } from "../street/street";
 import { clatter, trickFor, type Trick } from "../street/tricks";
 import { inWords, roughly, say, type Said, type Line } from "../street/words";
 import type { Tag } from "../street/plan";
 import { alongRoute, findRoute, locate } from "../walk/nav";
 import { makeWalk } from "../walk/walker";
-import { dayOf, isDark, outIn } from "../world/calendar";
+import { dayOf, isDark, outIn, sunOn } from "../world/calendar";
 import { RUN } from "../world/bell";
 import { put } from "../world/calls";
-import { KINDS, LOTS, PLACE, PLACES } from "../world/content";
+import seen from "../content/street/seen.json";
+import { IMPLANTS, KINDS, LOTS, PLACE, PLACES } from "../world/content";
 import { wears } from "../world/fights";
+import { offOne } from "../world/metal";
 import { isMachine, learn } from "../world/people";
 import { clamp, dice, inTurn } from "../world/dice";
 import { strikeOdds } from "../inside/rules";
@@ -29,6 +31,9 @@ import type { Crowd } from "./crowd";
 import type { Town } from "./town";
 import { cutAt, placeAt } from "./tracks";
 
+const SEEN = seen as unknown as Record<string, string[]>;
+/** what the one in front says about whoever's up ahead */
+const AHEAD = new Set<Said["line"]>(["ahead", "sleeping", "big", "quick", "sunned", "walker", "burner", "hunter"]);
 const STILL_SO = new Set<Said["line"]>(["asleep", "stirring", "woken", "close", "heard", "woke", "worse", "still"]);
 const STRAIGHTENS = 1.5, STAYS_LOW = 30, AT_THE_DOOR = 4, PASSING = 100;
 const GATHER = 260, AGAIN = 100; // how far round them the dead are looked after, and how far they go before that's looked at again
@@ -77,6 +82,8 @@ export class Foot {
   /** put down since anybody last asked: where they fell */
   felled: Down[] = [];
   private woke: string | null = null;
+  /** what somebody says about what was in the last one */
+  private found: Said | null = null;
   said: Said | null = null;
   string: number[] = [];
   /** the place or gate they've been told to go to, if it's one with a name */
@@ -94,6 +101,7 @@ export class Foot {
     const h = w.home;
     this.street = { people: [], dead: [], nests: [], nextId: 5e6, home: { ring: h.ring, middle: h.middle, gate: h.gate, fire: h.fire } as Home };
     party.street = true;
+    this.tune(); // how dark it is, and how hot, before anybody looks about
     this.lay(line, at);
     this.room();
   }
@@ -102,7 +110,7 @@ export class Foot {
     const s = this.street, { people } = s, off = (x: number, y: number) => Math.min(...people.map((p) => Math.hypot(p.x - x, p.y - y)));
     if (!people.length) return;
     s.dead = s.dead.flatMap((d) => {
-      if (d.mood === "after" || off(d.x, d.y) >= ROOM) return [d];
+      if (d.mood === "after" || d.mood === "down" || off(d.x, d.y) >= ROOM) return [d];
       const by = people.reduce((a, b) => (Math.hypot(b.x - d.x, b.y - d.y) < Math.hypot(a.x - d.x, a.y - d.y) ? b : a)), from = Math.atan2(d.y - by.y, d.x - by.x);
       for (let k = 0; k < 26; k++) {
         const a = from + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.42, r = ROOM + 3 + (k % 6) * 5, x = by.x + Math.cos(a) * r, y = by.y + Math.sin(a) * r;
@@ -151,7 +159,7 @@ export class Foot {
   /** Put the dead back where the rest of the town's are, and let the rules have the group back. */
   letGo(): { line: number[]; at: number } {
     const { w, party } = this, lead = this.lead;
-    for (const d of this.street.dead) if (d.id < 5e6) this.crowd.settle(this.crowdOf(d.id)!, d.x, d.y);
+    for (const d of this.street.dead) if (d.id < 5e6) this.crowd.settle(this.crowdOf(d.id)!, d.x, d.y, d);
     this.crowd.taken.clear();
     party.street = false;
     if (!lead) return { line: [...w.home.gate, ...w.home.gate], at: 0 };
@@ -177,7 +185,7 @@ export class Foot {
     const keep = s.dead.filter((d) => d.mood === "after" || d.mood === "back" || (d.x - lead.x) ** 2 + (d.y - lead.y) ** 2 < GATHER ** 2), kept = new Set(keep.map((d) => d.id));
     for (const d of s.dead) if (!kept.has(d.id)) {
       const from = this.crowdOf(d.id);
-      if (from) this.crowd.settle(from, d.x, d.y);
+      if (from) this.crowd.settle(from, d.x, d.y, d);
       this.crowd.taken.delete(d.id);
     }
     for (const d of this.crowd.near({ x: lead.x, y: lead.y, r: GATHER })) if (!kept.has(d.id)) {
@@ -202,6 +210,7 @@ export class Foot {
     // some eyes don't mind the dark
     this.street.sees = sees * (this.street.dark && people.some((p) => wears(p, "eyes")) ? 1.35 : 1);
     this.street.kinds = R.kinds.many(dayOf(this.w.t), this.w.below.phase);
+    this.street.sun = sunOn(this.w, this.w.t);
     if (this.street.home) this.street.home.far = lookout(sees);
   }
 
@@ -239,7 +248,7 @@ export class Foot {
     if (best) return words;
     if (chased(s)) return { ...(words ?? say(s.people, "heard", { n: near(s).filter((d) => d.mood === "after").length })), and: say(s.people, "noGood").says };
     const by = whoHears(s, lineAhead(s, going), "creep").dead, n = by.length;
-    if (n === 0 || (words && !["ahead", "sleeping", "big", "quick"].includes(words.line))) return words;
+    if (n === 0 || (words && !AHEAD.has(words.line))) return words;
     const no = words ?? say(s.people, "blocked", { n });
     return near(s).every((d) => d.mood === "asleep" || !by.includes(d.id)) ? no : { ...no, and: say(s.people, "mightMove", { n }).says };
   }
@@ -368,9 +377,30 @@ export class Foot {
     if (c) c.inside = true;
     this.street = { ...this.street, dead: this.street.dead.filter((q) => q !== d) };
     this.felled.push({ x: d.x, y: d.y, rags: d.rags, left: d.left });
+    this.search([d]);
     w.dead.town = Math.max(0, w.dead.town - 1);
     w.home.tally.killed++;
     return true;
+  }
+  /** Whatever they had in them that's worth carrying home. */
+  private search(l: readonly Dead[]) {
+    for (const d of l) {
+      const i = offOne(this.w, d.kind);
+      if (!i) continue;
+      this.party.implants.push(i);
+      this.found = i.kind === "cooling" ? say(this.street.people, "cooler") : say(this.street.people, "metal", { who: IMPLANTS[i.kind].name });
+    }
+  }
+  /** Which of the dead is this, if it's one they can see? */
+  at(x: number, y: number, within: number): Dead | null {
+    const s = this.street, l = s.dead.filter((d) => inSight(s, d) && Math.hypot(d.x - x, d.y - 3 - y) <= within);
+    return l.length ? l.reduce((a, b) => (Math.hypot(b.x - x, b.y - 3 - y) < Math.hypot(a.x - x, a.y - 3 - y) ? b : a)) : null;
+  }
+  /** You've pointed at one of them: whoever's in front says what they make of it. */
+  pointAt(d: Dead) {
+    if (this.mode === "there" || !this.street.people.length) return;
+    const l = SEEN[d.mood === "after" ? "after" : d.mood === "down" ? (d.kind === "burns" ? "burnt" : "down") : d.mood === "asleep" ? "asleep" : d.kind === "slow" && (this.street.sun ?? 0) <= 0.12 ? "scorched" : (d.kind ?? "plain")];
+    this.pass({ ...say(this.street.people, "look"), says: l[(d.id * 7 + d.rags) % l.length] });
   }
   wait() {
     if (this.mode === "walking" || this.mode === "waiting" || this.mode === "there") return;
@@ -436,7 +466,8 @@ export class Foot {
       const on = this.mode === "waiting" ? choices(this.street, this.nav, order.going).best : null;
       if (on) this.choose(on);
       else if (this.mode === "waiting") this.hangUp();
-      this.pass(say(before.people, "put"));
+      this.pass(this.found ?? say(before.people, "put"));
+      this.found = null;
       return null;
     }
     if (this.mode === "walking" && order) {
@@ -469,7 +500,8 @@ export class Foot {
           if (h.dead.length > 0) {
             const behind = lineAhead(before, null), loud = R.heard[order.going.pace] * (before.loud ?? 1), up = near(before).filter((d) => d.mood !== "asleep" && h.dead.includes(d.id)), n = h.dead.length;
             // whatever matters most about them comes first
-            const line = h.told.length ? "listening" : up.some((d) => nearestOn(behind, d.x, d.y).d <= loud) ? "close" : !up.length ? "sleeping" : up.some((d) => d.kind === "quick") ? "quick" : up.some((d) => d.kind === "big") ? "big" : "ahead";
+            const any = (kind: Kind) => up.some((d) => d.kind === kind), close = up.some((d) => nearestOn(behind, d.x, d.y).d <= loud);
+            const line = h.told.length ? "listening" : close ? "close" : !up.length ? "sleeping" : any("hunts") ? "hunter" : any("burns") ? "burner" : any("quick") ? "quick" : any("big") ? "big" : any("walks") ? "walker" : any("slow") && (before.sun ?? 0) > 0.12 ? "sunned" : "ahead";
             return this.ask(say(before.people, line, { n, count: inWords(n) }));
           }
           if (h.nests.length > 0) return this.ask(null);
@@ -510,7 +542,7 @@ export class Foot {
       this.quieten();
       return "caught";
     }
-    const heard = of("heard"), [told] = of("told"), [woken] = of("woken"), [stirred] = of("stirred"), lost = of("lost"), nest = woken ?? stirred, nestSaid = nest ? say(people, woken ? "woken" : "stirring", { in: street.nests[nest.nest].called }) : null;
+    const heard = of("heard"), [told] = of("told"), [woken] = of("woken"), [stirred] = of("stirred"), lost = of("lost"), dropped = of("dropped"), nest = woken ?? stirred, nestSaid = nest ? say(people, woken ? "woken" : "stirring", { in: street.nests[nest.nest].called }) : null;
     if (!hunted) {
       if (woken) return this.ask(nestSaid);
       if (heard.length > 0) return this.ask(say(people, told ? "told" : heard.every((h) => h.woke) ? "woke" : "heard", { n: heard.length }));
@@ -518,7 +550,8 @@ export class Foot {
     } else {
       if (nestSaid) this.pass(nestSaid);
       else if (told) this.pass(say(people, "told", { n: told.n }));
-      if (lost.length > 0 && !chased(street)) this.pass(say(people, "lost", { n: lost.length }));
+      if (dropped.length > 0) this.pass(say(people, "dropped", { n: chased(street) ? 1 : dropped.length }));
+      else if (lost.length > 0 && !chased(street)) this.pass(say(people, "lost", { n: lost.length }));
     }
     if (there) {
       const after = near(street).filter((d) => d.mood === "after").length;
@@ -615,7 +648,9 @@ export class Foot {
       const by = this.w.people[this.woke], l = by.id === g.people[0] ? WOKE_ME : WOKE;
       c.says = inTurn(w, by.id === g.people[0] ? "woke:me" : "woke", l).replaceAll("{b}", by.name);
       this.woke = null;
-    } else if (c && bigs) c.says += n === 1 ? " And it's a big one." : bigs === 1 ? " And one's a big one." : ` And ${inWords(bigs)} of them are big ones.`;
+    } else if (c && them.some((d) => d.kind === "hunts")) c.says += n === 1 ? " And it's army." : " And one's army.";
+    else if (c && them.some((d) => d.kind === "burns")) c.says += n === 1 ? " And it's burning." : " And one's burning.";
+    else if (c && bigs) c.says += n === 1 ? " And it's a big one." : bigs === 1 ? " And one's a big one." : ` And ${inWords(bigs)} of them are big ones.`;
   }
   /** It's been settled, one way or another: `down` of them won't be getting up. Returns where those fell. */
   settle(down: number): Down[] {
@@ -626,6 +661,7 @@ export class Foot {
       const c = this.crowdOf(d.id);
       if (c) c.inside = true;
     }
+    this.search(nearest.slice(0, down));
     // whoever's left loses them
     const dead = s.dead.filter((d) => !gone.has(d.id)).map((d) => (d.mood === "after" ? { ...d, mood: "wandering" as const, spot: [d.x, d.y] as [number, number], goal: null, path: [], aim: null, quiet: 0, wait: 9 } : d));
     this.street = { ...s, dead, people: s.people.filter((p) => left.has(p.who)) };
@@ -640,6 +676,8 @@ export class Foot {
       const long = lengthOf(this.string), at = Math.max(0, long - 90 - this.street.people.length * APART);
       this.lay(this.string, at);
     }
+    if (this.found) this.pass(this.found);
+    this.found = null;
     return fell;
   }
   /** Where the string will run from here on if they turn round now. */

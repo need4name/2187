@@ -4,7 +4,7 @@
   "tick": 0.2,
   "dayRunsFaster": 15,
   "dayRunsFasterWhy": "The day's own clock runs this many times faster than the street's seconds, because people out there wait, listen and go carefully: a second of walking on screen is a minute of the day, so a trip across town and back takes a morning.",
-  "sun": { "about": "Watched from above and sent on by themselves, a group goes this many times faster.", "fast": 4 },
+  "fromAbove": { "about": "Watched from above and sent on by themselves, a group goes this many times faster.", "fast": 4 },
   "speed": { "creep": 0.7, "walk": 1.4, "run": 2.8, "wading": 0.4, "wander": 0.35, "after": 2.1, "goingBack": 0.7 },
   "heard": { "creep": 2.75, "walk": 8.5, "run": 17.5 },
   "heardThroughWalls": 0.2,
@@ -33,6 +33,13 @@
     "big": { "share": 2.2, "speed": 0.72, "counts": 3 },
     "ear": { "share": 1.4, "hears": 2, "most": 13.5, "tells": 28 },
     "more": 0.35, "from": 3, "full": 14
+  },
+  "sun": {
+    "about": "The ones with something in them against the heat (bible 7.3): by day they're out in the open, when the rest are in the shade. share = how many in every hundred of them, going up with the others. slow: the sun's cooking it. The hotter the day and the later it gets the slower it goes, down to 'slowest', till it has had as much as it 'takes' and drops where it stands, and it isn't up again before dark; running after somebody makes it hotter by 'running' a second. walks: isn't bothered, and goes up and down the road. burns: faster than anybody can run, for 'burst' seconds on a cool day and fewer on a hot one, and then it's finished. hunts: nobody sees one till things have got to stage 'from'; quick, sharp-eared, and it doesn't give up. 'within', 'rest' and 'givesUp' as for the others.",
+    "slow": { "share": 8, "slowest": 0.4, "takes": [0.32, 1], "running": 0.02 },
+    "walks": { "share": 1.7, "speed": 0.9, "within": 11, "rest": [2, 8], "givesUp": 8 },
+    "burns": { "share": 1.7, "speed": 2, "burst": 5, "hotter": 0.5, "counts": 1.5 },
+    "hunts": { "share": 0.6, "from": 3, "speed": 1.3, "hears": 1.3, "givesUp": 14, "counts": 2 }
   },
   "tricks": {
     "about": "Two things to do besides going round them. Put down one that's asleep in the way: whoever's best at it strikes from 'reach' metres off. Throw something: it lands so many metres away, at least 'clear' metres from the way they mean to go; everything awake within 'clatter' metres goes to see, at 'goes' metres a second, and stands looking for a while.",

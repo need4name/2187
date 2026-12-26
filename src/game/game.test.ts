@@ -262,7 +262,7 @@ describe("taking them in yourself", () => {
 });
 describe("letting the days go by", () => {
   it("goes for days at a time once things are steady, and says what happened", () => {
-    const g = lived(60, 8);
+    const g = lived(130, 8);
     let days = 0, stops = 0;
     for (let i = 0; i < 45 && days < 60 && !g.w.over; i++) {
       const from = g.w.t;
@@ -285,6 +285,6 @@ describe("letting the days go by", () => {
       check(g);
     }
     expect(days).toBeGreaterThan(50);
-    expect(days / stops).toBeGreaterThan(1.5);
+    expect(days / stops).toBeGreaterThan(2.5);
   });
 });

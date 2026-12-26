@@ -486,6 +486,7 @@
   font-family: "Sora", system-ui, sans-serif;
   font-weight: 600;
   font-size: 12.5px;
+  text-wrap: balance; /* never one short word on a line of its own */
 }
 
 .game .says {
@@ -498,6 +499,7 @@
 
 .tag .says {
   display: block;
+  text-wrap: balance;
 }
 
 .tag .hole {

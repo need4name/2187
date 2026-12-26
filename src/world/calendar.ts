@@ -121,3 +121,7 @@ export const OUT_IN: Record<Sky, { sees: number; heard: number; tires: number }>
 export const outIn = (w: Pick<World, "seed">, t: number) => OUT_IN[weatherOf(w, dayOf(t)).sky];
 /** Whether the dead stay out in daylight: they only shelter from heat. 0 in summer, 1 in a hard frost. */
 export const coldDead = (heat: number) => Math.max(0, Math.min(1, (9 - heat) / 9));
+/** How far the sun's got with the ones that stand out in it: nothing first thing or on a cool day, and 1 when the last of
+ *  them drops, late on the afternoon of a scorcher. */
+export const cooking = (heat: number, hour: number) => Math.max(0, Math.min(1, (heat - 14) / 16)) * Math.max(0, Math.min(1, (hour - 8) / 9));
+export const sunOn = (w: Pick<World, "seed">, t: number) => (isDark(t) ? 0 : cooking(weatherOf(w, dayOf(t)).heat, hourOf(t)));

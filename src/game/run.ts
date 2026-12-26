@@ -15,7 +15,7 @@ import { asking } from "../tell/calls";
 import { airOf, openingAir, type Air, type Cue } from "../tell/heard";
 import { view, type View } from "../tell/view";
 import { stopped } from "../world/advance";
-import { coldDead, dayOf, hourOf, isDark, outIn, weatherOf } from "../world/calendar";
+import { coldDead, dayOf, hourOf, isDark, outIn, sunOn, weatherOf } from "../world/calendar";
 import { GROUNDS, LOTS, NEAR, PLACE, PLACES } from "../world/content";
 import { STARTS, buildingOf } from "../world/home";
 import { inside, onRing, postAt } from "../world/land";
@@ -114,7 +114,8 @@ export class Running {
     if (g.ui.run?.kind !== "days") this.crowd.turn(isDark(w.t));
     this.crowd.left = Math.max(0.05, Math.min(1.5, w.dead.town / Math.max(1, w.dead.first)));
     this.crowd.cold = coldDead(weatherOf(w, dayOf(w.t)).heat);
-    this.crowd.sorts(R.kinds.many(dayOf(w.t), w.below.phase), dayOf(w.t));
+    this.crowd.sorts(R.kinds.many(dayOf(w.t), w.below.phase), dayOf(w.t), w.below.phase);
+    this.crowd.cook(sunOn(w, w.t));
     this.tend(g.ui.run?.kind === "days");
     const s = w.siege;
     if (s && !s.done) this.lastSiege = { t: s.t, killed: s.killed };
@@ -258,6 +259,9 @@ export class Running {
   touch(x: number, y: number, level: number, reach: number, ask: boolean): void {
     const { g, w } = this, f = this.foot, near = (p: readonly number[], d = reach) => Math.hypot(p[0] - x, p[1] - y) < d, a = this.meant(x, y, level, reach, near);
     if (f && f.mode !== "there" && !asking(w)) {
+      // one of the dead, close to: what do they make of it?
+      const one = level <= 3 ? f.at(x, y, Math.min(reach * 0.7, 6)) : null;
+      if (one) return f.pointAt(one);
       const [kind, k2, id] = a?.split(":") ?? [];
       if (kind === "go" && (k2 === "place" || k2 === "camp") && id) f.goTo(x, y, ask, { kind: k2, id });
       else f.goTo(x, y, ask);
@@ -332,7 +336,7 @@ export class Running {
     }
     if (f && f.going && !stopped(w)) {
       moved = true;
-      for (let k = Math.max(1, Math.round((seconds * R.screenSpeed) / R.tick)) * (this.eye.level > 3 ? R.sun.fast : 1); k > 0 && f.going && !stopped(w); k--) {
+      for (let k = Math.max(1, Math.round((seconds * R.screenSpeed) / R.tick)) * (this.eye.level > 3 ? R.fromAbove.fast : 1); k > 0 && f.going && !stopped(w); k--) {
         const came = f.tick();
         if (slip(g, STEP_HOURS)) changed = true;
         // somebody's put one down without a sound, or nearly
@@ -435,11 +439,12 @@ export class Running {
     const { w, g } = this, f = this.foot, h = w.home, close = this.eye.level <= 3, eyes = this.eyes(), dead: Zed[] = [], bodies: Body[] = [], have = new Set<number>();
     // a quick one jerks its head round every second or so, even when it's got nowhere to go
     const jerks = (id: number) => (n + id * 13) % 29 < 3;
+    const sun = this.dark ? 0 : sunOn(w, w.t);
     const zed = (d: { id: number; x: number; y: number; walked: number; left: boolean; walks: number; rags: number; hair: number; mood?: string; kind?: string }): Zed => {
       const after = d.mood === "after", kind = d.kind === "ear" ? (after ? undefined : "still") : (d.kind as Zed["kind"]);
-      return { id: d.id, x: d.x, y: d.y, walked: d.walked, left: kind === "quick" && !after && jerks(d.id) ? !d.left : d.left, walks: d.walks, rags: d.rags, hair: d.hair, asleep: d.mood === "asleep", after, ...(kind ? { kind } : {}) };
+      return { ...(d.mood === "down" ? { down: true } : {}), ...(kind === "burns" || (kind === "slow" && sun > 0.12) ? { steam: true } : {}), id: d.id, x: d.x, y: d.y, walked: d.walked, left: kind === "quick" && !after && jerks(d.id) ? !d.left : d.left, walks: d.walks, rags: d.rags, hair: d.hair, asleep: d.mood === "asleep", after, ...(kind ? { kind } : {}) };
     };
-    if (f && f.lead) for (const d of near(f.street)) if (!d.inside && inSight(f.street, d) && !have.has(d.id)) {
+    if (f && f.lead) for (const d of [...near(f.street), ...f.street.dead.filter((q) => q.mood === "down")]) if (!d.inside && inSight(f.street, d) && !have.has(d.id)) {
       have.add(d.id);
       dead.push(zed(d));
     }

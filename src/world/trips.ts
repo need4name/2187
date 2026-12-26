@@ -2,6 +2,7 @@
 // what they bring back. When a group is being walked for real on the map, only its steps are left to the street; what
 // happens to it is decided here either way.
 import said from "../content/world/said.json";
+import { R } from "../street/rules";
 import { coldDead, dayOf, isDark, lying, outIn, weatherOf } from "./calendar";
 import { draw, put } from "./calls";
 import { GROUNDS, KINDS, N, OUTSIDE, PLACE, PLACES, kindOf } from "./content";
@@ -11,7 +12,7 @@ import { addStores, capacity, noStores, taking, weigh } from "./home";
 import { apart, onRing } from "./land";
 import { keyFor } from "./keys";
 import { die, tell } from "./lives";
-import { inTheHeat, ON_THEM } from "./metal";
+import { inTheHeat, offOne, ON_THEM } from "./metal";
 import { able, against, canGo, hasMark, isMachine, learn, makeImplant, skill, stat, strainOn } from "./people";
 import { best, canCarry, partyPeople, quiet, searchPlace, wakes, whereIs, type Search } from "./places";
 import { holds, teach } from "./script";
@@ -86,7 +87,7 @@ export function send(w: World, g: Going): Party | null {
 const waiting = (w: World, g: Party) => w.calls.some((c) => c.who.party === g.id);
 /** How likely an hour on the road is to go wrong. */
 export function roadRisk(w: World, g: Party, people: Person[]): number {
-  const dark = isDark(w.t), crowd = clamp(w.dead.town / w.dead.first, 0.15, 1.6), out = dark ? 1 : N.roadDay + coldDead(weatherOf(w, dayOf(w.t)).heat) * 0.55, loud = g.to.kind === "place" ? w.places[g.to.id].loud / 100 : 0;
+  const dark = isDark(w.t), crowd = clamp(w.dead.town / w.dead.first, 0.15, 1.6), out = dark ? 1 : N.roadDay + coldDead(weatherOf(w, dayOf(w.t)).heat) * 0.55 + N.roadSun * R.kinds.many(dayOf(w.t), w.below.phase), loud = g.to.kind === "place" ? w.places[g.to.id].loud / 100 : 0;
   // rain covers a noise, and in the worst of the heat there's nothing out there but you
   const heat = weatherOf(w, dayOf(w.t)).heat, cover = (0.3 + 0.7 * outIn(w, w.t).heard) * (!dark && heat >= 30 ? 0.6 : 1);
   return N.road * out * crowd * cover * (1 + loud) * Math.exp(-(quiet(w, people, g.how) - 2) * 0.17) * (g.state === "back" ? 1 + weigh(g.got) / 90 : 1);
@@ -173,6 +174,11 @@ export const roadOdds = (w: World, g: Party, n: number) => {
 export function after(w: World, g: Party, f: Fight, where = "outside") {
   w.dead.town = Math.max(0, w.dead.town - f.killed);
   w.home.tally.killed += f.killed;
+  // whoever you're walking with, src/game/foot.ts knows just which of them it was
+  if (!g.street) for (let k = 0; k < f.killed; k++) {
+    const i = offOne(w);
+    if (i) g.implants.push(i);
+  }
   if (g.to.kind === "place") w.places[g.to.id].loud = clamp(w.places[g.to.id].loud + f.noise * 0.4);
   for (const id of f.lost) die(w, w.people[id], where);
   const left = partyPeople(w, g);
@@ -538,6 +544,16 @@ teach({
     if (g) {
       after(w, g, scuffle(w, partyPeople(w, g), Number(n), { run: false }));
       g.orders = "on";
+    }
+  },
+  /** So many of them who can't do anything about it: lying in the road till it's dark. */
+  fells: (w, c, [n]) => {
+    const g = of(w, c), many = Math.min(Number(n), Math.floor(w.dead.town));
+    w.dead.town -= many;
+    w.home.tally.killed += many;
+    for (let k = 0; k < many; k++) {
+      const i = offOne(w);
+      if (i) (g ? g.implants : w.home.implants).push(i);
     }
   },
   finds: (w, c, [what]) => {

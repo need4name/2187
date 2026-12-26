@@ -248,5 +248,15 @@
       { "icon": "eye", "word": "Let it show you", "says": "it'll take a few minutes", "do": "morning start leader", "best": true },
       { "icon": "parts", "word": "Have it for the parts", "says": "", "do": "parts 1; strain leader 2" }
     ]
+  },
+
+  "noon_knock": {
+    "when": "day>9 & heat>21 & hour>=10 & hour<18", "again": 50, "odds": 1.5, "who": { "a": "watch", "b": "other" }, "where": "{a}, on the gate, squinting",
+    "says": ["There's one at the gate with the sun full on it, and it doesn't mind. It's got its hand up. It's knocking. It's being quite polite about it.", "One of them's been going up and down out there since breakfast, in all that sun. It turns round at the same post every time. You can hear something in its back, humming, like a fridge."],
+    "tags": [
+      { "icon": "blade", "word": "{b} goes out to it", "says": "for whatever's keeping it cool", "do": "chance 0.7 { gives cooling 1; strain b 5; mood 4 'A real cooler, off the doorstep'; say 'I said excuse me. I don't know why I said excuse me. It turned round.' b } { gives cooling 0; hurt b 16; strain b 9; say 'I've got what you wanted. Don't ask me to do that again.' b }", "best": true },
+      { "icon": "gun", "word": "Do it from up there", "says": "one round, and they'll all hear it", "do": "rounds -1; dead 4; strain a 3; say 'It sat down. It was still knocking, a bit, on the pavement.' a", "if": "have:rounds>0" },
+      { "icon": "wait", "word": "Let it get on with it", "says": "", "do": "strain a 7; mood -3 'The one that knocked'; say 'It stopped when the sun went in. I'd got used to it. It's too quiet now.' a" }
+    ]
   }
 }

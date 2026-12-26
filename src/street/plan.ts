@@ -6,7 +6,7 @@ import { restOf } from "../walk/walker";
 import { atHome, fromTheWall, outside } from "./home";
 import { extend, nearestOn } from "./lines";
 import { PACES, R, type Pace } from "./rules";
-import { hearsAt, listens, step, type Dead, type Going, type Street } from "./street";
+import { hearsAt, listens, step, whereabouts, type Dead, type Going, type Street } from "./street";
 import { hearing } from "./words";
 
 export interface Tag {
@@ -37,12 +37,12 @@ export function theySee(s: Street, x: number, y: number): boolean {
 /** Can any of your people see it: the ones who are out, or the lookout at home? */
 export const inSight = (s: Street, d: Dead): boolean => !d.inside && (theySee(s, d.x, d.y) || fromTheWall(s.home, d.x, d.y));
 
-/** The ones in sight, and any that are after your people. There are thousands in the town and this is asked several times
+/** The ones in sight, and any that are after your people; not the ones that have dropped, which are no trouble to anybody. There are thousands in the town and this is asked several times
  *  a step, so it's only worked out once for each moment. */
 export function near(s: Street): Dead[] {
   const had = worked.get(s.dead);
   if (had && had.lead === s.people[0] && had.home === s.home) return had.list;
-  const list = s.dead.filter((d) => d.mood === "after" || inSight(s, d));
+  const list = s.dead.filter((d) => d.mood !== "down" && (d.mood === "after" || inSight(s, d)));
   worked.set(s.dead, { lead: s.people[0], home: s.home, list });
   return list;
 }
@@ -59,12 +59,15 @@ export interface Hearers {
   nests: number[];
 }
 
+/** A line that's been straightened out isn't quite where they'll tread. */
+const A_HAIR = 0.1;
 /** Who your people can see, or know are asleep, near enough to the line to hear them walk it at a pace, or to be walked
  *  right into however quietly they go (and one that's awake doesn't keep still, so it's given a bit more room). Nothing they do inside their own walls can be heard. */
 export function whoHears(s: Street, line: number[], pace: Pace): Hearers {
   const loud = R.heard[pace] * (s.loud ?? 1), ways = outside(s.home, line), off = (x: number, y: number) => ways.reduce((d, way) => Math.min(d, nearestOn(way, x, y).d), Infinity);
   if (ways.length === 0) return { dead: [], told: [], nests: [] };
-  const all = near(s), hear = all.filter((d) => d.mood !== "after" && off(d.x, d.y) <= Math.max(hearsAt(d, loud), R.bumps + (d.mood === "asleep" ? 0.2 : R.sways))), tell = hear.filter(listens);
+  const at = (d: Dead) => whereabouts(d).reduce((n, [x, y]) => Math.min(n, off(x, y)), Infinity);
+  const all = near(s), hear = all.filter((d) => d.mood !== "after" && at(d) <= Math.max(hearsAt(d, loud) + A_HAIR, R.bumps + (d.mood === "asleep" ? 0.2 : R.sways))), tell = hear.filter(listens);
   const come = new Set(hear.map((d) => d.id));
   for (const e of tell) for (const d of all) if (d.mood === "wandering" && Math.hypot(d.x - e.x, d.y - e.y) <= R.kinds.ear.tells) come.add(d.id);
   return {
@@ -82,32 +85,33 @@ export const worse = (a: Fate, b: Fate) => BAD[a] > BAD[b];
 const LONGEST = 1500; // steps: five minutes of the game's time
 
 /** Play it out: walk the way at this pace with everything your people know about, and see how it ends. */
-export function foretell(s: Street, nav: Nav, going: Going, pace: Pace): { fate: Fate; heard: number; chasers: number } {
+export function foretell(s: Street, nav: Nav, going: Going, pace: Pace): { fate: Fate; heard: number; chasers: number; dropped: number } {
   let street: Street = { ...s, dead: near(s), nests: s.nests.map((n) => (n.known ? n : { ...n, asleep: 0 })) };
-  let at = going.at, heard = 0, chasers = street.dead.filter((d) => d.mood === "after").length;
+  let at = going.at, heard = 0, dropped = 0, chasers = street.dead.filter((d) => d.mood === "after").length;
   for (let k = 0; k < LONGEST; k++) {
     const next = step(street, nav, { ...going, at, pace });
     street = next.street;
     at = next.at;
     for (const h of next.happened) {
-      if (h.is === "caught") return { fate: "caught", heard, chasers };
+      if (h.is === "caught") return { fate: "caught", heard, chasers, dropped };
       if (h.is === "heard") heard++;
+      if (h.is === "dropped") dropped++;
     }
     const now = street.dead.filter((d) => d.mood === "after").length;
     chasers = Math.max(chasers, now);
-    if (street.people.every((p) => atHome(s.home, p.x, p.y))) return { fate: "home", heard, chasers };
-    if (at >= going.walk.total - 1e-6) return { fate: now > 0 ? "still" : "lost", heard, chasers };
+    if (street.people.every((p) => atHome(s.home, p.x, p.y))) return { fate: "home", heard, chasers, dropped };
+    if (at >= going.walk.total - 1e-6) return { fate: now > 0 ? "still" : "lost", heard, chasers, dropped };
   }
-  return { fate: chased(street) ? "still" : "lost", heard, chasers };
+  return { fate: chased(street) ? "still" : "lost", heard, chasers, dropped };
 }
 
 /** The three tags for the way ahead, and the one your people would pick themselves (null when none is any good). */
 export function choices(s: Street, nav: Nav, going: Going): { tags: Tag[]; best: Pace | null } {
   if (chased(s)) {
     const seen = PACES.map((pace) => ({ pace, ...foretell(s, nav, going, pace) }));
-    const tags = seen.map(({ pace, fate, chasers }) => {
-      const one = chasers === 1;
-      const says = fate === "caught" ? (one ? "it gets us" : "they get us") : fate === "still" ? "still after us" : fate === "home" ? "we get in" : one ? "we lose it" : "we lose them";
+    const tags = seen.map(({ pace, fate, chasers, dropped }) => {
+      const one = chasers === 1, first = dropped >= chasers;
+      const says = fate === "caught" ? (one ? "it gets us" : "they get us") : fate === "still" ? "still after us" : fate === "home" ? "we get in" : first ? (one ? "it drops first" : "they drop first") : one ? "we lose it" : "we lose them";
       return { pace, says, bad: BAD[fate] > 0 };
     });
     const away = seen.filter((f) => BAD[f.fate] === 0).sort((a, b) => a.heard - b.heard);

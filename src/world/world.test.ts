@@ -185,6 +185,8 @@ describe("being bitten", () => {
         w.calls = [];
         w.table = null;
         w.siege = null;
+        // nobody's answering anything else, so nothing else is let run out
+        w.home.stores.water = w.home.stores.food = 60;
         pass(w, 0.5);
       }
       asked.push(mine);

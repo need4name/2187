@@ -3,7 +3,7 @@
 // as plain as day. Over that go the string, the boards on places, the gates and everyone about, the furthest first. From
 // far above, a group is its leader's head on the string and the dead are small bald heads. The ground is put together
 // small, in art pixels, then blown up whole, so nothing ever falls between two pixels.
-import { ASLEEP, BIG, BIG_WALK, deadFigure, fallenFigure, HUNTING, STILL, type Figure } from "../art/figures";
+import { ASLEEP, BIG, BIG_WALK, BURNER, BURNING_UP, deadFigure, fallenFigure, HUNTER, HUNTER_AFTER, HUNTING, STILL, SUNNED, WALKER, type Figure } from "../art/figures";
 import { deadHeadPixels } from "../art/heads";
 import { toCanvas, type Pixels } from "../art/pixels";
 import { pointerPixels } from "../art/pointer";
@@ -88,10 +88,12 @@ const mixed = (px: number, k: number, [r, g, b]: [number, number, number]) => {
   const L = ((px & 255) * 0.299 + ((px >>> 8) & 255) * 0.587 + ((px >>> 16) & 255) * 0.114) * k;
   return ((255 << 24) | (Math.round(Math.min(255, L * b + 6)) << 16) | (Math.round(Math.min(255, L * g + 6)) << 8) | Math.round(Math.min(255, L * r + 6))) >>> 0;
 };
+/** What's lit from the inside, in one of the dead: a machine's eye, and a cooler that's running red hot. */
+const LIT = new Set([col("cyan:2"), col("rust:4")]);
 /** Somebody in the dark, or with the red of danger round them. */
 function inDark(f: Figure, how: Shade, yours: boolean): Figure {
   if (!how) return f;
-  const px = f.px.map((c) => (c >>> 24 ? mixed(c, yours ? 0.52 : 0.34, yours ? [1, 0.98, 1.06] : [0.98, 1, 1.02]) : 0));
+  const px = f.px.map((c) => (c >>> 24 ? (!yours && LIT.has(c) ? c : mixed(c, yours ? 0.52 : 0.34, yours ? [1, 0.98, 1.06] : [0.98, 1, 1.02])) : 0));
   if (how === "red") {
     const at = (x: number, y: number) => (x < 0 || y < 0 || x >= f.w || y >= f.h ? 0 : f.px[y * f.w + x]);
     for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (at(x, y) && (!at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1))) px[y * f.w + x] = col("red:1");
@@ -179,8 +181,11 @@ export class Painter {
     }
     const before = new Map(a.dead.map((d) => [d.id, d]));
     for (const d of b.dead) {
-      const old = before.get(d.id), was: Zed = old && Math.hypot(old.x - d.x, old.y - d.y) < 30 ? old : d, step = Math.floor(mid(was.walked, d.walked) / (d.after ? STRIDE.hunting : STRIDE.dead)) % 2 === 1, bare = d.kind === "quick", walks = d.kind === "big" ? (d.knocks ? BIG : BIG_WALK) : d.kind === "still" ? STILL : d.after ? HUNTING : d.asleep ? ASLEEP : d.walks, how = shade(d.x, d.y), edge: Shade = how && d.after ? "red" : how;
-      out.push({ ...feet(was, d), figure: this.figure(`z${walks}/${step}/${d.rags}/${d.hair}/${d.left}/${d.after}/${bare}/${edge}`, () => inDark(deadFigure(walks, step, d.rags, d.hair, d.left, d.after, bare), edge, false)) });
+      const old = before.get(d.id), was: Zed = old && Math.hypot(old.x - d.x, old.y - d.y) < 30 ? old : d, step = Math.floor(mid(was.walked, d.walked) / (d.after ? STRIDE.hunting : STRIDE.dead)) % 2 === 1, bare = d.kind === "quick", walks = d.kind === "big" ? (d.knocks ? BIG : BIG_WALK) : d.kind === "still" ? STILL : d.kind === "burns" ? (d.after ? BURNING_UP : BURNER) : d.kind === "hunts" ? (d.after ? HUNTER_AFTER : HUNTER) : d.after ? HUNTING : d.asleep ? ASLEEP : d.kind === "slow" ? SUNNED : d.kind === "walks" ? WALKER : d.walks, how = shade(d.x, d.y), edge: Shade = how && d.after ? "red" : how;
+      // what's coming off them, a little further up every so often
+      const steam = d.steam ? ((b.n + d.id * 7) >> 3) % 4 : -1;
+      if (d.down) out.push({ ...feet(was, d), figure: this.figure(`d${d.kind}/${d.rags}/${d.left}/${steam}/${how}`, () => inDark(fallenFigure(d.kind === "burns" ? "burnt" : "face", d.rags, d.left, steam), how, false)) });
+      else out.push({ ...feet(was, d), figure: this.figure(`z${walks}/${step}/${d.rags}/${d.hair}/${d.left}/${d.after}/${bare}/${edge}/${steam}`, () => inDark(deadFigure(walks, step, d.rags, d.hair, d.left, d.after, bare, steam), edge, false)) });
     }
     for (const l of b.lying) {
       const how: Shade = shade(l.x, l.y) ? "dark" : "";
@@ -193,7 +198,7 @@ export class Painter {
   private theirHeads({ a, b, u }: Between, apu: number, leads: P[]): { x: number; y: number; img: HTMLCanvasElement }[] {
     const before = new Map(a.dead.map((d) => [d.id, d])), out: { x: number; y: number; img: HTMLCanvasElement }[] = [], cells = new Map<number, Zed[]>(), kept: Zed[] = [], size = HEADS_APART / apu;
     const rank = (d: Zed) => (d.after ? 0 : this.showing.has(d.id) ? 1 : 2);
-    for (const d of [...b.dead].sort((p, q) => rank(p) - rank(q) || p.id - q.id)) {
+    for (const d of b.dead.filter((q) => !q.down).sort((p, q) => rank(p) - rank(q) || p.id - q.id)) {
       const cx = Math.floor(d.x / size), cy = Math.floor(d.y / size);
       let clear = true;
       for (let j = -1; j <= 1 && clear; j++) for (let i = -1; i <= 1 && clear; i++) for (const k of cells.get((cy + j) * 65536 + cx + i) ?? []) if (Math.max(Math.abs(k.x - d.x), Math.abs(k.y - d.y)) < size) clear = false;

@@ -1,6 +1,6 @@
 // What's still in the dead (bible 7.5), and what's bolted on to them. Having a proper look at it before it goes in
 // anybody (6.1). And what's been learned the hard way about each model, which is remembered from one game to the next.
-import { dayOf, hourOf, weatherOf } from "./calendar";
+import { dayOf, hourOf, weatherOf, isDark } from "./calendar";
 import { put } from "./calls";
 import { IMPLANTS } from "./content";
 import { clamp, dice, inTurn, whole } from "./dice";
@@ -14,6 +14,18 @@ import { capitals, inWords, listed, plural } from "./words";
 
 /** What's fitted to the dead, that anybody'd want. */
 export const ON_THEM = ["eyes", "arm", "hand", "legs", "ears", "lungs", "thermo", "grip", "link"];
+/** What the ones that aren't like the rest have in them, how good it is, and how often it can be got out in one piece. */
+const IN_ONE: Record<string, [string, [number, number, number, number], number]> = {
+  quick: ["legs", [4, 3, 1, 0], 0.2], big: ["arm", [4, 3, 1, 0], 0.2], ear: ["ears", [3, 3, 1, 0], 0.25],
+  slow: ["thermo", [6, 2, 1, 0], 0.25], walks: ["cooling", [3, 5, 2, 0], 0.55], hunts: ["cooling", [0, 0, 2, 4], 0.7],
+};
+/** One's been put down on the street: what comes home out of it, if anything does. You can see beforehand what it'll be. */
+export function offOne(w: World, kind = ""): Implant | null {
+  const r = dice(w), one = IN_ONE[kind];
+  if (kind === "burns") return null; // there's nothing left of it
+  if (one) return r.chance(one[2]) ? makeImplant(r, one[0], r.weighted([0, 1, 2, 3] as const, one[1]), "taken") : null;
+  return r.chance(0.035) ? makeImplant(r, r.pick(isDark(w.t) ? ON_THEM : [...ON_THEM, "cooling"]), r.weighted([0, 1, 2] as const, [6, 3, 0.6]), "taken") : null;
+}
 /** What happens to the ones at the foot of the wall, once somebody's brought it up. */
 export const NEEDLE = { all: 1, metal: 2, bury: 3, leave: 4 } as const;
 

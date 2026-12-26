@@ -5,8 +5,10 @@ import { atHome, type Home } from "../street/home";
 import { inSight } from "../street/plan";
 import { R, type Pace } from "../street/rules";
 import { nearest } from "../walk/nav";
+import { cooking, sunOn } from "../world/calendar";
 import { GROUNDS, PLACE, PLACES } from "../world/content";
 import { apart } from "../world/land";
+import { offOne } from "../world/metal";
 import { athome, canGo } from "../world/people";
 import { newWorld } from "../world/start";
 import { send } from "../world/trips";
@@ -84,6 +86,64 @@ function walk({ w, home }: Stage, f: Foot, choose: (f: Foot) => Pace, t: Tally, 
   return end("for ever");
 }
 
+describe("the town's crowd, by the sun", () => {
+  it("has more of them out in it as things go on, and the heat puts them down one by one till dark", () => {
+    const { crowd } = stage(3, 12), all = [...crowd.byDay, ...crowd.byNight], out = () => all.filter(crowd.isOut), are = (kind: string) => out().filter((d) => d.kind === kind), down = () => all.filter((d) => d.mood === "down").length;
+    crowd.sorts(0, 1, 0);
+    const first = out().length;
+    expect(["slow", "walks", "burns", "hunts"].map((k) => are(k).length)).toEqual([0, 0, 0, 0]);
+    crowd.sorts(1, 14, 0);
+    expect(out().length).toBeGreaterThan(first * 1.03);
+    expect(are("slow").length).toBeGreaterThan(are("walks").length * 3);
+    expect([are("burns").length > 40, are("hunts").length]).toEqual([true, 0]);
+    crowd.sorts(2, 300, 3);
+    expect(are("hunts").length).toBeGreaterThan(20);
+    // through a hot day
+    const by = [9, 11, 13, 15, 17].map((h) => {
+      crowd.cook(cooking(28, h));
+      return down();
+    });
+    expect(by[0]).toBe(0);
+    for (let k = 1; k < by.length; k++) expect(by[k]).toBeGreaterThanOrEqual(by[k - 1]);
+    expect(by[4]).toBeGreaterThan(are("slow").length * 0.5);
+    const lay = all.find((d) => d.mood === "down")!, at = [lay.x, lay.y];
+    crowd.stir([lay], 60, town.theirs);
+    expect([lay.x, lay.y]).toEqual(at);
+    // one that's run itself to a stop out on the street stays where it fell
+    const burnt = are("burns")[0];
+    crowd.settle(burnt, burnt.x + 3, burnt.y, { mood: "down", hot: 1 });
+    crowd.cook(cooking(28, 16));
+    expect(burnt.mood).toBe("down");
+    crowd.turn(true);
+    expect(down()).toBe(0);
+    expect([burnt.mood, burnt.hot]).toEqual(["wandering", 0]);
+    crowd.turn(false);
+    crowd.cook(0);
+    expect(down()).toBe(0);
+  });
+  it("one touch says what you're looking at, and nothing else changes", () => {
+    const s = stage(4, 12), f = sendTo(s, PLACES[3].id);
+    s.crowd.sorts(3, 60, 3);
+    for (const d of f.street.dead.slice(0, 12)) for (const kind of [undefined, "quick", "big", "ear", "slow", "walks", "burns", "hunts"] as const) for (const mood of ["wandering", "asleep", "down", "after"] as const) {
+      const was = f.order;
+      f.pointAt({ ...d, kind, mood });
+      expect(f.said!.says.length).toBeGreaterThan(12);
+      expect(s.w.people[f.said!.who!]).toBeTruthy();
+      expect(f.order).toBe(was);
+    }
+    const seen = f.street.dead.find((d) => inSight(f.street, d));
+    if (seen) expect(f.at(seen.x, seen.y - 3, 6)).toBeTruthy();
+    expect(f.at(f.lead.x, f.lead.y + 5000, 6)).toBeNull();
+  });
+  it("what's in one of them can come home, and you could have seen beforehand what it'd be", () => {
+    const { w } = stage(5, 12), got = (kind?: string) => Array.from({ length: 200 }, () => offOne(w, kind)).filter((i) => i).map((i) => i!.kind);
+    expect(got("walks").length).toBeGreaterThan(70);
+    for (const [kind, is] of [["walks", "cooling"], ["hunts", "cooling"], ["slow", "thermo"], ["quick", "legs"], ["big", "arm"], ["ear", "ears"]]) expect(new Set(got(kind))).toEqual(new Set([is]));
+    expect(got("burns")).toEqual([]);
+    expect(got().length).toBeLessThan(25);
+  });
+});
+
 describe("walking them there", () => {
   const near = PLACES.filter((p) => apart(p.stand, [2175, 9132]) < 1500), careful = (f: Foot): Pace => f.best ?? "run";
   it("keeps every promise the tags make, whatever's chosen, by day and by night", () => {
@@ -93,6 +153,17 @@ describe("walking them there", () => {
       const f = sendTo(s, near[(seed * 7) % near.length].id);
       f.goOn();
       walk(s, f, seed % 2 ? careful : () => pace, all);
+    }
+    // and with everything there is about, on a hot day late on
+    for (let seed = 1; seed <= 6; seed++) {
+      const s = stage(seed, [10, 13, 16][seed % 3]);
+      s.w.t += 24 * 70;
+      s.w.below.phase = 3;
+      s.crowd.sorts(R.kinds.many(76, 3), 76, 3);
+      s.crowd.cook(sunOn(s.w, s.w.t));
+      const f = sendTo(s, near[(seed * 5) % near.length].id);
+      f.goOn();
+      walk(s, f, seed % 2 ? careful : () => "walk", all);
     }
     expect(all.unsaid).toEqual([]);
     expect(all.lied).toEqual([]);

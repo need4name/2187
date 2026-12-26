@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import palette from "../../art/palette.json";
 import { col } from "../map/palette";
 import crew from "../content/people/crew.json";
-import { ASLEEP, BIG_WALK, deadFigure, fallenFigure, HUNTING, personFigure, STILL } from "./figures";
+import { ASLEEP, BIG_WALK, BURNER, BURNING_UP, deadFigure, fallenFigure, HUNTER, HUNTER_AFTER, HUNTING, personFigure, STILL, SUNNED, WALKER } from "./figures";
 import { deadHeadPixels, HEAD, headPixels } from "./heads";
 import { pointerPixels } from "./pointer";
 
@@ -49,6 +49,26 @@ describe("everyone on the map", () => {
     const red = new Set([col("red:3")]);
     for (const p of [quick, big, still]) expect([some(used(p), red), some(used(p), shades("ash"))]).toEqual([false, true]);
     expect(some(used(deadFigure(BIG_WALK, true, 0, 0, true, true)), red)).toBe(true);
+  });
+
+  it("shows on the outside what the ones in the sun have on the inside", () => {
+    const at = (walks: number, after = false, steam = -1) => deadFigure(walks, false, 0, 0, false, after, false, steam), four = [SUNNED, WALKER, BURNER, HUNTER].map((k) => at(k)), cyan = shades("cyan"), burnt = shades("rust"), red = new Set([col("red:3")]);
+    expect(new Set([...four, deadFigure(0, false, 0, 0, false)].map((p) => p.px.join())).size).toBe(5);
+    // fins and one long eye are machines' work; what the sun's done, and a cooler running red hot, aren't
+    expect(four.map((p) => some(used(p), cyan))).toEqual([false, true, false, true]);
+    expect(four.map((p) => some(used(p), burnt))).toEqual([true, false, true, false]);
+    for (const p of [...four, at(HUNTER_AFTER, true), at(BURNING_UP, true), fallenFigure("face", 0, false, 1), fallenFigure("burnt", 0, true, 2)]) {
+      expect([some(used(p), shades("ash")), some(used(p), shades("gold"))]).toEqual([true, false]);
+      for (const c of used(p)) expect(all.has(c)).toBe(true);
+    }
+    expect([...four, at(HUNTER_AFTER, true), at(BURNING_UP, true)].map((p) => some(used(p), red))).toEqual([false, false, false, false, true, true]);
+    // what's coming off it moves, and leaves its feet where they were
+    const smoking = [0, 1, 2, 3].map((n) => at(BURNER, false, n));
+    expect(new Set(smoking.map((p) => p.px.join())).size).toBeGreaterThan(2);
+    for (const p of [...four, ...smoking, fallenFigure("face", 0, false, 3)]) {
+      const row = (y: number) => [...p.px.slice(y * p.w, (y + 1) * p.w)].some((c) => c >>> 24);
+      expect([row(p.fy), row(p.fy + 2)]).toEqual([true, false]);
+    }
   });
 
   it("stands its feet where it stands", () => {
