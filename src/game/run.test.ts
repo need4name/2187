@@ -3,7 +3,7 @@ import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { asking } from "../tell/calls";
 import { view as told } from "../tell/view";
-import { GROUNDS } from "../world/content";
+import { GROUNDS, PLACE } from "../world/content";
 import { athome, canGo } from "../world/people";
 import { newWorld } from "../world/start";
 import { send } from "../world/trips";
@@ -88,5 +88,40 @@ describe("walking with somebody when it goes off at home", () => {
     pick(run, "run");
     expect(run.foot?.party).toBe(g);
     expect(g.state).toBe("back");
+  });
+});
+
+describe("where they are, all the way there and back", () => {
+  it("is where the map shows them: at the door when somebody asks at the door, and never a jump to anywhere else", () => {
+    let asked = 0;
+    for (const seed of [2, 5]) {
+      const w = newWorld({ seed, hard: 1, chipped: false, first: "saved" });
+      w.t = 24 + 9;
+      w.calls = [];
+      const g = send(w, { people: athome(w).filter((p) => canGo(w, p) && p.id !== w.leader).slice(0, 3).map((p) => p.id), to: { kind: "place", id: "chemist", at: [0, 0] }, why: "medicine", how: "quietly", trouble: "call" })!, id = g.id, door = PLACE.chemist.stand;
+      town.raise(w.home);
+      const run = new Running(newGame(w), town, new Crowd(town.theirs, seed, town.areaAt(w.home.gate[0], w.home.gate[1]), offTheirGround([w.home.ring, ...Object.values(GROUNDS).map((x) => x.ring)])), null), at = () => run.moment(0, 0).out.find((o) => o.id === id);
+      run.act(`walk:${id}`);
+      let was = at()!, far = 0;
+      for (let i = 0; i < 3000 && run.w.parties.some((p) => p.id === id); i++) {
+        const c = asking(run.w), v = view(run), p = run.w.parties.find((q) => q.id === id)!;
+        if (c && Object.values(c.who).includes(id) && p.state === "there" && p.to.id === "chemist") {
+          asked++;
+          expect(Math.hypot(at()!.x - door[0], at()!.y - door[1])).toBeLessThan(12);
+        }
+        if (c) run.act(`answer:${c.id}:${Math.max(0, c.tags.findIndex((t) => t.best))}`);
+        const pace = v.tags.find((t) => /^foot:/.test(t.act) && t.best) ?? v.tags.find((t) => t.act === "foot:creep");
+        if (pace) run.act(pace.act);
+        else if (v.big.act && !v.big.off && v.big.act !== "foot:stop") run.act(v.big.act);
+        run.beat(0.05);
+        const now = at();
+        if (!now) break;
+        // running from something is the only thing that moves them more than a step or two at a time
+        if (!c && !asking(run.w)) far = Math.max(far, Math.hypot(now.x - was.x, now.y - was.y));
+        was = now;
+      }
+      expect(far).toBeLessThan(40);
+    }
+    expect(asked).toBeGreaterThan(1);
   });
 });

@@ -5,7 +5,7 @@ import { newIndoors } from "../game/indoors";
 import type { Game } from "../game/types";
 import type { Offer } from "../inside/offers";
 import { gridOf, straight } from "../inside/floor";
-import { about, busy, here, laden, personOf, roomIn, standing, threat, up } from "../inside/rules";
+import { about, busy, here, holding, laden, personOf, roomIn, standing, threat, up } from "../inside/rules";
 import type { Beat, Doing, Inside, Mate, PileOf, Role } from "../inside/types";
 import { hashSeed } from "../lineage/rng";
 import { hourOf } from "../world/calendar";
@@ -62,10 +62,12 @@ function teller(i: Inside, at: number | undefined, not?: string): Mate | null {
   return l.slice().sort((a, b) => straight(i.w, a.at, at) - straight(i.w, b.at, at))[0] ?? null;
 }
 
+/** Things nobody else would say for them. */
+const OWN_WORDS = new Set(["full", "got", "opened", "locked", "stuck", "cramped", "no_shot"]);
 /** Whatever mattered most this turn, whispered. `pointed`: what's been pointed out already, so nobody says it twice. */
 export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>): Whisper | null {
   const i = w.inside!, of = (is: Beat["is"]) => beats.filter((b) => b.is === is), say = (kind: string, b: Beat | null, more: Parameters<typeof filled>[1] = {}, bad = false): Whisper => {
-    const m = teller(i, b?.at, kind === "full" || kind === "got" || kind === "opened" ? undefined : b?.who), self = kind === "full" || kind === "got" || kind === "opened" || kind === "locked" ? b?.who : undefined;
+    const own = OWN_WORDS.has(kind), m = teller(i, b?.at, own ? undefined : b?.who), self = own ? b?.who : undefined;
     return { who: self ?? m?.who ?? null, words: filled(oneOf(w, i, kind, b?.id ?? 0, pointed), { ...(b?.who ? { who: w.people[b.who]?.name } : {}), ...(b?.at !== undefined && more.where === undefined ? { where: whereAt(i, b.at, m?.at ?? null) } : {}), ...more }), ...(bad ? { bad } : {}) };
   };
   const [lost] = of("lost"), [bitten] = of("bitten"), [hurt] = of("hurt"), [spotted] = of("spotted"), after = of("after"), [broke] = of("broke"), [arrive] = of("arrive"), woke = of("woke"), [wary] = of("wary"), [freed] = of("freed"), [ajar] = of("ajar").filter((b) => i.others.find((o) => o.id === b.id)?.seen);
@@ -99,7 +101,8 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
   if (seen.length) {
     const odd = seen.find((q) => q.o.kind === "guard") ?? seen.find((q) => q.o.is >= 2) ?? seen.find((q) => q.o.kind);
     if (odd) return say(odd.o.kind === "guard" ? "seen_guard" : odd.o.is >= 2 ? "seen_awake" : `seen_${odd.o.kind}`, odd.b);
-    return say(seen.length > 1 ? "seen_some" : "seen_one", seen[0].b, { n: inWords(seen.length) });
+    const said = say(seen.length > 1 ? "seen_some" : "seen_one", seen[0].b, { n: inWords(seen.length) });
+    return said && seen.length === 2 ? { ...said, words: said.words.replace("all of them", "both of them").replace("All facing", "Both facing") } : said;
   }
   if (warm.length) return { ...say(warm.length === 1 && warm[0].fails ? "warm_cold" : "warm", { ...of("warm")[0], at: undefined }, { n: inWords(warm.length) }), who: of("warm")[0].who ?? null };
   if (curious) return say("curious", curious);
@@ -111,7 +114,7 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
   if (opened) return say("opened", opened);
   if (down) return say("down", { ...down, who: undefined });
   if (thrown) return say("thrown", { ...thrown, at: thrown.to });
-  if (stuck) return say("stuck", stuck);
+  if (stuck) return say(stuck.of === "sight" ? "no_shot" : stuck.of ? "cramped" : "stuck", stuck);
   if (full) return say("full", full);
   const news = goodsInSight(i).filter((k) => !pointed.has(`p${k}`));
   if (news.length) {
@@ -165,16 +168,18 @@ export function bagged(i: Inside): string {
   const l = [amounts(all, 3), keys ? (keys > 1 ? `${inWords(keys)} key cards` : "a key card") : "", implants ? (implants > 1 ? `${inWords(implants)} implants` : "an implant") : "", papers ? "something to read" : ""].filter(Boolean);
   return l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`.replace(/( and .*) and /, "$1, and ") : (l[0] ?? "");
 }
+/** What anybody would say if you asked them whether to stand there. */
+const stands = (h: number, some: boolean) => (h > 0.65 ? "You'd manage." : h > 0.3 ? "It'd be close." : some ? "That's too many." : "Somebody'd get hurt.");
 export function insideLine(w: World): Words {
   const i = w.inside!, known = standing(i).filter((o) => o.seen && o.kind !== "guard"), guards = standing(i).filter((o) => o.seen && o.kind === "guard"), after = standing(i).filter((o) => o.is === 3).length, upNow = known.filter((o) => o.is === 2).length, stirring = known.filter((o) => o.is === 1).length, asleep = known.filter((o) => o.is === 0).length, have = bagged(i);
   const s = i.camp
     ? i.spotted.length ? "*They know you're here.*" : guards.some((o) => o.is >= 2) ? "*Somebody's heard something.*" : guards.length ? `${cap(inWords(guards.length))} of theirs that you've seen. ${guards.length > 1 ? "None of them has" : "They haven't"} seen you.` : "Nobody's seen you."
-    : after ? `*${cap(inWords(after))} of them ${after > 1 ? "are" : "is"} after you.*`
+    : after ? `*${cap(inWords(after))} of them ${after > 1 ? "are" : "is"} after you.* ${stands(holding(w), after > 1)}`
     : i.coming > 0 ? "*There are more on the stairs.*"
     : upNow ? `*${cap(inWords(upNow))} ${upNow > 1 ? "are" : "is"} awake*${asleep + stirring ? `, and ${inWords(asleep + stirring)} asleep` : ""}. Nobody's been seen.`
     : stirring ? `${cap(inWords(asleep + stirring))} asleep. ${stirring > 1 ? `${cap(inWords(stirring))} of them are` : "One of them's"} restless.`
     : asleep ? `**${cap(inWords(asleep))} asleep**, that you've seen.`
-    : i.turn ? "Nothing's heard you." : `At the door of ${i.called}. ${i.dark ? "Pitch black in there." : "Not much light in there."}`;
+    : i.killed ? "Nothing else moving." : i.turn ? "Nothing's heard you." : `At the door of ${i.called}. ${i.dark ? "Pitch black in there." : "Not much light in there."}`;
   // the first time anybody's taken in, and never again: `hands` is how much of it they've done
   const knows = w.flags.hands ?? 0;
   if (!w.opening && knows < 2 && !after && !upNow && (!knows || i.piles.some((p) => p.much > 0 && i.seen[p.at]))) return knows ? "**Touch a thing** to see what they could do." : "**Touch the floor** to send them there.";
@@ -194,7 +199,7 @@ export function insideView(g: Game, v: View): View {
   return {
     ...v, mode: "inside", clock: hourOf(w.t + 0.2 + i.turn * data.numbers.hour), line: ui.note ?? insideLine(w), rest: ui.note ?? insideLine(w), faces, tiles: null, facts: [], due: [], sheet: null, shut: null, dim: false, days: null,
     note: ui.said ? { who: ui.said.who, where: ui.said.who ? (w.people[ui.said.who]?.name ?? "") : "", words: ui.said.words, ...(ui.said.bad ? { bad: true } : {}) } : null,
-    tags, big: ui.run ? { what: "stop", word: "Hold on", act: "in:stop" } : { what: "step", word: going ? "Go on" : "Wait", act: "in:on" },
+    tags, big: ui.run ? { what: "stop", word: "Hold on", act: "in:stop" } : { what: "step", word: going ? "Go on" : standing(i).some((o) => o.is === 3) ? "Stand" : "Wait", act: "in:on" },
     small: ui.run ? null : ui.out ? { icon: "back", word: "Not yet", act: "in:out" } : { icon: "door", word: "Get out", act: "in:out" }, running: ui.run,
   };
 }

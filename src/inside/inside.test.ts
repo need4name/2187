@@ -7,12 +7,12 @@ import { ours } from "../world/people";
 import { newWorld } from "../world/start";
 import { send } from "../world/trips";
 import { GOODS, type World } from "../world/types";
-import { Own, playOut, type Manner } from "./bot";
+import { Own, playOut, STOPS, type Manner } from "./bot";
 import { lying } from "../world/calendar";
 import { beside, between, doorIs, gridOf, OPEN, reach, sees, SHUT, sides, sound, WALL } from "./floor";
-import { getOut, give, offersAt } from "./offers";
+import { getOut, give, offersAt, waysOut } from "./offers";
 import { layOut, spots } from "./plans";
-import { about, comeOut, goInside, guardSees, here, I, noise, outdoors, roundAhead, sight, standing, turn, underSky, wayTo, watched } from "./rules";
+import { about, busy, comeOut, goInside, guardSees, here, I, mine, noise, outdoors, roundAhead, sight, standing, turn, underSky, wayTo, watched } from "./rules";
 import { overTheWall, raided } from "./raid";
 import type { Inside } from "./types";
 
@@ -172,6 +172,106 @@ describe("who hears", () => {
       if (!felt) expect(i.others.filter((q, z) => before[z] < 2 && q.is >= 2).length).toBe(o.told.wakes);
     }
     expect(tried).toBeGreaterThan(10);
+  });
+  it("stops whoever was only walking along when they're told something new, and counts whoever isn't stopped", () => {
+    let struck = 0, louder = 0;
+    for (let k = 0; k < 20; k++) {
+      const w = there(["chemist", "surgery_perry", "store", "post"][k % 4], { seed: 60 + k }), i = w.inside!;
+      i.seen = i.seen.map(() => 1);
+      for (const o of i.others) o.seen = true;
+      for (const d of i.doors) if (d.lock < 90) d.lock = 0;
+      const asleep = standing(i).filter((o) => !o.is), far = i.piles.map((p) => p.at).sort((a, b) => Math.abs(b - mine(i)[0].at) - Math.abs(a - mine(i)[0].at))[0];
+      const off = offersAt(w, far, null).find((o) => o.id === "fill"), room = off && offersAt(w, off.orders[0].way[off.orders[0].way.length - 1] ?? 0, null).find((o) => o.id === "run");
+      if (!room || !asleep.length) continue;
+      give(w, room);
+      turn(w);
+      if (standing(i).some((o) => o.is === 3) || mine(i).filter((m) => m.way.length).length < 3) continue;
+      // one of them picked out: the other two go on running, and the tag says who'd hear that
+      const [one] = mine(i), alone = offersAt(w, one.at, one.who).concat(offersAt(w, far, one.who)).find((o) => o.id === "fill" || o.id === "creep");
+      if (alone) {
+        const quiet = mine(i).filter((m) => m !== one).map((m) => m.way);
+        mine(i).filter((m) => m !== one).forEach((m) => (m.way = []));
+        const hush = offersAt(w, far, one.who).find((o) => o.id === alone.id);
+        mine(i).filter((m) => m !== one).forEach((m, z) => (m.way = quiet[z]));
+        expect(alone.stops ?? []).toEqual([]);
+        if (hush && alone.told.wakes + alone.told.stirs + alone.told.comes > hush.told.wakes + hush.told.stirs + hush.told.comes) louder++;
+      }
+      // all of them told: whoever isn't wanted for it stands still, and nobody's in the way
+      for (const o of asleep.filter((q) => !q.down && q.is < 2)) {
+        const l = offersAt(w, o.at, null).find((q) => q.id === "strike");
+        if (!l) continue;
+        give(w, l);
+        const who = l.orders.map((q) => q.m.who);
+        for (const m of mine(i)) if (!who.includes(m.who)) expect(m.way).toEqual([]);
+        for (let z = 0; z < 30 && busy(i) && !struck; z++) if (turn(w).some((b) => b.is === "blow" && who.includes(b.who!))) struck++;
+        break;
+      }
+    }
+    expect(struck).toBeGreaterThan(0);
+    expect(louder).toBeGreaterThan(3);
+  });
+  it("says who'd get to them, with something after them, and is nearly always right", () => {
+    const right = { caught: 0, clear: 0 }, wrong = { caught: 0, clear: 0 };
+    for (let k = 0; k < 260; k++) {
+      const r = makeRng(hashSeed(k, "hunted")), w = there(PLACES[k % PLACES.length].id, { seed: 900 + k, n: r.int(1, 4) }), i = w.inside!;
+      for (const d of i.doors) if (d.lock < 90) Object.assign(d, { lock: 0, open: r.chance(0.7) });
+      for (let n = 0; n < 3; n++) {
+        const l = offersAt(w, r.int(0, i.w * i.h - 1), null).find((o) => o.id === "creep");
+        if (l) give(w, l);
+        for (let z = 0; z < 30 && busy(i); z++) turn(w);
+      }
+      const l = standing(i).filter((o) => o.kind !== "folk").sort((a, b) => ((a.id * 7919) % 101) - ((b.id * 7919) % 101)).slice(0, r.int(1, 4));
+      if (i.over || !l.length) continue;
+      l.forEach((o, z) => Object.assign(o, { is: 3, seen: true, prey: mine(i)[z % mine(i).length].who, calm: 9 }));
+      const out = r.chance(0.6), all = out ? waysOut(w) : offersAt(w, r.int(0, i.w * i.h - 1), null).filter((o) => !o.out && ["run", "walk", "creep"].includes(o.id));
+      if (!all.length) continue;
+      const o = r.pick(all), after = new Set(standing(i).filter((q) => q.is === 3).map((q) => q.id));
+      expect(o.note).toMatch(/gets? to you|clear of them|before they reach you/);
+      give(w, o);
+      let got = false;
+      for (let z = 0; z < 60 && !i.over && (out ? mine(i).length : busy(i)); z++) got = turn(w).some((b) => b.is === "blow" && b.who === undefined && after.has(b.id!)) || got;
+      (got === o.told.caught > 0 ? right : wrong)[o.told.caught ? "caught" : "clear"]++;
+    }
+    expect(right.caught + right.clear).toBeGreaterThan(120);
+    expect(wrong.caught / (wrong.caught + right.caught)).toBeLessThan(0.2);
+    expect(wrong.clear / (wrong.clear + right.clear)).toBeLessThan(0.1);
+  });
+  it("still keeps them to somebody in a hurry, who tells them something else before they've finished the last thing", () => {
+    let kept = 0, stuck = 0, done = 0;
+    for (let k = 0; k < 90; k++) {
+      const w = there(["chemist", "food_hanover", "surgery_perry", "store", "pub_high", "post"][k % 6], { seed: 100 + k }), i = w.inside!, r = makeRng(hashSeed(k, "hasty"));
+      for (const d of i.doors) if (d.lock < 90) d.lock = 0;
+      for (let n = 0; n < 30 && !i.over && mine(i).length; n++) {
+        const bags = i.piles.filter((p) => p.much > 0 && i.seen[p.at]), theirs = standing(i).filter((o) => o.seen), at = r.chance(0.4) && bags.length ? r.pick(bags).at : r.chance(0.25) && theirs.length ? r.pick(theirs).at : r.int(0, i.w * i.h - 1);
+        const l = offersAt(w, at, r.chance(0.35) ? r.pick(mine(i)).who : null).filter((o) => !o.out);
+        if (!l.length) continue;
+        const o = l[r.chance(0.7) ? 0 : r.int(0, l.length - 1)], was = new Map(theirs.map((q) => [q.id, q.is])), at_ = o.orders.map((q) => (q.job?.do === "strike" || q.job?.do === "shoot" ? q.job.on : -1));
+        give(w, o);
+        let fair = !standing(i).some((q) => q.is >= 2);
+        // as often as not they're told something else before it's done
+        for (let z = r.chance(0.5) ? r.int(1, 4) : 60; z > 0 && !i.over; z--) {
+          const jobs = new Map(mine(i).map((m) => [m.who, m.job])), beats = turn(w);
+          for (const [who, j] of jobs) {
+            const m = i.mates.find((q) => q.who === who)!;
+            if (j?.do !== "strike" || m.job || i.lost.includes(who)) continue;
+            // whoever was sent to put one down has done something about it, or says why not
+            const b = beats.filter((q) => q.who === who).map((q) => q.is);
+            expect(b.length > 0 || i.others.find((q) => q.id === j.on)!.down).toBeTruthy();
+            if (b.includes("stuck")) stuck++;
+            else done++;
+          }
+          if (beats.some((b) => ["seen", "after", "missed", "hurt"].includes(b.is)) || standing(i).some((q) => q.is === 3 || i.mates.some((m) => Math.hypot((q.at % i.w) - (m.at % i.w), ((q.at / i.w) | 0) - ((m.at / i.w) | 0)) <= I.warmth))) fair = false;
+          if (!busy(i) || beats.some((b) => STOPS.has(b.is))) break;
+        }
+        if (!fair || busy(i)) continue;
+        kept++;
+        const now = i.others.filter((q) => was.has(q.id) && !at_.includes(q.id)), woke = now.filter((q) => was.get(q.id)! < 2 && q.is >= 2).length;
+        expect(woke, `${i.place} ${o.id}`).toBeLessThanOrEqual(o.told.wakes);
+        expect(now.filter((q) => was.get(q.id) === 0 && q.is === 1).length, `${i.place} ${o.id}`).toBeLessThanOrEqual(o.told.stirs + o.told.wakes);
+      }
+    }
+    expect(kept).toBeGreaterThan(60);
+    expect(done).toBeGreaterThan(stuck * 3);
   });
 });
 

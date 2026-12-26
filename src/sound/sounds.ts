@@ -20,6 +20,8 @@ export const SOUNDS: Record<string, { many: number; loud: number; make: Maker }>
   // the string the day hangs on, given a pull
   sun: { many: 2, loud: 0.34, make: (s) => over(2.6, ...[0, 7, 12, 16].map((n, k): [Wave, number, number] => [pluck(noteHz(n + 12), 2.5, { bright: 0.35, seed: s * 7 + k }), k * 0.045, 1 - k * 0.12])) },
   off: { many: 1, loud: 0.12, make: () => over(0.2, [thump(170, 120, 0.03), 0, 1], [click(700, 0.01, 3), 0, 0.5]) },
+  // a tongue against the teeth, twice
+  tut: { many: 2, loud: 0.26, make: (s) => over(0.34, ...[0, 0.17].map((at, k): [Wave, number, number] => [mix(click(2150 + s * 120 - k * 160, 0.007, s + k * 5), click(1050, 0.01, s + 9), 0, 0.4), at, 1 - k * 0.15])) },
   // a thumb on a radio, and somebody breathing in
   call: { many: 2, loud: 0.3, make: (s) => over(0.62, [click(1900, 0.004, s), 0, 1], [swell(pass(hiss(0.4, s + 3), "band", 1900, 1.2), (t) => (t < 0.05 ? t * 20 : 1) * (0.75 + 0.25 * Math.sin(t * 90))), 0.02, 0.75], [click(1500, 0.005, s + 1), 0.42, 0.9]) },
   // ---- wood and iron

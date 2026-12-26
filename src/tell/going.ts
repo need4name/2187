@@ -168,7 +168,7 @@ export function partyPage(w: World, id: string): Sheet | null {
   const people = setOut(w, g), lead = people[0], there = lead && !lead.dead, got = there ? amounts(g.got) : "", tomorrow = dayOf(g.due) > dayOf(w.t), items: Choice[] = [], late = w.t > g.due + 0.5;
   if (!lead) return null;
   if (there) items.push({ icon: "walk", word: "Walk with them", says: "street by street", act: `walk:${id}`, best: true });
-  if (g.state !== "back") items.push({ icon: "home", word: "Call them home", says: w.radio ? "by radio" : "no way to reach them without one", act: `party:${id}:home`, off: !w.radio });
+  if (g.state !== "back") items.push({ icon: "home", word: "Call them home", says: w.radio ? "by radio" : "not without a radio", act: `party:${id}:home`, off: !w.radio });
   if (late && !isDark(w.t)) items.push({ icon: "eye", word: "Go and look for them", says: "somebody has to", act: `go:spot:${Math.round(standAt(g.to)[0])}:${Math.round(standAt(g.to)[1])}` });
   const blocks: Block[] = [
     { is: "faces", faces: people.map((p) => ({ who: p.id, name: p.name, says: there && state(w, p).bad ? state(w, p).says : p === lead ? "leads" : "", bad: there && state(w, p).bad, act: `open:person:${p.id}` })) },

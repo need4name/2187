@@ -1,13 +1,14 @@
 // Things to do about the dead besides going round them (bible 8.2): put down one that's asleep on its feet in the way,
-// throw something so that the ones awake go and look at it, or stand still and be ready for one that's wandering right
-// at them. Only offered when no way of going on is any good.
+// throw something so that the ones awake go and look at it, stand still and be ready for one that's wandering right at
+// them, or get one that's by itself to come over. Only offered when no way of going on is any good.
 // Pure, like the rest of the street.
-import { locate, straightWay, type Nav } from "../walk/nav";
+import { findRoute, locate, straightWay, type Nav } from "../walk/nav";
 import { atHome } from "./home";
 import { nearestOn } from "./lines";
+import { lengthOf } from "./lines";
 import { chased, lineAhead, near, whoHears } from "./plan";
 import { R } from "./rules";
-import { ears, listens, type Dead, type Going, type Street } from "./street";
+import { ears, hearsAt, listens, type Dead, type Going, type Street } from "./street";
 
 export type Trick =
   /** creep up to this one, and see to it before it wakes */
@@ -15,7 +16,11 @@ export type Trick =
   /** throw something over there: these will go and see what it was */
   | { is: "throw"; at: [number, number]; ids: number[] }
   /** stand very still, and see to this one when it gets to them */
-  | { is: "let"; id: number };
+  | { is: "let"; id: number }
+  /** click their tongue: just this one comes to see, and somebody's ready for it */
+  | { is: "call"; id: number }
+  /** another way altogether: so much longer, and mostly down this street */
+  | { is: "round"; way: number[]; more: number; by: string | null };
 
 const far = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
 
@@ -38,6 +43,19 @@ export function clatter(s: Street, x: number, y: number): Street {
     }),
   };
 }
+
+/** Would a small noise, only just loud enough, bring this one over and nobody else? */
+export function comesAlone(s: Street, nav: Nav, d: Dead): boolean {
+  const lead = s.people[0], loud = far(d.x, d.y, lead.x, lead.y) + 1;
+  if (loud > R.tricks.calls || listens(d) || d.kind === "hunts") return false;
+  if (s.dead.some((o) => o.id !== d.id && !o.inside && o.mood !== "down" && far(o.x, o.y, lead.x, lead.y) <= hearsAt(o, loud))) return false;
+  const way = findRoute(nav.theirs ?? nav, d.x, d.y, lead.x, lead.y)?.pts;
+  return !!way && lengthOf(way) <= loud * 1.6;
+}
+/** It heard that. It comes to see. */
+export const beckon = (s: Street, id: number): Street => ({
+  ...s, dead: s.dead.map((d) => (d.id === id ? { ...d, mood: "drawn" as const, heard: [s.people[0].x, s.people[0].y] as [number, number], goal: null, path: [], aim: null, quiet: 0, wait: R.startles, left: s.people[0].x < d.x } : d)),
+});
 
 /** Somewhere to throw it: clear of the way they mean to take, where whoever's in the way will hear it land, and won't come
  *  past your people to get to it. */
@@ -68,6 +86,9 @@ export function trickFor(s: Street, nav: Nav, going: Going): Trick | null {
   const move = l.filter((d) => d.mood === "wandering" && !listens(d)), at = move.length ? somewhere(s, nav, line, move) : null;
   if (at) return { is: "throw", at, ids: drawnTo(s, ...at).map((d) => d.id) };
   // nowhere to throw anything. If it's nearly on them anyway, somebody can be ready for it
-  const off = (d: Dead) => Math.min(...s.people.map((p) => far(p.x, p.y, d.x, d.y))), it = move.filter((d) => off(d) <= R.tooClose).sort((a, b) => off(a) - off(b))[0];
-  return it ? { is: "let", id: it.id } : null;
+  const off = (d: Dead) => Math.min(...s.people.map((p) => far(p.x, p.y, d.x, d.y))), nearest = move.sort((a, b) => off(a) - off(b));
+  if (nearest.length && off(nearest[0]) <= R.tooClose) return { is: "let", id: nearest[0].id };
+  // and if it's by itself it can be got to come over
+  const lone = nearest.find((d) => comesAlone(s, nav, d));
+  return lone ? { is: "call", id: lone.id } : null;
 }

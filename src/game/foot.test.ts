@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { atHome, type Home } from "../street/home";
-import { inSight } from "../street/plan";
+import { nearestOn } from "../street/lines";
+import { inSight, lineAhead, whoHears } from "../street/plan";
 import { R, type Pace } from "../street/rules";
-import { nearest } from "../walk/nav";
+import { findRoute, nearest } from "../walk/nav";
 import { cooking, sunOn } from "../world/calendar";
 import { GROUNDS, PLACE, PLACES } from "../world/content";
 import { apart } from "../world/land";
@@ -170,6 +171,77 @@ describe("walking them there", () => {
     expect(all.asked).toBeGreaterThan(15);
     expect(all.heard).toBeGreaterThan(3);
     expect(all.ends["for ever"] ?? 0).toBe(0);
+  });
+  it("never leaves anybody stood there: something can always be done, and every wait ends in something being said", () => {
+    const tricks = new Set<string>(), done: string[] = [];
+    let blocked = 0, longest = 0, rounds = 0;
+    for (let seed = 0; seed < 12; seed++) {
+      const s = stage(seed, [9, 10, 13][seed % 3]), f = sendTo(s, seed % 2 ? near[(seed * 7) % near.length].id : "chemist");
+      let sat = 0, throws = 0, k = 0;
+      f.goOn();
+      for (; k < 9000; k++) {
+        if (f.mode === "choosing") {
+          if (f.best) f.choose(f.best);
+          else if (f.chased) f.choose("run");
+          else if (f.trick && (f.trick.is !== "throw" || throws++ < 6)) {
+            const t = f.trick;
+            tricks.add(t.is);
+            if (t.is === "round") {
+              // the way they'd go is clear of everything they can see, and isn't the way they were going
+              rounds++;
+              expect(f.said!.and).toBeTruthy();
+              const was = new Set(whoHears(f.street, lineAhead(f.street, f.order!.going), "creep").dead);
+              expect(was.size).toBeGreaterThan(0);
+              f.trying("round");
+              expect([f.mode, f.order!.ok.dead.length]).toEqual(["walking", 0]);
+            } else f.trying(t.is);
+          } else {
+            blocked++;
+            f.wait();
+          }
+        }
+        // whatever they're standing about for, it comes to something
+        sat = f.mode === "waiting" ? sat + 1 : 0;
+        longest = Math.max(longest, f.order?.put === undefined ? 0 : sat);
+        if (sat > 700) f.choose("creep");
+        if (!f.going) break;
+        const came = f.tick();
+        s.w.t += STEP_HOURS;
+        if (came) break;
+      }
+      done.push(k < 9000 ? "done" : `${seed} never got anywhere`);
+    }
+    expect(done.filter((x) => x !== "done")).toEqual([]);
+    expect(longest).toBeLessThanOrEqual(R.tricks.patience / R.tick + 2);
+    expect([...tricks].length).toBeGreaterThan(2);
+    expect(blocked).toBeLessThan(12);
+  });
+  it("stops waiting for one that's dropped, dozed off, gone, or isn't coming", () => {
+    const s = stage(2, 13), f = sendTo(s, "chemist");
+    f.goOn();
+    for (let k = 0; k < 400; k++) f.tick();
+    const { x, y } = f.lead, one = { ...f.street.dead[0], id: 77, x: x + 12, y, spot: [x + 12, y] as [number, number], goal: null, path: [], aim: null, inside: false, kind: undefined }, order = f.order ?? { to: [x + 60, y] as [number, number], along: null, going: { walk: findRoute(town.nav, x, y, x + 60, y)!, at: 0, pace: "creep" as const }, ok: { dead: [], nests: [] }, told: null, insist: false, low: 0 };
+    const after = (now: object, line: string) => {
+      f.street = { ...f.street, dead: [{ ...one, ...now }] };
+      f.order = { ...order, going: { ...order.going, walk: { ...order.going.walk, total: 60 } as never }, put: 77, since: 0 };
+      f.mode = "waiting";
+      let k = 0;
+      while (f.mode === "waiting" && k++ < 400) f.tick();
+      expect(f.mode).toBe("choosing");
+      expect(f.order!.put).toBeUndefined();
+      expect(f.said!.line === line || line === "", `${f.said!.line}: ${f.said!.says}`).toBe(true);
+      return k;
+    };
+    expect(after({ mood: "down", wait: 900 }, "dropped")).toBeLessThan(3);
+    expect(after({ mood: "asleep" }, "dozed")).toBeLessThan(3);
+    expect(after({ mood: "wandering", x: x + 40, wait: 900 }, "went")).toBeLessThan(3);
+  });
+  it("finds another road when there's somewhere it mustn't go", () => {
+    const h = stage(1, 12).w.home, to = PLACE.chemist.stand, straight = findRoute(town.nav, h.gate[0], h.gate[1], to[0], to[1])!.pts, mid = Math.floor(straight.length / 4) * 2, spot = { x: straight[mid], y: straight[mid + 1], r: 14 };
+    const round = findRoute(town.nav, h.gate[0], h.gate[1], to[0], to[1], [spot])!.pts;
+    expect(nearestOn(straight, spot.x, spot.y).d).toBeLessThan(0.1);
+    expect(nearestOn(round, spot.x, spot.y).d).toBeGreaterThan(9);
+    expect(round.slice(-2).map(Math.round)).toEqual(straight.slice(-2).map(Math.round));
   });
   it("brings them home the way they went, in through the gate", () => {
     const all = nothing();

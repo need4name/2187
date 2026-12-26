@@ -56,6 +56,8 @@ export interface Job {
   do: Doing;
   on: number; // a pile, a door, one of them, a thing, a use or a tile, depending
   turns: number;
+  /** somebody was stood where they meant to be, so they've gone round to the next spot along */
+  again?: boolean;
 }
 /** One of yours. */
 export interface Mate {

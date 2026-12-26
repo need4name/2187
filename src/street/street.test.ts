@@ -9,7 +9,7 @@ import { choices, foretell, inSight, whoHears } from "./plan";
 import { R, type Pace } from "./rules";
 import { cooked, ears, hearsAt, inTheSun, kindOf, listensToday, step, sunKind, whereabouts, worth, type Dead, type Going, type Kind, type Nest, type Street } from "./street";
 import scene from "./testing/on_foot.json";
-import { clatter, trickFor } from "./tricks";
+import { beckon, clatter, comesAlone, trickFor } from "./tricks";
 import { hearing, roughly } from "./words";
 
 // the real map the game plays on, and the agreed picture of being out on foot (art/ui/on_foot.png) laid out on it: these
@@ -292,9 +292,9 @@ describe("doing something about them", () => {
     let tried = 0;
     for (const u of [16, 22, 28, 34]) {
       const [x, y] = along(bare([]), u), s = bare([{ x, y }]), straight: Going = { walk: makeWalk(findRoute(nav, lead.x, lead.y, ...to)!.pts, []), at: 0, pace: "creep" }, t = trickFor(s, nav, straight);
-      if (!t) continue;
+      if (t?.is !== "throw") continue;
       tried++;
-      expect(t).toMatchObject({ is: "throw", ids: [0] });
+      expect(t.ids).toEqual([0]);
       let now = clatter(s, ...(t as { at: [number, number] }).at);
       expect(now.dead[0].mood).toBe("drawn");
       for (let k = 0; k < 400 && now.dead[0].mood === "drawn"; k++) now = step(now, nav, null).street;
@@ -311,6 +311,20 @@ describe("doing something about them", () => {
     expect(t).not.toBe(null);
     if (t!.is === "throw") expect(Math.hypot(t!.at[0] - lead.x, t!.at[1] - lead.y)).toBeGreaterThan(R.tricks.lands[0] - 1);
     else expect(t).toEqual({ is: "let", id: 0 });
+  });
+  it("calls one over only if it's by itself, and then only that one comes", () => {
+    const at = along(bare([]), 30), it_ = { x: at[0], y: at[1] }, alone = bare([it_]);
+    expect(comesAlone(alone, nav, alone.dead[0])).toBe(true);
+    // not with another as near, nor with one that listens anywhere about, nor from a long way off, nor one that would tell the rest
+    const other = along(alone, 24), two = bare([it_, { x: other[0], y: other[1] }]), ear = bare([it_, { x: other[0], y: other[1], kind: "ear" }]), off = along(alone, R.tricks.calls + 20), far = bare([{ x: off[0], y: off[1] }]), one = bare([{ ...it_, kind: "ear" }]);
+    for (const s of [two, ear, far, one]) expect(comesAlone(s, nav, s.dead[0])).toBe(false);
+    // one fast asleep a good way off sleeps on
+    const asleep = bare([it_, { x: lead.x - 26, y: lead.y + 4, mood: "asleep" }]);
+    expect(comesAlone(asleep, nav, asleep.dead[0])).toBe(true);
+    let now = beckon(asleep, 0);
+    for (let k = 0; k < 400 && Math.hypot(now.dead[0].x - lead.x, now.dead[0].y - lead.y) > R.tricks.reach; k++) now = step(now, nav, null).street;
+    expect(Math.hypot(now.dead[0].x - lead.x, now.dead[0].y - lead.y)).toBeLessThanOrEqual(R.tricks.reach);
+    expect(now.dead.map((d) => d.mood)).toEqual(["drawn", "asleep"]);
   });
   it("one that listens isn't taken in, but the rest are, and it passes the word", () => {
     const s = bare([{ x: lead.x + 20, y: lead.y - 20, kind: "ear" }, { x: lead.x + 24, y: lead.y - 14 }, { x: lead.x + 20, y: lead.y - 20 - R.tricks.clatter - 6 }]), now = clatter(s, lead.x + 20, lead.y - 12);

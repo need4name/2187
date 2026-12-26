@@ -104,6 +104,8 @@
     "ajar": ["They've seen that door's open.", "Somebody left that door. Was it you? They're going to look.", "He knows he shut that."],
     "spotted": ["We've been seen!", "They're looking right at us!", "They know. They know we're here."],
     "stuck": ["Can't get past.", "It's in the way."],
+    "no_shot": ["Can't see it now.", "Lost it. No shot from here."],
+    "cramped": ["Budge up. I can't get to it.", "Can't reach from here.", "There's no room. Somebody shift."],
     "there": ["All right. What now?", "Slowly, now.", "Don't touch anything you don't have to.", "Keep an eye on them."],
     "freed": [
       "There {who} is. No laces, and a blanket, and a mug. They gave {who} a mug.",

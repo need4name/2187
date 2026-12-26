@@ -41,6 +41,8 @@ type Level = 0 | 1 | 2 | 3;
 interface Drawn extends Sprite {
   level: Level;
 }
+/** how much of a phone somebody talking and a row of tags take up, along the bottom, in points */
+const CARDS = 210;
 export class Board {
   floor: Floor | null = null;
   private ground: Art | null = null;
@@ -57,6 +59,9 @@ export class Board {
   private y = 0;
   private k = 3;
   private placed = false;
+  /** how long it's been open, and what it was last fitted to: turned round, or before the screen's settled, it's put down afresh */
+  private open = 0;
+  private fitted = "";
   private held = true;
   looks: Record<string, Look> = {};
 
@@ -68,6 +73,7 @@ export class Board {
     this.floor = f;
     if (!f) {
       this.placed = false;
+      this.open = 0;
       this.ground = null;
       this.drawn = "";
       this.rings = [];
@@ -75,6 +81,7 @@ export class Board {
     }
     if (!same) {
       this.placed = false;
+      this.open = 0;
       this.rings = [];
       this.at = 9;
     } else if (f.turn !== was.turn) {
@@ -134,7 +141,7 @@ export class Board {
   // ------------------------------------------------------------------------------------------ where it is on screen
   /** As big as there's room for: never smaller than the interface's own pixel, never more than twice it. */
   private size(cam: Camera): number {
-    const f = this.floor!, { w, h } = sizeOf(f), side = cam.covered.left > 0, room = side ? { w: cam.free.w - 372 * cam.dpr, h: cam.free.h - 12 * cam.dpr } : { w: cam.free.w, h: cam.free.h - 210 * cam.dpr };
+    const f = this.floor!, { w, h } = sizeOf(f), side = cam.covered.left > 0, room = side ? { w: cam.free.w - 372 * cam.dpr, h: cam.free.h - 12 * cam.dpr } : { w: cam.free.w, h: cam.free.h - CARDS * cam.dpr };
     let k = cam.s;
     while (k + 1 <= cam.s * 2 && (k + 1) * w <= room.w && (k + 1) * h <= room.h) k++;
     return k;
@@ -142,13 +149,17 @@ export class Board {
   private place(cam: Camera, dt: number): boolean {
     const f = this.floor!, { w, h } = sizeOf(f), side = cam.covered.left > 0, k = (this.k = this.size(cam)), W = w * k, H = h * k, free = cam.free, up = side ? 0 : cam.standing.above * cam.dpr, m = 4 * cam.dpr, room = { x0: free.x - free.w / 2, x1: free.x + free.w / 2 - (side ? 360 * cam.dpr : 0), y0: free.y - free.h / 2, y1: free.y + free.h / 2 - up };
     const at = (f.middle.length ? f.middle : [0]).map((t) => corner(f.w, t)), mid = (l: number[], most: number) => (Math.max(...l) - Math.min(...l) + T * 3) * k > most ? l[0] + T / 2 : (Math.max(...l) + Math.min(...l) + T) / 2; // both of them if they'll fit, or else what you touched
+    const fitted = `${k} ${cam.W} ${cam.H} ${side}`;
+    this.open += dt;
+    if (fitted !== this.fitted || (this.held && this.open < 0.4)) this.placed = false;
+    this.fitted = fitted;
     // it only moves if it has to: a card coming and going below shouldn't have the floor sliding about
-    const fit = (long: number, a: number, b: number, focus: number, now: number) => {
-      if (long + m * 2 <= b - a) return this.placed ? Math.max(a + m, Math.min(b - m - long, now)) : (a + b - long) / 2;
+    const fit = (long: number, a: number, b: number, focus: number, now: number, soon = 0) => {
+      if (long + m * 2 <= b - a) return this.placed ? Math.max(a + m, Math.min(b - m - long, now)) : Math.max(a + m, (a + b - soon - long) / 2);
       const at = now + focus * k, slack = (b - a) * 0.22, to = this.placed ? now + Math.max(0, a + slack - at) - Math.max(0, at - b + slack) : (a + b) / 2 - focus * k;
       return Math.max(b - m - long, Math.min(a + m, to));
     };
-    const x = fit(W, room.x0, room.x1, mid(at.map((p) => p[0]), room.x1 - room.x0), this.x), y = fit(H, room.y0, room.y1, mid(at.map((p) => p[1]), room.y1 - room.y0), this.y);
+    const x = fit(W, room.x0, room.x1, mid(at.map((p) => p[0]), room.x1 - room.x0), this.x), y = fit(H, room.y0, room.y1, mid(at.map((p) => p[1]), room.y1 - room.y0), this.y, side ? 0 : Math.max(0, CARDS * cam.dpr - up)); // it starts clear of where they'll be
     if (!this.placed) {
       this.x = x;
       this.y = y;

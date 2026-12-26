@@ -166,7 +166,10 @@ export class Running {
     if (!f || asking(this.w)) return;
     if (what === "creep" || what === "walk" || what === "run") f.choose(what as Pace);
     else if (what === "wait") f.wait();
-    else if (what === "put" || what === "let") f.trying(what);
+    else if (what === "put" || what === "let" || what === "call" || what === "round") {
+      if (f.trick?.is === "call") this.heard.push({ what: "tut" });
+      f.trying(what);
+    }
     else if (what === "throw") {
       if (f.trick?.is === "throw") this.heard.push({ what: "tin", pan: clamp((f.trick.at[0] - f.lead.x) / 40, -0.8, 0.8), far: 0.3 });
       f.trying("throw");
@@ -460,7 +463,8 @@ export class Running {
     for (const p of w.parties) {
       const people = partyPeople(w, p), t = this.tracks.all.get(p.id);
       if (!people.length || !t) continue;
-      const me = f?.party === p ? f : null, d = me ? 0 : this.tracks.at(w, p, g.ahead), [x, y] = me?.lead && me.mode !== "there" ? [me.lead.x, me.lead.y] : placeAt(t.line, d);
+      // at a door they're wherever the road brought them, whoever's walking them
+      const me = f?.party === p ? f : null, walked = !!me?.lead && me.mode !== "there", d = walked ? 0 : this.tracks.at(w, p, g.ahead), [x, y] = walked ? [me!.lead.x, me!.lead.y] : placeAt(t.line, d);
       out.push({ id: p.id, who: me?.lead?.who ?? people[0].id, x, y, d, back: p.state === "back", inside: p.state === "there" && p.to.kind !== "spot", late: w.t > p.due + 0.5 });
       if (close && !me) bodies.push(...this.groupBodies(p));
       if (this.dark && !(p.state === "there" && p.to.kind === "place")) lights.push({ x, y, r: 26 });

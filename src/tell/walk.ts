@@ -28,9 +28,10 @@ export function walkView(g: Game, f: Foot, v: View): View {
     return { icon: pace, word: WORD[pace], says: t.says, act: `foot:${pace}`, bad: t.bad, best: f.best === pace };
   }) : [];
   // what could be done about whoever's in the way, when none of those is any good
-  if (f.trick && f.trick.is !== "throw") {
+  if (f.trick?.is === "round") tags.push({ icon: "round", word: "Go round", says: f.trick.by ? `by ${f.trick.by}` : "another way", act: "foot:round", best: true });
+  else if (f.trick && f.trick.is !== "throw") {
     const by = f.striker(f.trick.id);
-    if (by) tags.push({ icon: "blade", word: f.trick.is === "put" ? "Put it down" : "Let it come", says: `${w.people[by.who].name}. ${cap(likely(by.odds))}`, act: `foot:${f.trick.is}`, best: by.odds >= 0.6 });
+    if (by) tags.push({ icon: f.trick.is === "call" ? "talk" : "blade", word: f.trick.is === "put" ? "Put it down" : f.trick.is === "call" ? "Call it over" : "Let it come", says: `${w.people[by.who].name}. ${cap(likely(by.odds))}`, act: `foot:${f.trick.is}`, best: by.odds >= 0.6 });
   } else if (f.trick) tags.push({ icon: "throw", word: "Throw something", says: f.trick.ids.length === 1 ? "it'll go and look" : "they'll go and look", act: "foot:throw", best: true });
   const extra: Choice[] = f.mode === "still" && !f.chased ? [{ icon: "wait", word: "Wait here", says: "stay low", act: "foot:wait" }, ...(out ? [{ icon: "home", word: "Leave them to it", says: "go up, and look on", act: "above" }] : [])] : [];
   return {

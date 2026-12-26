@@ -6,12 +6,12 @@ import { keepClear } from "../street/clear";
 import { atHome, lookout, type Home } from "../street/home";
 import { extend, lengthOf, nearestOn, payOut, upTo } from "../street/lines";
 import { R, type Pace } from "../street/rules";
-import { ears, step, worth, type Dead, type Going, type Happened, type Kind, type Nest, type Person, type Street } from "../street/street";
-import { clatter, trickFor, type Trick } from "../street/tricks";
+import { ears, hearsAt, step, worth, type Dead, type Going, type Happened, type Kind, type Nest, type Person, type Street } from "../street/street";
+import { beckon, clatter, comesAlone, trickFor, type Trick } from "../street/tricks";
 import { inWords, roughly, say, type Said, type Line } from "../street/words";
 import type { Tag } from "../street/plan";
-import { alongRoute, findRoute, locate } from "../walk/nav";
-import { makeWalk } from "../walk/walker";
+import { alongRoute, findRoute, locate, type Off } from "../walk/nav";
+import { makeWalk, pointAlong } from "../walk/walker";
 import { dayOf, isDark, outIn, sunOn } from "../world/calendar";
 import { RUN } from "../world/bell";
 import { put } from "../world/calls";
@@ -24,6 +24,7 @@ import { clamp, dice, inTurn } from "../world/dice";
 import { strikeOdds } from "../inside/rules";
 import type { Other } from "../inside/types";
 import { partyPeople, quiet as quietness } from "../world/places";
+import { cap } from "../world/words";
 import { streetAt } from "../world/streets";
 import { arrive, hoursTo, roadOdds, standAt } from "../world/trips";
 import type { For, P, Party, World } from "../world/types";
@@ -35,6 +36,9 @@ const SEEN = seen as unknown as Record<string, string[]>;
 /** what the one in front says about whoever's up ahead */
 const AHEAD = new Set<Said["line"]>(["ahead", "sleeping", "big", "quick", "sunned", "walker", "burner", "hunter"]);
 const STILL_SO = new Set<Said["line"]>(["asleep", "stirring", "woken", "close", "heard", "woke", "worse", "still"]);
+const WALKS = 640; // how far they get in an hour
+const BARELY = 40; // no longer than this, and it's the same road, only wider of them
+const UP_TO_IT = 0.55; // how likely it has to be before anybody'd suggest it
 const STRAIGHTENS = 1.5, STAYS_LOW = 30, AT_THE_DOOR = 4, PASSING = 100;
 const GATHER = 260, AGAIN = 100; // how far round them the dead are looked after, and how far they go before that's looked at again
 const APART = 11, ROOM = 30;
@@ -44,8 +48,8 @@ export const STEP_HOURS = (R.tick * R.dayRuns) / 3600;
 interface Order {
   /** where they're bound for */
   to: [number, number];
-  /** going home: the way they came, to be followed back; otherwise they find their own way */
-  back: number[] | null;
+  /** a way they're to keep to: going home, the way they came; or another way round. Otherwise they find their own */
+  along: number[] | null;
   going: Going;
   /** the ones you chose to be heard by */
   ok: { dead: number[]; nests: number[] };
@@ -55,14 +59,19 @@ interface Order {
   insist: boolean;
   /** the step they last went quiet by themselves */
   low: number;
-  /** one asleep in the way that they're creeping up on, or one wandering at them that they're standing still for */
+  /** one asleep in the way that they're creeping up on, or one coming at them that they're standing still for */
   put?: number;
+  /** the step they began to stand still for it */
+  since?: number;
 }
 /** One of the dead that won't be getting up. */
 export type Down = { x: number; y: number; rags: number; left: boolean };
 /** the one they crept up on wasn't as fast asleep as it looked */
 const WOKE_ME = ["It was awake. I'd swear it was waiting. It's got my arm.", "It turned its head just as I swung. It's got hold of me."];
 const WOKE = ["It was awake. It's got hold of {b}.", "It turned its head just as {b} swung. Now it's got {b} by the coat."];
+/** the one they stood and waited for came on quicker than it looked */
+const CAME_ME = ["I swung too soon. It's got my arm.", "They're quicker close to. It's got hold of me."];
+const CAME = ["{b} swung too soon. It's got hold of {b}.", "They're quicker close to. It's got {b} by the coat."];
 export type FootMode = "still" | "choosing" | "walking" | "waiting" | "there" | "gone";
 /** What came of a step that the rest of the game has to deal with. */
 export type Came = "caught" | "there" | "home" | null;
@@ -82,6 +91,12 @@ export class Foot {
   /** put down since anybody last asked: where they fell */
   felled: Down[] = [];
   private woke: string | null = null;
+  /** it was up already: they'd stood and waited for it */
+  private waited = false;
+  /** how many were in the way when they last stopped */
+  private blocked = 1;
+  /** where they've turned away from this time out: no use going round by there */
+  private barred: Off[] = [];
   /** what somebody says about what was in the last one */
   private found: Said | null = null;
   said: Said | null = null;
@@ -224,16 +239,16 @@ export class Foot {
     this.said = null;
     this.sayFor = 0;
   }
-  private plan(to: P, back: number[] | null): Going["walk"] | null {
+  private plan(to: P, along: number[] | null): Going["walk"] | null {
     const s = this.street, lead = s.people[0];
     let way: number[] | null;
-    if (back) {
-      const from = nearestOn(back, lead.x, lead.y);
+    if (along) {
+      const from = nearestOn(along, lead.x, lead.y);
       way = extend([lead.x, lead.y], from.x, from.y);
-      let along = 0;
-      for (let i = 0; i + 3 < back.length; i += 2) {
-        along += Math.hypot(back[i + 2] - back[i], back[i + 3] - back[i + 1]);
-        if (along > from.at) way = extend(way, back[i + 2], back[i + 3]);
+      let far = 0;
+      for (let i = 0; i + 3 < along.length; i += 2) {
+        far += Math.hypot(along[i + 2] - along[i], along[i + 3] - along[i + 1]);
+        if (far > from.at) way = extend(way, along[i + 2], along[i + 3]);
       }
     } else way = findRoute(this.nav, lead.x, lead.y, to[0], to[1])?.pts ?? null;
     if (!way) return null;
@@ -261,25 +276,47 @@ export class Foot {
       this.said = said;
       return null;
     }
-    const o = this.order, walk = this.plan(o.to, o.back) ?? o.going.walk;
+    const o = this.order, walk = this.plan(o.to, o.along) ?? o.going.walk;
     o.going = walk === o.going.walk ? o.going : { ...o.going, walk, at: 0 };
     const three = choices(this.street, this.nav, o.going);
     this.mode = "choosing";
     this.tags = three.tags;
     this.best = three.best;
-    this.trick = three.best ? null : trickFor(this.street, this.nav, o.going);
-    this.said = this.whatNow(o.going, said, three.best);
+    this.trick = three.best || chased(this.street) ? null : this.something(o);
+    if (!three.best) this.blocked = Math.max(1, whoHears(this.street, lineAhead(this.street, o.going), "creep").dead.length);
+    this.said = this.whatNow(o.going, said?.line === "now" && !three.best ? null : said, three.best);
     // no need to say they might move on, when there's something to be done about them
-    if (this.trick && this.said) this.said = { ...this.said, and: undefined };
+    if (this.trick && this.said) this.said = { ...this.said, and: this.trick.is === "round" ? (this.trick.more < BARELY ? say(this.street.people, "roundIt", { n: this.blocked }) : say(this.street.people, "couldRound", { in: this.trick.by ? ` by ${this.trick.by}` : "", count: longer(this.trick.more) })).says : undefined };
     return null;
+  }
+  /** What they could do about whoever's in the way, if there's anybody up to it; or else go another way. */
+  private something(o: Order): Trick | null {
+    const t = trickFor(this.street, this.nav, o.going);
+    return t && (t.is === "throw" || t.is === "round" || (this.striker(t.id)?.odds ?? 0) >= UP_TO_IT) ? t : (this.round_(o) ?? t);
+  }
+  /** Another road altogether, clear of everything they can see and everywhere they've already turned away from. */
+  private round_(o: Order): Trick | null {
+    const s = this.street, { x, y } = this.lead, loud = R.heard.creep * (s.loud ?? 1);
+    const them = near(s).filter((d) => inSight(s, d)).map((d): Off => ({ x: d.x, y: d.y, r: Math.max(hearsAt(d, loud), R.bumps) + 3 }));
+    const way = findRoute(this.nav, x, y, o.to[0], o.to[1], [...them, ...this.barred])?.pts, walk = way && this.plan(o.to, way);
+    if (!walk) return null;
+    const more = walk.total - o.going.walk.total;
+    if (more > R.tricks.round || !nobody(whoHears(s, lineAhead(s, { walk, at: 0, pace: "creep" }), "creep"))) return null;
+    // what it's called: whichever road most of it goes down that the straight way doesn't
+    const names = new Map<string, number>(), was = o.going.walk.pts;
+    for (let at = 0; at < walk.total; at += 12) {
+      const [px, py] = pointAlong(walk, at), on = nearestOn(was, px, py).d > 16 ? streetAt(px, py, 30)?.name : null;
+      if (on) names.set(on, (names.get(on) ?? 0) + 1);
+    }
+    return { is: "round", way, more: Math.max(0, more), by: [...names].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null };
   }
   private nextBit = (line: number[], ahead = R.looksAhead) => upTo(line, lengthOf(lineAhead(this.street, null)) + ahead);
   /** Set out for somewhere: straight off if they can do it without being heard, or stop and ask. */
-  private setOut(to: P, back: number[] | null, insist = false) {
+  private setOut(to: P, along: number[] | null, insist = false) {
     this.tune();
-    const walk = this.plan(to, back), s = this.street;
+    const walk = this.plan(to, along), s = this.street;
     if (!walk || walk.total < 0.5) return;
-    const going: Going = { walk, at: 0, pace: "walk" }, order: Order = { to, back, going, ok: { dead: [], nests: [] }, told: null, insist, low: -STAYS_LOW };
+    const going: Going = { walk, at: 0, pace: "walk" }, order: Order = { to, along, going, ok: { dead: [], nests: [] }, told: null, insist, low: -STAYS_LOW };
     const off = (pace: Pace) => {
       this.order = { ...order, going: { ...going, pace } };
       this.mode = "walking";
@@ -344,9 +381,21 @@ export class Foot {
   trying(is: Trick["is"]) {
     const { trick: t, order: o, street: s } = this;
     if (!t || t.is !== is || !o || (this.mode !== "choosing" && this.mode !== "waiting")) return;
-    if (t.is === "let") {
+    if (t.is === "round") {
+      const by = new Set(whoHears(s, lineAhead(s, o.going), "creep").dead);
+      this.barred.push(...near(s).filter((d) => by.has(d.id)).map((d) => ({ x: d.x, y: d.y, r: R.heard.creep + 3 })));
+      this.hush = true;
+      this.said = null;
+      return this.setOut(o.to, t.way);
+    }
+    if (t.is === "let" || t.is === "call") {
+      const d = s.dead.find((q) => q.id === t.id);
+      if (d && (t.is === "call" || comesAlone(s, this.nav, d))) this.street = beckon(s, t.id);
+      this.tags = null;
+      this.trick = null;
       this.wait();
-      this.order = { ...o, put: t.id };
+      this.order = { ...o, put: t.id, since: this.steps };
+      this.pass(say(s.people, t.is === "call" ? "called" : "stand"));
       return;
     }
     if (t.is === "put") {
@@ -370,6 +419,7 @@ export class Foot {
     learn(p, "fighting", 0.04);
     if (!sure) {
       this.woke = by.who;
+      this.waited = d.mood !== "asleep";
       this.street = { ...this.street, dead: this.street.dead.map((q) => (q === d ? { ...q, mood: "after" as const, heard: [this.lead.x, this.lead.y] as [number, number], quiet: 0, wait: 0 } : q)) };
       return false;
     }
@@ -426,7 +476,7 @@ export class Foot {
   // ------------------------------------------------------------------------------ a step of the clock
   private closeBy(): number[] {
     const s = this.street, out = s.people.filter((p) => !atHome(s.home, p.x, p.y));
-    return near(s).filter((d) => (d.mood === "wandering" || d.mood === "back" || d.mood === "drawn") && !d.inside && out.some((p) => Math.hypot(p.x - d.x, p.y - d.y) < R.tooClose)).map((d) => d.id);
+    return near(s).filter((d) => (d.mood === "wandering" || d.mood === "back" || d.mood === "drawn") && !d.inside && d.id !== this.order?.put && out.some((p) => Math.hypot(p.x - d.x, p.y - d.y) < R.tooClose)).map((d) => d.id);
   }
   /** The one who listens hears a houseful your people didn't know about. */
   private listen(): Said | null {
@@ -454,7 +504,7 @@ export class Foot {
     let order = this.order, hushed = false;
     // near enough to the one they're creeping up on, or it's near enough to them
     const put = order?.put === undefined ? undefined : before.dead.find((d) => d.id === order!.put);
-    if (order && put && (put.mood === "asleep" || put.mood === "wandering") && before.people.some((p) => Math.hypot(put.x - p.x, put.y - p.y) <= R.tricks.reach)) {
+    if (order && put && (put.mood === "asleep" || put.mood === "wandering" || put.mood === "drawn") && before.people.some((p) => Math.hypot(put.x - p.x, put.y - p.y) <= R.tricks.reach)) {
       if (!this.strike(put.id)) {
         this.mode = "still";
         this.order = null;
@@ -485,7 +535,7 @@ export class Foot {
         let h = soon(line, order.going.pace);
         if (!nobody(h)) {
           // they go wide of them if there's room, and quietly if that's enough; if it isn't, they stop before it happens
-          const walk = this.plan(order.to, order.back);
+          const walk = this.plan(order.to, order.along);
           if (walk) {
             order = { ...order, going: { ...order.going, walk, at: 0 } };
             line = lineAhead(before, order.going);
@@ -565,14 +615,26 @@ export class Foot {
       return this.hearThem();
     }
     if (this.mode === "waiting") {
-      const close = this.closeBy();
+      const close = this.closeBy(), o = this.order;
+      if (o?.put !== undefined) {
+        // the one they're standing still for: it's coming, or it isn't
+        const it = street.dead.find((d) => d.id === o.put), off = it ? Math.min(...people.map((p) => Math.hypot(p.x - it.x, p.y - it.y))) : Infinity;
+        const why: Line | null = !it || it.inside ? "went" : it.mood === "down" ? "dropped" : it.mood === "asleep" ? "dozed" : it.mood === "wandering" && off > R.tooClose * 1.6 ? "went" : this.steps - (o.since ?? 0) > R.tricks.patience / R.tick ? "stays" : null;
+        if (why) {
+          this.order = { ...o, put: undefined };
+          return this.ask(say(people, why, { n: 1 }));
+        }
+      }
       if (close.some((id) => !this.close.includes(id))) return this.ask(say(people, "close"));
       this.close = close;
-      if (this.order && this.steps % 5 === 0) {
-        const three = choices(street, this.nav, this.order.going);
+      if (o && o.put === undefined && this.steps % 5 === 0) {
+        const three = choices(street, this.nav, o.going), had = this.best;
+        // there's a gap: they don't stand and watch it close again
+        if (three.best && !had && !chased(street)) return this.ask(say(people, "now", { n: this.blocked }));
         this.tags = three.tags;
         this.best = three.best;
-        this.trick = three.best || chased(this.street) || this.street.dead.some((d) => d.mood === "drawn") ? null : trickFor(this.street, this.nav, this.order.going);
+        if (three.best || chased(street) || street.dead.some((d) => d.mood === "drawn")) this.trick = null;
+        else if (this.steps % 20 === 0 || !this.trick) this.trick = this.steps % 20 === 0 ? this.something(o) : trickFor(street, this.nav, o.going);
       }
     }
     return chased(street) ? null : this.hearThem();
@@ -645,8 +707,8 @@ export class Foot {
     const m = Math.max(n, Math.round(them.reduce((k, d) => k + worth(d), 0))), bigs = them.filter((d) => d.kind === "big").length;
     const c = put(w, "caught", { party: g.id, where: `{a}, ${on ? `on ${on}` : "out there"}`, who: { a: g.people[0], n: String(n), m: String(m), ...roadOdds(w, g, m) } });
     if (c && this.woke) {
-      const by = this.w.people[this.woke], l = by.id === g.people[0] ? WOKE_ME : WOKE;
-      c.says = inTurn(w, by.id === g.people[0] ? "woke:me" : "woke", l).replaceAll("{b}", by.name);
+      const by = this.w.people[this.woke], me = by.id === g.people[0], l = this.waited ? (me ? CAME_ME : CAME) : me ? WOKE_ME : WOKE;
+      c.says = inTurn(w, `${this.waited ? "came" : "woke"}${me ? ":me" : ""}`, l).replaceAll("{b}", by.name);
       this.woke = null;
     } else if (c && them.some((d) => d.kind === "hunts")) c.says += n === 1 ? " And it's army." : " And one's army.";
     else if (c && them.some((d) => d.kind === "burns")) c.says += n === 1 ? " And it's burning." : " And one's burning.";
@@ -691,5 +753,10 @@ export class Foot {
     return this.order && this.tags ? lineAhead(this.street, this.order.going) : [];
   }
 }
+/** How much longer it'll take, the way somebody'd say it. */
+const longer = (more: number) => {
+  const m = Math.max(1, Math.round(((more / WALKS) * 60) / 5)) * 5;
+  return m <= 10 ? `${cap(inWords(m))} minutes` : m <= 15 ? "Quarter of an hour" : m <= 25 ? "Twenty minutes" : m <= 35 ? "Half an hour" : m <= 50 ? "Three quarters of an hour" : m <= 65 ? "An hour" : "Over an hour";
+};
 const NONE: Hearers = { dead: [], told: [], nests: [] };
 const nobody = (h: Hearers) => h.dead.length === 0 && h.nests.length === 0;

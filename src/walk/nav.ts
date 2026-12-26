@@ -403,18 +403,46 @@ class Heap {
   }
 }
 
+/** Somewhere a way shouldn't go, if there's any other. */
+export interface Off {
+  x: number;
+  y: number;
+  r: number;
+}
+const BARRED = 2500; // what it costs to cross it all the same, in map units
+/** Which triangles have any of it in them. */
+function offIn(nav: Nav, off: readonly Off[]): Map<number, Off[]> {
+  const out = new Map<number, Off[]>();
+  for (const o of off)
+    for (let gy = Math.max(0, Math.floor((o.y - o.r) / nav.cell)); gy <= Math.min(nav.gh - 1, (o.y + o.r) / nav.cell); gy++)
+      for (let gx = Math.max(0, Math.floor((o.x - o.r) / nav.cell)); gx <= Math.min(nav.gw - 1, (o.x + o.r) / nav.cell); gx++) {
+        const c = gy * nav.gw + gx;
+        for (let i = nav.cellStart[c]; i < nav.cellStart[c + 1]; i++) {
+          const l = out.get(nav.cellTris[i]);
+          if (!l) out.set(nav.cellTris[i], [o]);
+          else if (l[l.length - 1] !== o) l.push(o);
+        }
+      }
+  return out;
+}
+/** Does going straight from one point to another cross it? */
+function crosses(o: Off, x0: number, y0: number, x1: number, y1: number): boolean {
+  const dx = x1 - x0, dy = y1 - y0, u = Math.max(0, Math.min(1, ((o.x - x0) * dx + (o.y - y0) * dy) / (dx * dx + dy * dy || 1)));
+  return (x0 + dx * u - o.x) ** 2 + (y0 + dy * u - o.y) ** 2 < o.r ** 2;
+}
+
 /**
  * The sides crossed, in order, on the cheapest way from triangle s to triangle e (empty when s is e). A* over the
  * crossing points: from a point on one side of a triangle to any point on its other two sides is a straight line
  * across it, weighed by its kind of ground; the line from the start to the first side and from the last side to the
  * end the same way.
  */
-function corridor(nav: Nav, s: number, sx: number, sy: number, e: number, ex: number, ey: number): number[] | null {
-  if (s === e) return [];
+function corridor(nav: Nav, s: number, sx: number, sy: number, e: number, ex: number, ey: number, off: readonly Off[]): { sides: number[]; by: number[] } | null {
+  if (s === e) return { sides: [], by: [] };
   const { nbr, kind, first, sideOf, px, py } = nav, { g, from, seen } = nav.search;
   const stamp = ++nav.search.count;
   const GOAL = first[nav.nt * 3];
-  const heap = new Heap();
+  const heap = new Heap(), barred = off.length ? offIn(nav, off) : null;
   let goalCost = Infinity, goalFrom = -1;
   const reach = (i: number, x: number, y: number, cost: number, prev: number) => {
     if (seen[i] === stamp && g[i] <= cost) return;
@@ -424,11 +452,11 @@ function corridor(nav: Nav, s: number, sx: number, sy: number, e: number, ex: nu
     heap.push(cost + Math.hypot(x - ex, y - ey), i);
   };
   const across = (t: number, x: number, y: number, cost: number, prev: number, skip: number) => {
-    const w = COST[kind[t]];
+    const w = COST[kind[t]], no = barred?.get(t);
     for (let k = 0; k < 3; k++) {
       const side = t * 3 + k;
       if (nbr[side] < 0 || nbr[side] === skip) continue;
-      for (let i = first[side]; i < first[side + 1]; i++) reach(i, px[i], py[i], cost + Math.hypot(px[i] - x, py[i] - y) * w, prev);
+      for (let i = first[side]; i < first[side + 1]; i++) reach(i, px[i], py[i], cost + Math.hypot(px[i] - x, py[i] - y) * w + (no?.some((o) => crosses(o, x, y, px[i], py[i])) ? BARRED : 0), prev);
     }
   };
   across(s, sx, sy, 0, -1, -1);
@@ -451,9 +479,26 @@ function corridor(nav: Nav, s: number, sx: number, sy: number, e: number, ex: nu
     across(u, x, y, g[i], i, back);
   }
   if (goalFrom < 0) return null;
-  const sides: number[] = [];
-  for (let i = goalFrom; i >= 0; i = from[i]) sides.push(sideOf[i]);
-  return sides.reverse();
+  const l: number[] = [];
+  for (let i = goalFrom; i >= 0; i = from[i]) l.push(i);
+  l.reverse();
+  return { sides: l.map((i) => sideOf[i]), by: l.flatMap((i) => [px[i], py[i]]) };
+}
+/** Pull a way straight wherever it can be, without cutting across anywhere it went round. */
+function pulled(nav: Nav, pts: number[], off: readonly Off[]): number[] {
+  const n = pts.length / 2, out = [pts[0], pts[1]];
+  for (let i = 0; i < n - 1; ) {
+    let j = i + 1;
+    const x = pts[2 * i], y = pts[2 * i + 1];
+    for (let m = Math.min(n - 1, i + 48); m > i + 1; m--)
+      if (straightWay(nav, x, y, pts[2 * m], pts[2 * m + 1]) && !off.some((o) => crosses(o, x, y, pts[2 * m], pts[2 * m + 1]))) {
+        j = m;
+        break;
+      }
+    out.push(pts[2 * j], pts[2 * j + 1]);
+    i = j;
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- the tightest line: the funnel
@@ -529,20 +574,20 @@ export interface Route {
 }
 
 /** The way from where someone stands to a place on the map: the nearest spot they can reach if not the place itself. */
-export function findRoute(nav: Nav, sx: number, sy: number, tx: number, ty: number): Route | null {
+export function findRoute(nav: Nav, sx: number, sy: number, tx: number, ty: number, off: readonly Off[] = []): Route | null {
   const from = nearest(nav, sx, sy);
   if (!from) return null;
   const to = nearest(nav, tx, ty, nav.comp[from.t]);
   if (!to) return null;
-  const sides = corridor(nav, from.t, from.x, from.y, to.t, to.x, to.y);
-  if (!sides) return null;
-  const portals = sides.map((side) => {
+  const found = corridor(nav, from.t, from.x, from.y, to.t, to.x, to.y, off);
+  if (!found) return null;
+  const portals = found.sides.map((side) => {
     const t = (side / 3) | 0, k = side % 3;
     const a = nav.tri[t * 3 + k], b = nav.tri[t * 3 + ((k + 1) % 3)];
     // leaving a triangle whose corners turn the positive way, across its side a→b: b is on the positive side
     return [nav.vx[b], nav.vy[b], nav.vx[a], nav.vy[a]];
   });
-  const pts = straighten(nav, funnel(from.x, from.y, portals, to.x, to.y));
+  const pts = off.length ? pulled(nav, [from.x, from.y, ...found.by, to.x, to.y], off) : straighten(nav, funnel(from.x, from.y, portals, to.x, to.y));
   const { slow, cost } = alongRoute(nav, pts);
   return { pts, slow, cost, exact: Math.hypot(to.x - tx, to.y - ty) < 1e-6 };
 }

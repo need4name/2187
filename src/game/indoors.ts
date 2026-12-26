@@ -7,7 +7,9 @@ import { give, halt, inTheWay, offersAt, offersFor, waysOut, type Offer } from "
 import { about, busy, comeOut, mine, goInside, laden, outdoors, sight, roundAhead, standing, turn, up, watched, type Grade } from "../inside/rules";
 import { nextLine, reply, scene } from "../opening/rules";
 import { atDoor, bagged, settled, whisper, type Whisper } from "../tell/inside";
+import { holds } from "../inside/plans";
 import { overTheWall, raided } from "../inside/raid";
+import type { Inside } from "../inside/types";
 import { clamp, inTurn } from "../world/dice";
 import { tell } from "../world/lives";
 import { partyPeople, whereIs } from "../world/places";
@@ -22,6 +24,12 @@ import type { Game } from "./types";
 export const TURN = 0.3, OWN = 0.17;
 /** And when it's all going on without you. */
 const SLOW = 0.62;
+/** Somewhere things are kept, that's got nothing on it any more. */
+const BARE = ["**Nothing worth having** on there. Somebody's been.", "**Picked over.** What's left is what nobody wanted.", "**Nothing on there** you'd carry home.", "**Somebody's had the best of that.**"];
+const bareAt = (i: Inside, at: number) => {
+  const x = at % i.w, y = Math.floor(at / i.w), k = i.things.findIndex((t) => holds(t.what) && x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h);
+  return k >= 0 && !!i.seen[at] && !i.piles.some((p) => p.much > 0 && p.on === k);
+};
 /** However long you leave them waiting, somebody looks round after this many turns. */
 const WAIT = 5, MOST = 40;
 
@@ -109,12 +117,13 @@ export function indoorsAct(g: Game, a: string) {
       if (m && door === null) return pick(w, u, m.who);
       // touching the same thing twice means the first thing on offer
       if (u.offers.length && u.at === at && u.door === door && !u.offers[0].bad) return choose(g, 0);
-      const l = offersAt(w, at, u.who, door === null ? null : i.doors[door]), first = l.length ? null : inTheWay(i, (mine(i).find((q) => q.who === u.who) ?? mine(i)[0] ?? about(i)[0]).at, at);
+      const l = offersAt(w, at, u.who, door === null ? null : i.doors[door]), first = l.some((o) => o.id !== "throw") ? null : inTheWay(i, (mine(i).find((q) => q.who === u.who) ?? mine(i)[0] ?? about(i)[0]).at, at);
       clear(u);
       u.at = first ? first.at : at;
       u.door = first ? null : door;
       u.offers = first ? offersAt(w, first.at, u.who) : l;
-      if (first) u.note = first.is < 2 ? "**That one's in the way**, fast asleep." : "**That one's in the way.**";
+      if (first) u.note = first.is === 0 ? "**That one's in the way**, fast asleep." : first.is === 1 ? "**That one's in the way**, and it's restless." : "**That one's in the way.**";
+      else if (l.length && !i.calm && !i.uses && bareAt(i, at)) u.note = BARE[at % BARE.length];
       else if (!l.length) u.note = i.seen[at] || outdoors(i, at) ? `${u.who ? w.people[u.who].name : "Nobody"} can${u.who ? "'t" : ""} get there.` : "Nobody knows what's in there.";
       return;
     }

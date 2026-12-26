@@ -42,8 +42,8 @@
     "hunts": { "share": 0.6, "from": 3, "speed": 1.3, "hears": 1.3, "givesUp": 14, "counts": 2 }
   },
   "tricks": {
-    "about": "Two things to do besides going round them. Put down one that's asleep in the way: whoever's best at it strikes from 'reach' metres off. Throw something: it lands so many metres away, at least 'clear' metres from the way they mean to go; everything awake within 'clatter' metres goes to see, at 'goes' metres a second, and stands looking for a while.",
-    "reach": 2, "lands": [8, 15], "clear": 8, "clatter": 13, "goes": 0.8, "looks": 10
+    "about": "Things to do besides going round them. Put down one that's asleep in the way: whoever's best at it strikes from 'reach' metres off. Throw something: it lands so many metres away, at least 'clear' metres from the way they mean to go; everything awake within 'clatter' metres goes to see, at 'goes' metres a second, and stands looking for a while. Get one that's by itself to come over, from up to 'calls' metres off, if nobody else would hear. One that hasn't come within 'patience' seconds isn't coming. And when there's nothing else for it, or nobody's up to it: another way altogether, if it's no more than 'round' metres longer.",
+    "reach": 2, "lands": [8, 15], "clear": 8, "clatter": 13, "goes": 0.8, "looks": 10, "calls": 22, "patience": 40, "round": 420
   },
   "byDay": {
     "about": "The dead on the streets by day (bible 7.7), all scattered from the seed. Some wander, a few together with room between them; more sleep on their feet in the shade of a wall, shoulder to shoulder. Thickest where the shops are. 'together' is drawn from for how many stand in one place.",

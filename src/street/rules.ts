@@ -58,7 +58,7 @@ export const R = {
   /** the dead further off than this stand still until you're nearer: nobody can see them */
   awake: u(data.awakeWithin),
   /** besides going round them */
-  tricks: { reach: u(data.tricks.reach), lands: data.tricks.lands.map(u) as [number, number], clear: u(data.tricks.clear), clatter: u(data.tricks.clatter), goes: u(data.tricks.goes), looks: data.tricks.looks },
+  tricks: { reach: u(data.tricks.reach), lands: data.tricks.lands.map(u) as [number, number], clear: u(data.tricks.clear), clatter: u(data.tricks.clatter), calls: u(data.tricks.calls), patience: data.tricks.patience, round: u(data.tricks.round), goes: u(data.tricks.goes), looks: data.tricks.looks },
   /** the ones that aren't like the rest */
   kinds: {
     share: { quick: data.kinds.quick.share / 100, big: data.kinds.big.share / 100, ear: data.kinds.ear.share / 100 },

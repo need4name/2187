@@ -570,6 +570,9 @@ function stairsOf(d: Drawing): number | null {
 }
 
 /** Everywhere something could be kept, the best places for it first and the furthest in before the rest. */
+const HOLDS = new Set(Object.values(KEPT).flat());
+/** Is it the sort of thing anything's ever kept on, or in? */
+export const holds = (what: string) => HOLDS.has(what as never);
 export function spots(l: Layout, of: PileOf, used: ReadonlySet<number>): { at: number; on: number }[] {
   const g = gridOf(l), { far } = reach(g, [l.start], (_a, b, what) => (what === WALL || (g.solid[b] && b !== l.start) ? Infinity : what === SHUT ? 4 : 1)), out: { at: number; on: number; worth: number }[] = [];
   l.things.forEach((t, on) => {
