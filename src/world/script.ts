@@ -131,6 +131,8 @@ export function read(script: string): Step[] {
 
 type Does = (w: World, c: Call, a: string[], blocks: Step[][]) => void;
 /** Everything an answer can do. Other parts of the world add their own words (`teach`). */
+/** Whichever of your own people is in it, to tell it afterwards: never whoever came to your gate. */
+export const ourOwn = (w: World, c: Call): string | null => c.who.a ?? (c.from && w.people[c.from]?.camp === "home" ? c.from : null);
 export const DOES: Record<string, Does> = {
   settlers: (w, _, [n]) => {
     const d = Number(n);
@@ -206,7 +208,7 @@ export const DOES: Record<string, Does> = {
       if (p.id === w.leader) w.flags.noleader = 1;
     }),
   say: (w, c, [text, who]) => (w.passing = { who: who === "nobody" ? null : (c.who[who ?? "a"] ?? c.from), camp: null, says: fillIn(w, c, text), at: w.t }),
-  news: (w, c, [text, kind]) => w.news.push({ at: w.t, kind: (kind as never) ?? "home", says: fillIn(w, c, text), who: c.from }),
+  news: (w, c, [text, kind]) => w.news.push({ at: w.t, kind: (kind as never) ?? "home", says: fillIn(w, c, text), who: ourOwn(w, c) }),
   chance: (w, c, [p], blocks) => {
     if (dice(w).chance(Number(p))) run(w, c, blocks[0] ?? []);
     else run(w, c, blocks[1] ?? []);

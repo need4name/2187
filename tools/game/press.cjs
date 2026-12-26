@@ -27,7 +27,7 @@ function wrong() {
     }
   }
   // names along the bottom running into the ones next to them
-  const names = [...game.querySelectorAll(".tray .cell > b, .tray .cell > span:not(.block)")].filter((e) => shown(e) && e.textContent.trim()).map((e) => { const t = document.createRange(); t.selectNodeContents(e); const q = t.getBoundingClientRect(), by = slides(e) ? box(slides(e)) : q; return { e, cell: e.closest(".cell"), r: { left: Math.max(q.left, by.left), right: Math.min(q.right, by.right), top: q.top, bottom: q.bottom } }; }).filter((q) => q.r.right > q.r.left);
+  const names = [...game.querySelectorAll(".tray .cell > b, .tray .cell > span:not(.block)")].filter((e) => shown(e) && (e.innerText || "").trim()).map((e) => { const t = document.createRange(); t.selectNodeContents(e); const q = t.getBoundingClientRect(), by = slides(e) ? box(slides(e)) : q; return { e, cell: e.closest(".cell"), r: { left: Math.max(q.left, by.left), right: Math.min(q.right, by.right), top: q.top, bottom: q.bottom } }; }).filter((q) => q.r.right > q.r.left);
   for (const [i, a] of names.entries()) for (const b of names.slice(i + 1)) if (a.cell !== b.cell && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 2 && Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > -3) say("names run together", a.e, `and ${b.e.textContent}`);
   // anything to press that's off the edge, or under something else
   for (const e of game.querySelectorAll("[data-act]")) {

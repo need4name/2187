@@ -11,6 +11,7 @@ import { byTheDoor } from "./friend";
 import { give, halt, offersAt, offersFor, waysOut } from "./offers";
 import { overTheWall, raided } from "./raid";
 import { about, anOther, busy, comeOut, goInside, here, mine, noise, outdoors, standing, turn } from "./rules";
+import { ASKED, WORKING } from "../tell/inside";
 import type { Inside, Mate, Role } from "./types";
 
 /** Two of yours and one of somebody else's, just through the door of somewhere. */
@@ -241,6 +242,12 @@ describe("eyes that see warmth", () => {
     expect(n).toBeLessThan(20);
     expect(others).toBe(59);
     expect(woke).toBeLessThan(6);
+  });
+});
+
+describe("the words under a face", () => {
+  it("are short enough to stand there", () => {
+    for (const s of [...Object.values(WORKING), ...Object.values(ASKED)]) expect(s.length, s).toBeLessThanOrEqual(11);
   });
 });
 

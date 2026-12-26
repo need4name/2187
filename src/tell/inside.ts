@@ -135,13 +135,14 @@ export function settled(w: World, pointed: Set<string>): Whisper | null {
 }
 
 // ------------------------------------------------------------------------------------------ how it stands
-const WORKING: Record<Doing, string> = { fill: "filling up", grab: "sweeping up", open: "at the door", shut: "at the door", pick: "at the lock", kick: "at the door", drill: "drilling", strike: "going for it", shoot: "aiming", throw: "throwing", round: "going round", ring: "at the bell", drop: "putting it down", brace: "holding it", use: "busy", watch: "keeping watch", bind: "seeing to it", shout: "shouting" };
+/** Said under a face: there's only room there for about eleven letters. */
+export const WORKING: Record<Doing, string> = { fill: "filling up", grab: "grabbing", open: "opening it", shut: "shutting it", pick: "picking it", kick: "kicking it", drill: "drilling", strike: "hitting it", shoot: "aiming", throw: "throwing", round: "out back", ring: "at the bell", drop: "unloading", brace: "holding it", use: "busy", watch: "watching", bind: "mending", shout: "shouting" };
 /** What somebody else's person says for themselves. */
-const ASKED: Record<Role, string> = { with: "with us", door: "at the way in", noise: "out front" };
+export const ASKED: Record<Role, string> = { with: "with us", door: "lookout", noise: "out front" };
 export function doing(w: World, i: Inside, m: Mate): { says: string; bad: boolean } {
   const p = personOf(w, m), poorly = p.hurt > 42;
   if (m.out) return { says: "outside", bad: false };
-  if (m.away) return { says: m.friend ? "off down the road" : "going round", bad: false };
+  if (m.away) return { says: m.friend ? "gone off" : "out back", bad: false };
   if (m.off) return { says: "leaving", bad: true };
   if (threat(i, gridOf(i), m)) return { says: "fighting", bad: true };
   if (i.bitten.includes(m.who)) return { says: "bitten", bad: true };

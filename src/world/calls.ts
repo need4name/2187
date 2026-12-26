@@ -125,9 +125,11 @@ export function put(w: World, id: string, given: { who?: Record<string, string>;
     if (p) who[part] = p;
     else if (!spec.endsWith("?")) return null;
   }
-  const c: Call = { id: newId(w, "c"), what: id, at: w.t, from: who.a ?? null, camp, where: "", says: "", tags: [], who, until: e.until ? w.t + e.until : null, then: e.then ?? "" };
+  // whoever the card names first is the one who's talking, so it's their face on it
+  const at = given.where ?? e.where ?? (who.a ? "{a}" : camp ? "{camp}" : ""), speaks = who[/^\{(\w+)\}/.exec(at)?.[1] ?? "a"];
+  const c: Call = { id: newId(w, "c"), what: id, at: w.t, from: w.people[speaks] ? speaks : (who.a ?? null), camp, where: "", says: "", tags: [], who, until: e.until ? w.t + e.until : null, then: e.then ?? "" };
   if (e.when?.includes("them") && camp && !holds(w, e.when.replace(/them/g, camp))) return null;
-  c.where = fillIn(w, c, given.where ?? e.where ?? (who.a ? "{a}" : camp ? "{camp}" : ""));
+  c.where = fillIn(w, c, at);
   if (GAP.test(c.where)) return null; // whoever would have said it isn't here
   c.says = fillIn(w, c, e.one && who.n === "1" ? inTurn(w, `${id}:one`, e.one) : inTurn(w, id, e.says));
   w.last[id] = w.t;

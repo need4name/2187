@@ -114,6 +114,9 @@ describe("every situation, and every answer to it", () => {
         }
         bad.push(...wrong({ says: c.says, where: c.where, tags: c.tags.map((t) => [t.word, t.says]) }, id));
         if (c.tags.length && c.tags.filter((t) => t.best).length > 1) bad.push(`${id}: more than one answer most people would give`);
+        // the face on the card is whoever the card says is talking
+        const face = c.from ? w.people[c.from] : null, talking = Object.values(w.people).find((p) => !p.dead && new RegExp(`^${p.name}(,|$)`).test(c.where));
+        if (/^\{\w+\}/.test(e.where ?? "") && talking && talking.name !== face?.name) bad.push(`${id}: ${talking.name} is talking, and it's ${face?.name ?? "nobody"}'s face`);
         for (let i = -1; i < c.tags.length; i++) {
           if (c.tags[i]?.do === "board") continue;
           const x = copy(w);

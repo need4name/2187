@@ -12,7 +12,7 @@ import { die, tell } from "./lives";
 import { GOOD, hands, raided } from "./night";
 import { able, against, ageOf, athome, canGo, heads, learn, makePerson, ours, stat } from "./people";
 import { best, canCarry, partyPeople, quiet, whereIs } from "./places";
-import { teach } from "./script";
+import { ourOwn, teach } from "./script";
 import { bond } from "./ties";
 import { atCamp, smoke, turnBack } from "./trips";
 import { GOODS, NATURES, type Camp, type Good, type Pact, type Party, type Person, type Stores, type Table, type Tell, type Temper, type World } from "./types";
@@ -619,7 +619,7 @@ export function whatWeKnow(w: World, id: string): string[] {
 const camp = (w: World, c: { camp: string | null }) => w.camps[c.camp ?? ""];
 teach({
   meet: (w, c, [id]) => meetCamp(w, id ?? c.camp!),
-  smoke: (w, c, [id]) => smoke(w, id ?? c.camp!, c.from),
+  smoke: (w, c, [id]) => smoke(w, id ?? c.camp!, ourOwn(w, c)),
   promise: (w, c, [kind]) => promise(w, c.camp!, kind as "peace"),
   breaks: (w, c) => {
     camp(w, c).pacts = [];
@@ -657,9 +657,9 @@ teach({
     camp(w, c).owes += Number(n);
   },
   uncover: (w, c, [id]) => {
-    if (!uncover(w, id ?? c.camp!, c.from)) w.passing = { who: c.from, camp: null, says: "Nothing we didn't know.", at: w.t };
+    if (!uncover(w, id ?? c.camp!, ourOwn(w, c))) w.passing = { who: ourOwn(w, c), camp: null, says: "Nothing we didn't know.", at: w.t };
   },
-  gossip: (w, c) => gossip(w, c.camp!, c.from),
+  gossip: (w, c) => gossip(w, c.camp!, ourOwn(w, c)),
   stay: (w, c, [who]) => {
     const p = w.people[c.who[who] ?? who], g = w.parties.find((x) => x.id === c.who.party);
     if (!p) return;
@@ -827,7 +827,7 @@ teach({
     w.home.stores[g] += much;
     k.owes -= 2;
     because(w, k.id, "You had to ask", 2, 0.1);
-    w.passing = { who: c.from, camp: k.id, says: `${cap(k.name)} sent ${much} ${g}. They wrote it down.`, at: w.t };
+    w.passing = { who: ourOwn(w, c), camp: k.id, says: `${cap(k.name)} sent ${much} ${g}. They wrote it down.`, at: w.t };
   },
   /** What they owe, called in. */
   favour: (w, c) => {
@@ -836,7 +836,7 @@ teach({
     k.owes--;
     k.stores[x] -= n;
     (to ? to.got : w.home.stores)[x] += n;
-    w.passing = { who: c.from, camp: null, says: `${n} ${x}. That's us straight, they say.`, at: w.t };
+    w.passing = { who: ourOwn(w, c), camp: null, says: `${n} ${x}. That's us straight, they say.`, at: w.t };
   },
   /** People of theirs on your wall next time it's bad. */
   lend: (w, c, [n]) => {
