@@ -169,11 +169,10 @@ function afterwards(w: World) {
   if (isTied(w, "keys", "mirrors") && reachesSky(w)) can.push("end_sky");
   if (isTied(w, "waver", "pad") && w.below.friend >= 3) can.push("end_other");
   if (w.coalition && Object.values(w.camps).filter((c) => !c.gone && c.pacts.some((p) => p.kind === "together") && c.held < 58).length >= 2) can.push("end_table");
-  for (const id of can) if (since > 2 && w.last[id] == null && !w.calls.length) {
-    put(w, id, {});
-    return;
-  }
-  if (since > 5 && w.last.end_join == null && !w.calls.length && (w.home.spirits < 45 || since > 9)) return void put(w, "end_join", {});
+  // it waits its turn behind whatever else wants answering, but it never waits for a quiet morning: there may not be one
+  if (w.calls.some((c) => c.what.startsWith("end_"))) return;
+  for (const id of can) if (since > 2 && w.last[id] == null && put(w, id, {})) return;
+  if (since > 5 && w.last.end_join == null && (w.home.spirits < 45 || since > 9) && put(w, "end_join", {})) return;
   if (since > 17) ending(w, "held");
 }
 export function ending(w: World, how: string) {

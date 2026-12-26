@@ -10,6 +10,7 @@ import { bagsPage, friendPage, partyPage } from "./going";
 import { buildingPage, homePage, metalPage, needlePage, spiritsPage, storesPage, townPage, wallPage, workPage, worksPage } from "./home";
 import { everyonePage, fitPage, jobsPage, metalKnown, metalSays, personPage } from "./people";
 import { reportPage } from "./report";
+import { farPage } from "./far";
 import { foundPage } from "./story";
 
 /** Saved games, as far as the pages need to know about them. */
@@ -81,6 +82,7 @@ function written(g: Game, id: string, kept: Kept): Sheet | null {
     case "friend": return ui.plan ? friendPage(w, ui.plan) : null;
     case "bags": return ui.plan?.to.kind === "camp" ? bagsPage(w, ui.plan) : null;
     case "party": return partyPage(w, rest);
+    case "far": return farPage(w);
     case "found": return foundPage(w, ui.tying);
     case "report": return reportPage(w, ui.report.from, ui.report.title === "The last few days" && w.t - ui.report.from > 24 * 7 ? "Lately" : ui.report.title);
     case "saves": return savesPage(kept);

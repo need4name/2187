@@ -229,5 +229,24 @@
       { "icon": "talk", "word": "It's the wind", "says": "", "do": "strain a -4; nature a honest -1" },
       { "icon": "eye", "word": "Go and listen with them", "says": "", "do": "strain a -8; bond a leader 6; slow 1", "best": true }
     ]
+  },
+
+  "heard_us": {
+    "when": "radio & free>1 & day>20", "again": 50, "odds": 1.4, "who": { "a": "watch" }, "where": "{a}, on the gate",
+    "says": ["There's two of them out here with a pushchair, and a radio in the pushchair. They've been walking towards us for nine days. They say we sounded like we were having a nice time.", "There's two of them at the gate with a radio on a bit of string. They heard somebody here say what we were having for tea. They'd like to know if there's any left."],
+    "tags": [
+      { "icon": "home", "word": "Let them in", "says": "two more to feed", "do": "settlers 2; mood 5 'The ones who heard us'; fame kind 3", "best": "food>2" },
+      { "icon": "food", "word": "Give them their tea", "says": "and point them somewhere", "do": "food -3; fame kind 1; mood -1 'The ones who heard us'", "best": true },
+      { "icon": "wall", "word": "Tell them we're full", "says": "", "do": "fame kind -4; mood -5 'The ones who heard us'; strain a 7" }
+    ]
+  },
+
+  "box_home": {
+    "when": "chipped & mornings & day>5", "again": 16, "odds": 1.8, "who": { "a": "other" }, "where": "{a}, with a screwdriver",
+    "says": ["There's one of those grey boxes on our own wall, under the ivy. I was going to have it off for the parts. Only you've had your hand flat on it for five minutes, and you've stopped blinking.", "I've brought you a box. It was in somebody's hall, behind the coats, and it was warm. I can't see anything in it. You can, though, can't you.", "That box in the tower's warm again. I can't see anything in it myself. You've got a face on you like somebody at a window."],
+    "tags": [
+      { "icon": "eye", "word": "Let it show you", "says": "it'll take a few minutes", "do": "morning start leader", "best": true },
+      { "icon": "parts", "word": "Have it for the parts", "says": "", "do": "parts 1; strain leader 2" }
+    ]
   }
 }

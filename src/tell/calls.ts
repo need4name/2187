@@ -76,7 +76,7 @@ export function ideas(w: World): Idea[] {
   const saw = early && !w.parties.length ? stillThere(w) : null;
   if (saw) {
     const boy = !saw.what.there, who = here.find((p) => p.id === saw.by) ?? here.find((p) => p.chip) ?? nosy, at = tie(`${PLACE[saw.place].called} ${PLACE[saw.place].where}`, `go:place:${saw.place}:${boy ? "anything" : saw.what.good}`);
-    out.push({ who: who?.id ?? null, much: boy ? 6.4 : 4.5, out: true, says: way("saw", `I keep thinking about ${at}. ${saw.what.told}`, `${saw.what.told} That's ${at}. I'd know it if I was stood in it.`) });
+    out.push({ who: who?.id ?? null, much: boy ? 6.4 : 4.5, out: true, says: saw.by === w.leader ? `You said about ${at}. ${saw.what.told}` : way("saw", `I keep thinking about ${at}. ${saw.what.told}`, `${saw.what.told} That's ${at}. I'd know it if I was stood in it.`) });
   }
   const lock = early && !w.parties.length ? toStart(w) : null;
   if (lock) out.push({ who: nosy?.id ?? hands?.id ?? null, much: 4.3, out: true, says: way("lock", `That key's got a little picture stamped on it. ${lock.kind === "power" ? "A lightning bolt" : "A tap"}. ${tie(`There's ${whereIs(lock.id)}`, `go:place:${lock.id}:look`)}.`, `I keep taking that key down off the hook to look at it. ${lock.kind === "power" ? "It's for something with cables" : "It's for something with pipes"}. ${tie(`There's ${whereIs(lock.id)}`, `go:place:${lock.id}:look`)}, and nobody's ever been in.`) });

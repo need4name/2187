@@ -4,6 +4,7 @@ import { dayOf, hourOf, light, nextPart } from "./calendar";
 import { answer, draw, put } from "./calls";
 import { daysCamps, nightRaids } from "./camps";
 import { bell } from "./bell";
+import { daysFar } from "./far";
 import { daysLent } from "./lent";
 import { daysBeside } from "./beside";
 import { daysGrudges, evening } from "./grudges";
@@ -50,6 +51,7 @@ export function step(w: World, h = STEP) {
     daysBeside(w);
     daysLent(w);
     daysStory(w);
+    daysFar(w);
     morningAtHome(w);
     forget(w);
     if (!w.people[w.leader] || w.people[w.leader].dead || w.people[w.leader].camp !== "home") {

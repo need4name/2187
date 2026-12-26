@@ -381,6 +381,8 @@ export interface World {
   name: { quiet: number; hard: number; kind: number; word: number }; // what people say about you
   coalition: { since: number; name: string; rules: string[]; seat: string } | null;
   radio: boolean;
+  /** who's been heard on it from further off: how much they've said, when, and the last of it */
+  far?: Record<string, { n: number; t: number; says: string; stopped?: number; back?: boolean }>;
   last: Record<string, number>; // when each kind of thing last happened
   flags: Record<string, number>;
   record: { best: number; days: number; raids: number; nights: number; held: number };

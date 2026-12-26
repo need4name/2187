@@ -10,7 +10,7 @@ import { able, against, ageOf, athome, heavy, isChild, learn, makeImplant, stat 
 import { partyPeople } from "./places";
 import { teach, thinks, whoIs } from "./script";
 import type { Implant, Party, Person, World } from "./types";
-import { inWords, listed, plural } from "./words";
+import { capitals, inWords, listed, plural } from "./words";
 
 /** What's fitted to the dead, that anybody'd want. */
 export const ON_THEM = ["eyes", "arm", "hand", "legs", "ears", "lungs", "thermo", "grip", "link"];
@@ -71,7 +71,7 @@ export function pickings(w: World, killed: number): string {
     got.push(IMPLANTS[i.kind].name);
   }
   learn(p, "machines", 0.04);
-  return got.length ? inTurn(w, "pickings", OUT_OF_THEM).replace("{a}", p.name).replace("{got}", listed(got)) : "";
+  return got.length ? capitals(inTurn(w, "pickings", OUT_OF_THEM).replace("{a}", p.name).replace("{got}", listed(got))) : "";
 }
 const OUT_OF_THEM = ["{a} had {got} out of them before anybody was up.", "Out of the ones by the wall: {got}.", "{a} was out there with the pliers at first light. {got}.", "They'd {got} in them, between them."];
 
@@ -93,8 +93,10 @@ export function lookAt(w: World, i: Implant, p: Person): string {
   if (i.told && what.lies) return "It doesn't cool anything. There's nothing in it that could. It just tells you that you're fine.";
   if (i.sure && i.odd) return "It works. There's a bit in it that isn't in any of the drawings, and I can't make it stop. I'd not put that in anybody I liked.";
   if (i.told) return i.sure ? "That's the real thing. It gets cold in your hand, and that's all it does." : "It's real, that one. It gets cold in your hand. I can't tell you more than that.";
-  return i.sure ? "Every bit of it's there for a reason. I'd have it in me." : "I've had it in bits and I've put it back. It looks all right to me. I wouldn't know if it wasn't.";
+  return i.sure ? inTurn(w, "sound", SOUND) : inTurn(w, "noidea", NO_IDEA);
 }
+const SOUND = ["Every bit of it's there for a reason. I'd have it in me.", "Nothing in it that shouldn't be. I looked.", "It's only what it says it is. You'd be surprised how rare that is.", "It's sound, that. Whoever put it together went home on time."];
+const NO_IDEA = ["I've had it in bits and I've put it back. It looks all right to me. I wouldn't know if it wasn't.", "It went back together, and there was nothing left over. That's as much as I can tell you.", "It does what it does. Past that, you'd want somebody cleverer.", "It hums, a bit. I don't know if it's meant to."];
 /** Whoever's sitting up with the papers has a go at the metal too, one bit a day. */
 export function looksOver(w: World) {
   const i = w.home.implants.find((x) => !x.looked), p = i && grown(w).find((x) => x.job === "study");

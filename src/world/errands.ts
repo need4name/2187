@@ -13,6 +13,7 @@ import { toStart } from "./keys";
 import { apart } from "./land";
 import { athome, canGo, heads, isChild, ours } from "./people";
 import { hands } from "./night";
+import { MORNINGS, stillThere } from "./mornings";
 import { emptied } from "./places";
 import { STREETS } from "./streets";
 import { FIRST_GATE, reckon, send, type Going } from "./trips";
@@ -29,7 +30,7 @@ export function target(w: World, g: Good | "keys", care: Manner["care"]): string
     const at = w.places[p.id], k = KINDS[p.kind];
     return (g === "keys" ? !!k.keys : k.gives.includes(g)) && at.known > 0 && at.known < 3 && !emptied(at) && !(at.known === 2 && (at.left[g as Good] ?? 0) < 4) && !w.parties.some((q) => q.to.id === p.id);
   });
-  const cost = (id: string) => PLACE[id].far + (w.places[id].heard ?? KINDS[PLACE[id].kind].asleep[0] * 2) * (care === "careful" ? 28 : 10) + w.places[id].loud * 6;
+  const cost = (id: string) => PLACE[id].far + (w.places[id].heard ?? KINDS[PLACE[id].kind].asleep[0] * 2) * (care === "careful" ? 28 : 10) + w.places[id].loud * 6 - (w.places[id].told && MORNINGS[w.places[id].told!.what].good === g ? 600 : 0);
   return l.sort((a, b) => cost(a.id) - cost(b.id))[0]?.id ?? null;
 }
 /** A morning's work. */
@@ -42,6 +43,12 @@ export function errands(w: World, how: Manner) {
     { g: "water", how: 5 - lasts(w, "water") }, { g: "food", how: 6 - lasts(w, "food") }, { g: "medicine", how: (ours(w).some((p) => p.sick > 30 || p.hurt > 40) ? 7 : 2) - s.medicine }, { g: "timber", how: s.timber < 8 ? 2.2 : 0 },
     { g: "parts", how: s.parts < 8 ? 1.9 : 0 }, { g: "keys", how: day > 25 && rand() < 0.06 ? 3 : 0 }, { g: "rounds", how: s.rounds < 10 && day > 8 ? 1.2 : 0 },
   ];
+  // --- somebody might still be sat in a school kitchen. Nobody has to be told twice
+  const saw = w.parties.length < 1 && lasts(w, "water") > 1 ? stillThere(w) : null;
+  if (saw && !saw.what.there) {
+    const can = fit(), g: Going = { people: can.slice(0, 3).map((p) => p.id), to: { kind: "place", id: saw.place, at: PLACE[saw.place].stand }, why: "food", how: "quietly", trouble };
+    if (can.length >= 3 && !reckon(w, g).stop) send(w, g);
+  }
   wants.sort((a, b) => b.how - a.how);
   for (const x of wants) {
     if (x.how <= 0.5 || w.parties.length >= (care === "careful" ? 2 : 3)) continue;

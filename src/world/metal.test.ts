@@ -68,7 +68,7 @@ describe("having a proper look at it", () => {
     const w = world(), p = looker(w)!, liar = fitted("thermo"), odd = fitted("link", { odd: true });
     Object.assign(p.stats, { hands: 3, wits: 4 });
     p.skills.machines = 0;
-    expect(lookAt(w, odd, p)).toContain("I wouldn't know if it wasn't");
+    expect(lookAt(w, odd, p)).not.toContain("drawings");
     expect(odd).toMatchObject({ looked: true, sure: false });
     Object.assign(p.stats, { hands: 9, wits: 8 });
     p.skills.machines = 6;

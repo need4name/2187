@@ -30,6 +30,7 @@ export function campsPage(w: World): Sheet {
   const feuds = l.flatMap((a) => Object.keys(a.feud).filter((b) => a.id < b && w.camps[b].met).map((b) => `${cap(a.name)} and ${w.camps[b].name} are shooting at each other.`));
   for (const f of feuds.slice(0, 3)) blocks.push(words(f, { soft: true }));
   if (l.filter((c) => c.met === 2 && !c.gone).length > 1) blocks.push(words(`${tie("How they all get on", "open:between")}`));
+  if (w.radio) blocks.push(words(`${tie("Further off, on the radio", "open:far")}`));
   const known = [w.name.word > 14 ? "We keep our word" : w.name.word < -8 ? "Our word's worth nothing" : "", w.name.hard > 22 ? "we can handle ourselves" : "", w.name.kind > 18 ? "nobody's turned away" : w.name.kind < -8 ? "we turn people away" : "", w.name.quiet > 18 ? "nobody hears us coming" : ""].filter(Boolean);
   if (known.length) blocks.push(words(`What they say about us: ${listed(known.map((x) => x.charAt(0).toLowerCase() + x.slice(1)))}.`, { soft: true }));
   return { id: "camps", title: "Neighbours", under: w.radio ? "The radio works. Anyone with one can hear us." : "Without a radio, somebody has to walk.", blocks };

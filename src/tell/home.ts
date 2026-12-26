@@ -24,6 +24,8 @@ const briefly = (n: number) => (n >= 60 ? "plenty" : n < 0.35 ? "nearly gone" : 
  *  then whatever else you ought to know. */
 export function lineParts(w: World): { outside: Words; stores: { name: string; act: string; much: string; bad: boolean }[]; food: Words; rest: Words } {
   const food = lasts(w, "food"), water = lasts(w, "water"), bad = (n: number, t: string) => (n < 1.5 ? `*${t}*` : t);
+  // there's only so much room down the side of an iPad
+  const strip = (n: number) => (n < 0.35 ? "very low" : days(n).replace("for ", ""));
   const days = (n: number, after = false) => (n >= 60 ? "plenty" : n < 0.35 ? "nearly gone" : after ? `for ${Math.max(1, Math.round(n))}` : `for ${n < 1.5 ? "a day" : `${Math.round(n)} days`}`);
   let outside = "";
   if (isDark(w.t)) {
@@ -38,7 +40,7 @@ export function lineParts(w: World): { outside: Words; stores: { name: string; a
   else if (!out && !isDark(w.t)) rest = "Nobody's out.";
   return {
     outside, rest,
-    stores: [{ name: "Food", act: "open:stores", much: days(food).replace("for ", ""), bad: food < 1.5 }, { name: "Water", act: "open:stores", much: days(water).replace("for ", ""), bad: water < 1.5 }],
+    stores: [{ name: "Food", act: "open:stores", much: strip(food), bad: food < 1.5 }, { name: "Water", act: "open:stores", much: strip(water), bad: water < 1.5 }],
     food: food >= 60 && water >= 60 ? `Plenty of ${tie("food", "open:stores")} and ${tie("water", "open:stores")}.` : `${tie("Food", "open:stores")} ${bad(food, days(food))}, ${tie("water", "open:stores")} ${bad(water, days(water, food >= 0.35))}.`,
   };
 }

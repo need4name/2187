@@ -13,7 +13,7 @@ import { ASKS, teach } from "./script";
 import { unshut } from "./shut";
 import { discover } from "./story";
 import type { Call, Good, Party, World } from "./types";
-import { cap } from "./words";
+import { capitals } from "./words";
 
 export interface Morning {
   id: string;
@@ -63,8 +63,9 @@ function round(w: World, c: Call, says: string) {
   say(w, a.id, says);
 }
 teach({
-  /** "morning start", "morning on", "morning back" and "morning out"; and for the last one, "coat", "turn" and "still". */
-  morning: (w, c, [what]) => {
+  /** "morning start" ("morning start leader" when it's you), "morning on", "morning back" and "morning out"; and for the last one, "coat", "turn" and "still". */
+  morning: (w, c, [what, you]) => {
+    if (you === "leader") c.who.a = w.leader;
     const a = w.people[c.who.a], id = c.who.morning, at = c.who.at;
     if (!a) return;
     if (what === "start") {
@@ -115,7 +116,7 @@ teach({
 });
 
 /** How long a boy can live on peaches. */
-const PEACHES = 34 * 24;
+const PEACHES = 45 * 24;
 /** Somebody'd seen where it was put, and now they've been and looked. True if there's something to be asked about it. */
 export function whereTheySaid(w: World, g: Party, s: Search): boolean {
   const p = g.to.kind === "place" ? w.places[g.to.id] : null, left = partyPeople(w, g), told = p?.told;
@@ -128,7 +129,7 @@ export function whereTheySaid(w: World, g: Party, s: Search): boolean {
   if ((s.got[m.good] ?? 0) < 1) return false;
   delete p.told;
   const mine = by?.id === left[0].id;
-  tell(w, "found", cap(m.there.replace(/\{name\}(?=\.)/, mine ? "me" : "{name}").replace("{name}", mine ? "I" : (by?.name ?? "they"))), left[0].id);
+  tell(w, "found", capitals(m.there.replace(/\{name\}(?=\.)/, mine ? "me" : "{name}").replace("{name}", mine ? "I" : by?.id === w.leader ? "you" : (by?.name ?? "they"))), left[0].id);
   return false;
 }
 /** Something somebody saw, that nobody's been to look for: the one they've been thinking about longest. */
