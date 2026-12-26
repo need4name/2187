@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { play } from "../game/player";
 import { situation } from "../../tools/world/situations";
 import { makeRng } from "../lineage/rng";
-import { pass } from "./advance";
-import { EVENTS, answer, canSpare, put } from "./calls";
+import { pass, step } from "./advance";
+import { DECKS, EVENTS, answer, canSpare, put } from "./calls";
 import { athome, ours } from "./people";
 import { DOES, holds, read, type Step } from "./script";
 import { ICONS, SAME } from "../screen/icons";
-import { daysLives, firstOfIt } from "./lives";
+import { daysLives, die, firstOfIt } from "./lives";
 import { newWorld } from "./start";
 import { home, send } from "./trips";
 import type { World } from "./types";
@@ -19,7 +19,7 @@ function wrong(x: unknown, at = "world", out: string[] = []): string[] {
     if (!Number.isFinite(x)) out.push(at);
   } else if (typeof x === "string") {
     if (/undefined|NaN|\[object|\{\w+\}/.test(x) && !/\.do$|\.then$/.test(at)) out.push(`${at}: ${x}`);
-  } else if (x && typeof x === "object") for (const [k, v] of Object.entries(x)) wrong(v, `${at}.${k}`, out);
+  } else if (x && typeof x === "object") for (const [k, v] of Object.entries(x)) if (k !== "due") wrong(v, `${at}.${k}`, out); // what's still to come has its names put in when it comes
   return out;
 }
 const steps = (l: Step[]): Step[] => l.flatMap((s) => [s, ...s.blocks.flatMap(steps)]);
@@ -40,6 +40,13 @@ function later(seed: number, days: number): World {
 const mid = later(11, 45), late = later(5, 150);
 
 describe("what's written", () => {
+  it("has a name of its own for every situation", () => {
+    const all = Object.values(DECKS).flatMap((d) => Object.keys(d));
+    expect(all.filter((id, k) => all.indexOf(id) !== k)).toEqual([]);
+  });
+  it("keeps a name in the middle of a sentence as part of the sentence", () => {
+    expect(read("mood 3 '{b}'s back'; say 'That's {b} down. It isn't {b}'s coat.' a; chance 0.5 { food 2 } { say 'It's {b}.' b }").map((s) => [s.verb, ...s.args])).toEqual([["mood", "3", "{b}'s back"], ["say", "That's {b} down. It isn't {b}'s coat.", "a"], ["chance", "0.5"]]);
+  });
   it("is made of words that mean something", () => {
     const bad: string[] = [], words: Record<string, number[]> = { mood: [2], like: [3], likes: [3], say: [1, 2], news: [1, 2, 3], strain: [2], hurt: [2], sick: [2], bond: [3], settlers: [1], food: [1], water: [1], flag: [2], chance: [1], learns: [3], nature: [3], fame: [2], towards: [2] };
     for (const [id, e] of Object.entries(EVENTS)) {
@@ -170,6 +177,43 @@ describe("a long time", () => {
         expect(wrong(w)).toEqual([]);
       }
     });
+});
+
+describe("something you said a while ago", () => {
+  const sent = () => {
+    const { w } = situation(mid, "letter"), c = w.calls[0];
+    w.passing = null;
+    w.due = [];
+    answer(w, c.id, 0);
+    return { w, a: w.people[c.who.a] };
+  };
+  it("comes back on another day, from whoever it was", () => {
+    const { w, a } = sent(), t = w.t;
+    expect(w.passing!.who).toBe(a.id);
+    expect(w.due).toHaveLength(1);
+    let back = -1;
+    for (let k = 0; k < 24 * 2 * 12 && back < 0; k++) {
+      w.calls = [];
+      w.table = null;
+      step(w);
+      if (w.news.some((n) => n.at > t && /Hull/.test(n.says))) back = w.t - t;
+    }
+    expect(back).toBeGreaterThan(24 * 7 - 1);
+    expect(back).toBeLessThan(24 * 11);
+    expect(w.news.find((n) => n.at > t && /Hull/.test(n.says))!.who).toBe(a.id);
+    expect(w.due).toHaveLength(0);
+  });
+  it("isn't said by anybody who's gone since", () => {
+    const { w, a } = sent(), t = w.t;
+    die(w, a, "home");
+    for (let k = 0; k < 24 * 2 * 9; k++) {
+      w.calls = [];
+      w.table = null;
+      step(w);
+    }
+    expect(w.news.some((n) => n.at > t && /Hull/.test(n.says))).toBe(false);
+    expect(w.due).toHaveLength(0);
+  });
 });
 
 describe("being bitten", () => {

@@ -9,10 +9,10 @@ import { send } from "../world/trips";
 import { GOODS, type World } from "../world/types";
 import { Own, playOut, STOPS, type Manner } from "./bot";
 import { lying } from "../world/calendar";
-import { beside, between, doorIs, gridOf, OPEN, reach, sees, SHUT, sides, sound, WALL } from "./floor";
+import { beside, between, doorIs, gridOf, inReach, OPEN, reach, sees, SHUT, sides, sound, WALL } from "./floor";
 import { getOut, give, offersAt, waysOut } from "./offers";
 import { layOut, spots } from "./plans";
-import { about, busy, comeOut, goInside, guardSees, here, I, mine, noise, outdoors, roundAhead, sight, standing, turn, underSky, wayTo, watched } from "./rules";
+import { about, busy, comeOut, goInside, guardSees, here, I, mine, noise, outdoors, roundAhead, shelfAt, sight, standing, tilesOf, turn, underSky, wayTo, watched } from "./rules";
 import { overTheWall, raided } from "./raid";
 import type { Inside } from "./types";
 
@@ -275,9 +275,37 @@ describe("who hears", () => {
   });
 });
 
+describe("touching things", () => {
+  it("means the whole shelf whichever bit of it you touch, and you can see along one you're stood at the end of", () => {
+    let shelves = 0;
+    for (const id of ["food_hanover", "chemist", "hospital", "store", "surgery_perry"]) for (let seed = 1; seed < 5; seed++) {
+      const w = there(id, { seed }), i = w.inside!;
+      for (const o of i.others) o.down = true;
+      for (const d of i.doors) d.lock = 0;
+      const bot = new Own("careful");
+      for (let k = 0; k < 60 && !i.over; k++) {
+        const g = gridOf(i);
+        for (const [k2, s] of i.things.entries()) {
+          const l = tilesOf(i, s), has = i.piles.filter((p) => p.on === k2 && p.much > 0 && i.seen[p.at]);
+          if (shelfAt(i, l[0]) !== k2) continue;
+          if (about(i).some((m) => l.some((t) => inReach(g, m.at, t)))) for (const t of l) expect(i.seen[t], `${id} ${seed} ${s.what}`).toBe(1);
+          if (!has.length || !mine(i).length) continue;
+          // the same thing's on offer from one end of it to the other
+          const what = l.map((t) => offersAt(w, t, null).some((o) => o.id === "fill" || o.id === "bag" || o.id === "grab"));
+          expect(new Set(what).size, `${id} ${seed} ${s.what} ${what}`).toBe(1);
+          shelves++;
+        }
+        if (!busy(i)) bot.think(w);
+        turn(w);
+      }
+    }
+    expect(shelves).toBeGreaterThan(200);
+  });
+});
 describe("doors", () => {
   it("lets nobody through a locked one until somebody's seen to it", () => {
     const w = there("chemist"), i = w.inside!, inner = i.room.findIndex((q) => q === 2), door = i.doors.find((d) => outdoors(i, d.b) && i.room[d.b] === 0)!;
+    for (const o of i.others) o.down = true; // it's only the door that's in the way
     expect(door.lock).toBeGreaterThan(0);
     expect(wayTo(i, i.mates[0].at, inner)).toBeNull();
     const o = offersAt(w, inner, null);

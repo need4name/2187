@@ -419,7 +419,7 @@ function went(w: World, how: "hid" | "stood" | "ran" | "ran_dropped" | "hurried"
   if (!lead) return; // there's nobody to say
   const hurt = was.filter((x) => !x.p.dead && x.p.hurt > x.hurt + 8).map((x) => x.p), b = lost ?? hurt.find((p) => p !== lead) ?? hurt[0];
   const l = lost ? "road_lost" : how === "gutter" || !b ? (n === 1 && (how === "stood" || how === "ran" || how === "drew") ? (`road_${how}_one` as const) : (`road_${how}` as const)) : b === lead ? "road_hurt_me" : "road_hurt";
-  w.passing = { who: lead.id, camp: null, says: inTurn(w, l, said[l]).replaceAll("{b}", b?.name ?? ""), at: w.t };
+  w.passing = { who: lead.id, camp: null, says: inTurn(w, l, said[l]).replaceAll("{b}", b?.name ?? ""), at: w.t, ...(lost ? { bad: "lost" as const } : b ? { bad: "hurt" as const } : {}) };
 }
 teach({
   hide: (w, c) => {
@@ -510,7 +510,10 @@ teach({
     const g = of(w, c);
     if (!g) return;
     const k = kindOf(g.to.id), here = standAt(g.to), l = PLACES.filter((p) => p.id !== g.to.id && w.places[p.id].known > 0 && w.places[p.id].known < 3 && KINDS[p.kind].gives.some((x) => (g.why in w.home.stores ? x === g.why : k.gives.includes(x)))).sort((a, b) => apart(a.stand, here) - apart(b.stand, here));
-    if (!l.length || apart(l[0].stand, here) > 1300) return turnBack(w, g);
+    if (!l.length || apart(l[0].stand, here) > 1300) {
+      w.passing = { who: g.people.find((id) => !w.people[id]?.dead) ?? null, camp: null, says: inTurn(w, "road_nowhere", said.road_nowhere), at: w.t };
+      return turnBack(w, g);
+    }
     const far = apart(l[0].stand, here) * 1.3;
     g.to = { kind: "place", id: l[0].id, at: l[0].stand };
     g.state = "out";
@@ -545,8 +548,10 @@ teach({
   scrap: (w, c, [n]) => {
     const g = of(w, c);
     if (g) {
+      const was = asTheyWere(w, g);
       after(w, g, scuffle(w, partyPeople(w, g), Number(n), { run: false }));
       g.orders = "on";
+      went(w, "stood", was, undefined, Number(n));
     }
   },
   /** So many of them who can't do anything about it: lying in the road till it's dark. */

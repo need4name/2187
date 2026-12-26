@@ -2,7 +2,7 @@
 // food<2 & !met:pool"), and what comes of an answer ("settlers 2; mood 4 'We let them in'; chance 0.2 { hurt a 20 }").
 // Every word it knows is in one of the two tables below, and the tests run every line of every event through it.
 import { dayOf, hourOf, partOf, seasonOf, weatherOf } from "./calendar";
-import { clamp, dice, whole } from "./dice";
+import { clamp, dice, inTurn, whole } from "./dice";
 import { bedsOf, lasts, mood, roomsOf, worst } from "./home";
 import { against, ageOf, heads, mark, ours, strainOn } from "./people";
 import { bond } from "./ties";
@@ -15,6 +15,7 @@ const yes = (b: unknown) => (b ? 1 : 0);
 export const ASKS: Record<string, Asks> = {
   day: (w) => dayOf(w.t),
   hour: (w) => hourOf(w.t),
+  weekday: (w) => (((dayOf(w.t) + 3) % 7) + 7) % 7, // 0 is Sunday
   part: (w, of) => yes(partOf(w.t).says.replace(/ /g, "") === of || String(partOf(w.t).at) === of),
   season: (w, of) => yes(seasonOf(dayOf(w.t)) === of),
   heat: (w) => weatherOf(w, dayOf(w.t)).heat,
@@ -102,8 +103,9 @@ export function holds(w: World, when: string): boolean {
 
 // ------------------------------------------------------------------------------------------------ then
 export type Step = { verb: string; args: string[]; blocks: Step[][] };
-/** Words in quotes may have apostrophes in them, so a quote only ends one when the step ends there, or one plain word later. */
-const PARTS = /'(?:[^']|'(?!\s*(?:$|[;{}]|[\w:-]+\s*(?:$|[;{}]))))*'|[{};]|[^\s'{};]+/g;
+/** Words in quotes may have apostrophes in them, so a quote only ends one when the step ends there, or one plain word later.
+ *  A {name} in the middle of what somebody says isn't the start of anything. */
+const PARTS = /'(?:[^']|'(?!\s*(?:$|[;}]|\{(?!\w+\})|[\w:-]+\s*(?:$|[;}]|\{(?!\w+\})))))*'|[{};]|[^\s'{};]+/g;
 export function read(script: string): Step[] {
   const parts = script.match(PARTS) ?? [];
   let i = 0;
@@ -209,14 +211,35 @@ export const DOES: Record<string, Does> = {
       w.home.tally.left++;
       if (p.id === w.leader) w.flags.noleader = 1;
     }),
-  say: (w, c, [text, who]) => (w.passing = { who: who === "nobody" ? null : (c.who[who ?? "a"] ?? c.from), camp: null, says: fillIn(w, c, text), at: w.t }),
+  /** What's said back to you, once you've answered. `who` is anybody's part in it, "them" for whoever leads the camp it's about,
+   *  or "nobody". Something that's asked often has several ways of being said, with a | between, and they're gone round in turn. */
+  say: (w, c, [text, who]) => {
+    const was = w.passing && w.passing.at >= w.t - 0.01 ? w.passing : null, ways = text.split("|");
+    if (was?.bad === "lost") return; // there's one less of them: nobody's got anything else to say
+    const says = fillIn(w, c, ways.length > 1 ? inTurn(w, `back:${c.what}:${text.length}`, ways) : text), them = who === "them" && !!c.camp;
+    const by = who === "nobody" || them ? null : (each(w, c, who ?? "a")[0]?.id ?? alive(w, c) ?? c.from);
+    w.passing = { who: by, camp: them ? c.camp : null, says: was?.bad === "hurt" && was.who === by ? `${says} ${was.says}` : says, at: w.t };
+  },
   news: (w, c, [text, kind]) => w.news.push({ at: w.t, kind: (kind as never) ?? "home", says: fillIn(w, c, text), who: ourOwn(w, c) }),
   chance: (w, c, [p], blocks) => {
     if (dice(w).chance(Number(p))) run(w, c, blocks[0] ?? []);
     else run(w, c, blocks[1] ?? []);
   },
   if: (w, c, a, blocks) => run(w, c, holds(w, a.join(" ")) ? (blocks[0] ?? []) : (blocks[1] ?? [])),
+  /** What comes of it some other day: "later 3 { … }" is in three days' time. Say what it was with `news`, since nobody's asking. */
+  later: (w, c, [days], blocks) => void (w.due ??= []).push({ at: w.t + 24 * Number(days), c: { ...c, tags: [] }, steps: blocks[0] ?? [] }),
 };
+/** Something you said a while ago comes back. Never on top of a question, and never from somebody who's out, or gone. */
+export function comesBack(w: World) {
+  if (!w.due?.length || w.calls.length || w.siege) return;
+  const is = (d: NonNullable<World["due"]>[number]) => w.people[d.c.who.a ?? d.c.from ?? ""], gone = (p?: Person) => !p || !!p.dead || p.camp !== "home";
+  w.due = w.due.filter((d) => !gone(is(d)));
+  const k = w.due.findIndex((d) => w.t >= d.at && !is(d).out && !is(d).away);
+  if (k >= 0) {
+    const [d] = w.due.splice(k, 1);
+    run(w, d.c, d.steps as Step[]);
+  }
+}
 for (const g of GOODS) DOES[g] = (w, _, [n]) => (w.home.stores[g] = Math.max(0, w.home.stores[g] + whole(dice(w), Math.abs(Number(n))) * Math.sign(Number(n))));
 /** More words, from the parts of the world that know how to do them. */
 export const teach = (more: Record<string, Does>) => {
@@ -229,6 +252,8 @@ export const whoIs = (w: World, c: Pick<Call, "who">, who: string): Person | nul
   const p = w.people[c.who[who] ?? (who === "leader" ? w.leader : who)];
   return p && !p.dead ? p : null;
 };
+/** Somebody who's still on their feet out there, when whoever would have said it isn't. */
+const alive = (w: World, c: Call) => w.parties.find((g) => g.id === c.who.party)?.people.find((id) => w.people[id] && !w.people[id].dead) ?? null;
 const each = (w: World, c: Call, who: string): Person[] => {
   const home = ours(w).filter((p) => !p.out && !p.away);
   if (who === "all") return ours(w);

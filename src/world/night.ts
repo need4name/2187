@@ -495,7 +495,7 @@ teach({
       delete w.flags[`raid:${c.who.them}`];
       if (w.camps[c.who.them]) w.camps[c.who.them].idea = null;
       w.passing = { who: null, camp: c.camp, says: "They've gone to bed, by the look of it.", at: w.t };
-    }
+    } else w.passing = { who: null, camp: c.camp, says: "They know that we know. They've put their boots on anyway.", at: w.t };
   },
   /** You take charge of it. */
   takewall: (w) => {

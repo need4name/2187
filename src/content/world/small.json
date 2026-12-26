@@ -1,12 +1,12 @@
 {
   "about": "When you've said to let the days go by, `they_see_to_it` get settled without you: the way you answered last time, or the answer in gold, or whatever would have happened by itself. Anything else that comes round again is answered the way you answered it before, unless it's in `always`. The rest stops the days and waits for you. Aim for one real stop every week or so.",
   "always": [
-    "bitten", "bitten_again", "bitten_last", "bite_hidden", "break_drink", "break_rage", "break_alone", "break_plm", "break_leaves", "raiders", "camp_fell", "sides", "stays", "close_leader", "together", "expecting", "born", "turns_8", "turns_12", "stepup", "dry", "hungry", "succession", "deserter", "thief", "bad_night",
+    "bitten", "bitten_again", "bitten_last", "bite_hidden", "break_drink", "break_rage", "break_alone", "break_plm", "break_leaves", "raiders", "camp_fell", "sides", "stays", "close_leader", "together", "expecting", "born", "turns_8", "turns_12", "stepup", "dry", "hungry", "succession", "deserter", "thief", "bad_night", "pram", "buttons",
     "box", "box_home", "morning_1", "morning_2", "morning_3", "morning_today", "morning_coat", "peaches", "peaches_late"
   ],
   "they_see_to_it": [
-    "child_door", "bus_stop", "pram", "dog", "dress", "tins", "horn", "rucksack", "tidy", "flood", "singer", "ankle", "wall_of_notes", "patrol", "cellar", "spoon", "sulking", "twin", "bees", "shelling", "mirror_sun", "walker_road", "burnt_out", "lying_down", "army_one",
-    "road_people", "vet_bag", "little_thefts", "potatoes", "bell", "football", "cake", "names_wall", "gramophone", "pans_out", "parched", "pews", "film", "rats", "soap", "tooth", "letter", "ghost_story",
+    "child_door", "bus_stop", "pram_road", "dog", "dress", "tins", "horn", "rucksack", "tidy", "flood", "singer", "ankle", "wall_of_notes", "patrol", "cellar", "spoon", "sulking", "twin", "bees", "shelling", "mirror_sun", "walker_road", "burnt_out", "lying_down", "army_one",
+    "road_people", "vet_bag", "little_thefts", "potatoes", "church_bell", "football", "cake", "names_wall", "gramophone", "pans_out", "parched", "pews", "film", "rats", "soap", "tooth", "letter", "ghost_story",
     "ask_water", "ask_food", "ask_charge", "ask_medicine", "surplus", "tab", "little_tins", "chapel_feast", "swap", "table_share", "cart",
     "quarrel", "nightmares", "wrong_job", "same_group", "good_word", "wants_metal", "last_dose", "teach_me", "old_hands", "singing", "boots", "drawing", "heard_us", "noon_knock",
     "followed", "caught", "door", "door_quiet", "shut", "woken", "empty", "crowd_seen", "robbed", "warned", "new_leader", "close", "jealous", "turns_14"

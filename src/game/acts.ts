@@ -103,7 +103,8 @@ export function act(g: Game, a: string): void {
       ui.pages = [];
       ui.saying = null;
       w.flags[`said:${c.what}`] = i;
-      const envoy = c.tags[i].do === "envoy" ? c.camp : null, fetch = c.tags[i].do === "fetch" ? c.camp : null;
+      const envoy = c.tags[i].do === "envoy" ? c.camp : null, fetch = c.tags[i].do === "fetch" ? c.camp : null, news = w.news.length;
+      w.passing = null; // whatever was said before you answered has been heard
       answer(w, x, i);
       if (fetch && !w.calls.length) return go(g, "camp", fetch, "raid");
       if (envoy && !w.calls.length) return go(g, "camp", envoy, "talk");
@@ -112,6 +113,8 @@ export function act(g: Game, a: string): void {
         look(g, "wall");
         ui.moving = null;
       }
+      // whatever came of it is said there and then: by whoever it was, or as news
+      if (!w.passing) telling(g, w.news.slice(news));
       return;
     }
 
@@ -660,8 +663,8 @@ function letGo(w: World) {
 }
 const WORTH: Record<string, number> = { death: 9, warn: 8, story: 7, in: 6, found: 5, camp: 5, life: 5, night: 4, home: 2 };
 /** Something's happened that somebody would come and tell you: the weightiest of it goes on the note. */
-export function telling(g: Game) {
-  const { w, ui } = g, l = w.news.filter((n) => n.at > ui.told + 1e-6);
+export function telling(g: Game, l = g.w.news.filter((n) => n.at > g.ui.told + 1e-6)) {
+  const { w, ui } = g;
   if (!l.length || w.calls.length) return;
   const top = l.reduce((a, b) => ((WORTH[b.kind] ?? 1) > (WORTH[a.kind] ?? 1) ? b : a)), more = w.news.filter((n) => n.at > ui.report.from + 1e-6).length - 1;
   ui.saying = { who: top.who && w.people[top.who] ? top.who : null, where: top.who && w.people[top.who] ? w.people[top.who].name : "", words: `${top.says}${more > 0 && !ui.run ? ` [${more > 1 ? "There's more" : "And another thing"}|open:report]` : ""}`, at: w.t };

@@ -1,6 +1,6 @@
 // The whole screen as plain data, made from the game: what the line says, whose faces are where, what the big button
 // does, the note, the answers and the page that's open. The interface draws this and nothing else.
-import { asking, answersTo, idle, noteOf } from "./calls";
+import { asking, answersTo, idle, justSaid, noteOf } from "./calls";
 import { meanwhile, waits, type Choice, type Face, type Note, type Sheet, type Words } from "./blocks";
 import { along, facts, sentence, setOut, toPick, whereabouts, whySays } from "./going";
 import { daysWork, line, lineParts, today } from "./home";
@@ -122,7 +122,7 @@ function make(g: Game, kept: Kept | undefined, foot: Foot | null): View {
   }
 
   if (foot && foot.mode !== "gone") {
-    const v = walkView(g, foot, { ...base, note: ui.saying ? { who: ui.saying.who, where: ui.saying.where, words: ui.saying.words, party: ui.saying.party } : null });
+    const v = walkView(g, foot, { ...base, note: ui.saying ? { who: ui.saying.who, where: ui.saying.where, words: ui.saying.words, party: ui.saying.party } : foot.mode === "there" ? justSaid(w) : null });
     return c ? { ...v, ...ask(g, v), small: null } : withPage(g, v, top, kept);
   }
 

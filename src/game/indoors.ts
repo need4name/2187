@@ -4,10 +4,10 @@
 import data from "../content/world/inside.json";
 import { Own, STOPS } from "../inside/bot";
 import { give, halt, inTheWay, offersAt, offersFor, waysOut, type Offer } from "../inside/offers";
-import { about, busy, comeOut, mine, goInside, laden, outdoors, sight, roundAhead, standing, turn, up, watched, type Grade } from "../inside/rules";
+import { about, busy, comeOut, mine, goInside, laden, outdoors, shelfAt, sight, roundAhead, standing, tilesOf, turn, up, watched, type Grade } from "../inside/rules";
 import { nextLine, reply, scene } from "../opening/rules";
 import { atDoor, bagged, settled, whisper, type Whisper } from "../tell/inside";
-import { holds } from "../inside/plans";
+import { gridOf, inReach } from "../inside/floor";
 import { overTheWall, raided } from "../inside/raid";
 import type { Inside } from "../inside/types";
 import { clamp, inTurn } from "../world/dice";
@@ -27,8 +27,8 @@ const SLOW = 0.62;
 /** Somewhere things are kept, that's got nothing on it any more. */
 const BARE = ["**Nothing worth having** on there. Somebody's been.", "**Picked over.** What's left is what nobody wanted.", "**Nothing on there** you'd carry home.", "**Somebody's had the best of that.**"];
 const bareAt = (i: Inside, at: number) => {
-  const x = at % i.w, y = Math.floor(at / i.w), k = i.things.findIndex((t) => holds(t.what) && x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h);
-  return k >= 0 && !!i.seen[at] && !i.piles.some((p) => p.much > 0 && p.on === k);
+  const k = shelfAt(i, at);
+  return k >= 0 && tilesOf(i, i.things[k]).every((t) => i.seen[t]) && !i.piles.some((p) => p.much > 0 && p.on === k);
 };
 /** However long you leave them waiting, somebody looks round after this many turns. */
 const WAIT = 5, MOST = 40;
@@ -123,7 +123,8 @@ export function indoorsAct(g: Game, a: string) {
       u.door = first ? null : door;
       u.offers = first ? offersAt(w, first.at, u.who) : l;
       if (first) u.note = first.is === 0 ? "**That one's in the way**, fast asleep." : first.is === 1 ? "**That one's in the way**, and it's restless." : "**That one's in the way.**";
-      else if (l.length && !i.calm && !i.uses && bareAt(i, at)) u.note = BARE[at % BARE.length];
+      else if (!i.calm && !i.uses && bareAt(i, at)) u.note = BARE[at % BARE.length];
+      else if (!l.length && mine(i).some((q) => (!u.who || q.who === u.who) && inReach(gridOf(i), q.at, at))) u.note = "Nothing to be done with that.";
       else if (!l.length) u.note = i.seen[at] || outdoors(i, at) ? `${u.who ? w.people[u.who].name : "Nobody"} can${u.who ? "'t" : ""} get there.` : "Nobody knows what's in there.";
       return;
     }

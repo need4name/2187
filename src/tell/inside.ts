@@ -5,7 +5,7 @@ import { newIndoors } from "../game/indoors";
 import type { Game } from "../game/types";
 import type { Offer } from "../inside/offers";
 import { gridOf, straight } from "../inside/floor";
-import { about, busy, here, holding, laden, personOf, roomIn, standing, threat, up } from "../inside/rules";
+import { about, busy, hasOn, here, holding, laden, personOf, roomIn, shelfAt, standing, threat, up } from "../inside/rules";
 import type { Beat, Doing, Inside, Mate, PileOf, Role } from "../inside/types";
 import { hashSeed } from "../lineage/rng";
 import { hourOf } from "../world/calendar";
@@ -63,7 +63,7 @@ function teller(i: Inside, at: number | undefined, not?: string): Mate | null {
 }
 
 /** Things nobody else would say for them. */
-const OWN_WORDS = new Set(["full", "got", "opened", "locked", "stuck", "cramped", "no_shot"]);
+const OWN_WORDS = new Set(["full", "got", "got_last", "opened", "locked", "stuck", "cramped", "no_shot"]);
 /** Whatever mattered most this turn, whispered. `pointed`: what's been pointed out already, so nobody says it twice. */
 export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>): Whisper | null {
   const i = w.inside!, of = (is: Beat["is"]) => beats.filter((b) => b.is === is), say = (kind: string, b: Beat | null, more: Parameters<typeof filled>[1] = {}, bad = false): Whisper => {
@@ -122,7 +122,7 @@ export function whisper(w: World, beats: readonly Beat[], pointed: Set<string>):
     const best = news.map((k) => i.piles[k]).sort((a, b) => Number(b.of === i.want) - Number(a.of === i.want) || Number(!!b.key) - Number(!!a.key) || Number(!!b.implant) - Number(!!a.implant) || b.much - a.much)[0];
     return say("goods", { is: "goods", at: best.at }, { what: NAMED[best.of] });
   }
-  if (got && !i.calm) return say("got", got); // nobody says so about their own kitchen
+  if (got && !i.calm) return say(got.at != null && shelfAt(i, got.at) >= 0 && !hasOn(i, got.at) ? "got_last" : "got", got); // nobody says so about their own kitchen
   if (out.length && here(i).length) return say("out", out[0]);
   return null;
 }

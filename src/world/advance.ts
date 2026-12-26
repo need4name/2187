@@ -15,6 +15,7 @@ import { daysLives, succession } from "./lives";
 import { beat, foretell, nightfall, over } from "./night";
 import { heads, ours } from "./people";
 import { dayInTown } from "./places";
+import { comesBack } from "./script";
 import { daysStory } from "./story";
 import { partiesGo } from "./trips";
 import type { World } from "./types";
@@ -72,6 +73,7 @@ export function step(w: World, h = STEP) {
     bell(w);
   }
   for (const c of w.calls.slice()) if (c.until != null && w.t >= c.until) answer(w, c.id, -1);
+  if (hourOf(w.t) > 6.5 && hourOf(w.t) < 21) comesBack(w);
   if (!ours(w).length && !w.home.settlers && !w.over) w.over = { at: w.t, how: "Nobody's left." };
   if (w.news.length > 260) w.news.splice(0, w.news.length - 220);
 }
@@ -87,7 +89,7 @@ function shortages(w: World) {
 }
 /** Forget whoever nobody will ever hear of again: strangers who came to nothing, and the long dead of other camps. */
 function forget(w: World) {
-  const keep = new Set([w.leader, ...w.calls.flatMap((c) => Object.values(c.who)), ...w.calls.map((c) => c.from ?? ""), ...w.parties.flatMap((g) => g.people), ...Object.values(w.camps).flatMap((c) => [c.leader, ...c.seconds])]);
+  const keep = new Set([w.leader, ...w.calls.flatMap((c) => Object.values(c.who)), ...w.calls.map((c) => c.from ?? ""), ...w.parties.flatMap((g) => g.people), ...(w.due ?? []).flatMap((d) => Object.values(d.c.who)), ...Object.values(w.camps).flatMap((c) => [c.leader, ...c.seconds])]);
   for (const p of Object.values(w.people)) {
     const theirs = p.camp !== "home" && !p.away, gone = p.dead ? w.t - p.dead.at > 24 * 30 : p.camp === "";
     if (theirs && gone && !keep.has(p.id)) {

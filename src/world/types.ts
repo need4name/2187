@@ -368,12 +368,13 @@ export interface World {
   camps: Record<string, Camp>;
   parties: Party[];
   calls: Call[];
+  due?: { at: number; c: Call; steps: { verb: string; args: string[]; blocks: unknown[] }[] }[]; // what's still to come of something you said, some other day
   news: News[];
   below: Below;
   dead: { town: number; first: number; follow: number }; // the dead: in the whole town, how many there were, and how many are following somebody home
   found: string[]; // what doesn't add up, in the order it was found
   tied: string[]; // which of those have been put together: "a|b"
-  passing: { who: string | null; camp: string | null; says: string; at: number } | null; // the last thing somebody said in passing
+  passing: { who: string | null; camp: string | null; says: string; at: number; bad?: "hurt" | "lost" } | null; // the last thing somebody said in passing
   siege: Siege | null; // a bad night, while it's happening
   table: Table | null; // you're trading: nothing moves until it's settled
   inside: Inside | null; // you've gone in with them, a step at a time

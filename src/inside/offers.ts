@@ -5,7 +5,7 @@ import { able, stat } from "../world/people";
 import type { World } from "../world/types";
 import { CALLED, inWords } from "../world/words";
 import { BARS, between, doorAt, doorIs, gridOf, inReach, OPEN, reach, sees, SHUT, sides, sound, steps, straight, WALL, wayBack } from "./floor";
-import { about, mine, drillTurns, filling, foretell, I, kickTurns, leaveBy, locked, outdoors, personOf, pickTurns, pileAt, roomIn, shotOdds, spread, standing, strikeOdds, unaware, wayTo, type Told } from "./rules";
+import { about, mine, drillTurns, filling, foretell, I, kickTurns, leaveBy, locked, outdoors, personOf, hasOn, pickTurns, roomIn, shotOdds, spread, standing, strikeOdds, unaware, wayTo, type Told } from "./rules";
 import type { Door, Inside, Job, Mate, Other, Pace, Pile, Role } from "./types";
 
 export interface Order {
@@ -291,7 +291,8 @@ export function offersAt(w: World, at: number, who: string | null, door: Door | 
     if (doorIs(door) && !gridOf(i).solid[at]) return [...groundOffers(w, i, all, at).filter((q) => q.id !== "throw" && (q.id !== "run" || !l.length)), ...l];
     if (l.length) return l;
   }
-  if (!i.seen[at] && !outdoors(i, at)) {
+  const p = hasOn(i, at);
+  if (!p && !i.seen[at] && !outdoors(i, at)) {
     // nobody's looked in there yet: the most anybody can do is go and see, or see to the door that's in the way
     const d = lockedOnWay(i, all[0].at, at);
     if (d) return doorOffers(w, i, all, d);
@@ -301,7 +302,6 @@ export function offersAt(w: World, at: number, who: string | null, door: Door | 
     const l = otherOffers(w, i, all, o), d = l.length ? null : lockedOnWay(i, all[0].at, at);
     return d ? doorOffers(w, i, all, d) : l;
   }
-  const p = i.seen[at] ? pileAt(i, at) : undefined;
   if (p) {
     const l = pileOffers(w, i, all, p);
     if (l.length) return l;

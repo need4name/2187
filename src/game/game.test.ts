@@ -90,6 +90,24 @@ describe("every link", () => {
       }
     }
   });
+  it("every answer gets something back, whichever way the dice fall", () => {
+    // these open the board, take over the wall, or finish the story, and that's their answer
+    const start = lived(40, 5), quiet = new Set<string>(), itself = /^(board|takewall|tieup|startup|goes |strain all -[34]0$)/;
+    start.w.calls = [];
+    for (const id of Object.keys(EVENTS)) {
+      const { w, c } = situation(start.w, id);
+      for (const [k, t] of (c?.tags ?? []).entries()) for (let d = 0; d < 6 && !itself.test(t.do); d++) {
+        const g: Game = { ...structuredClone(start), w: structuredClone(w) };
+        g.w.dice = (g.w.dice * 31 + d * 7919) >>> 0;
+        g.ui.told = g.w.t;
+        act(g, `answer:${c!.id}:${k}`);
+        const goes = g.w.calls.length || g.w.table || g.w.siege?.played || g.w.over || g.ui.plan || g.ui.pages.length;
+        if (!g.w.passing && !g.ui.saying && !goes) quiet.add(`${id}: ${t.word}`);
+        else if (g.w.passing && !goes && !view(g).note?.words) quiet.add(`${id}: ${t.word}, and nobody sees it`);
+      }
+    }
+    expect([...quiet]).toEqual([]);
+  });
 });
 
 describe("nothing that can be pressed does nothing", () => {

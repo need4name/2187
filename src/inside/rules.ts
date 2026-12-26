@@ -16,7 +16,7 @@ import { canCarry, emptied, partyPeople, type Search } from "../world/places";
 import { GOODS, type Good, type Party, type Person, type Place, type World } from "../world/types";
 import { beside, between, doorAt, doorIs, gridOf, inReach, OPEN, reach, sees, SHUT, sides, sound, steps, straight, WALL, wayBack, type Grid } from "./floor";
 import { friendGoes } from "./friend";
-import { layOut, spots, type Layout } from "./plans";
+import { holds, layOut, spots, type Layout } from "./plans";
 import type { Bag, Beat, Door, Inside, Job, Mate, Other, Pace, Pile, PileOf } from "./types";
 
 export const I = data.numbers;
@@ -72,6 +72,14 @@ export function sight(i: Inside): Uint8Array {
   }
   return out;
 }
+export const tilesOf = (i: Inside, s: Inside["things"][number]) => Array.from({ length: s.w * s.h }, (_, k) => (s.y + Math.floor(k / s.w)) * i.w + s.x + (k % s.w));
+/** The shelf or whatever it is that stands on a tile, if it's the sort that things are kept in. */
+export const shelfAt = (i: Inside, at: number) => i.things.findIndex((s) => holds(s.what) && tilesOf(i, s).includes(at));
+/** What there is to be had where you've touched: on that very tile, or anywhere along the same shelf. */
+export const hasOn = (i: Inside, at: number): Pile | undefined => {
+  const k = shelfAt(i, at);
+  return i.piles.filter((p) => p.much > 0 && i.seen[p.at] && (p.at === at || (k >= 0 && p.on === k))).sort((a, b) => steps(i.w, a.at, at) - steps(i.w, b.at, at))[0];
+};
 /** Anybody new come into sight? */
 export function look(i: Inside, quiet = false) {
   const now = sight(i);
@@ -83,6 +91,12 @@ export function look(i: Inside, quiet = false) {
     if (!quiet) i.beats.push({ is: "warm", at: o.at, id: o.id, who: m.who });
   }
   for (let t = 0; t < now.length; t++) if (now[t]) i.seen[t] = 1;
+  // stood at one end of a shelf, you can see along it
+  const g = gridOf(i), us = about(i);
+  for (const s of i.things) if (s.w * s.h > 1 && holds(s.what)) {
+    const l = tilesOf(i, s);
+    if (l.some((t) => !i.seen[t]) && l.some((t) => us.some((m) => inReach(g, m.at, t)))) for (const t of l) i.seen[t] = 1;
+  }
   for (const o of standing(i)) if (now[o.at] && !o.seen) {
     o.seen = true;
     if (!quiet && o.kind !== "folk") i.beats.push({ is: "seen", at: o.at, id: o.id });
@@ -249,7 +263,6 @@ function walk(w: World, i: Inside, m: Mate) {
 }
 
 // ------------------------------------------------------------------------------------------ what they do with their hands
-export const pileAt = (i: Inside, t: number) => i.piles.find((p) => p.at === t && p.much > 0);
 /** How many turns to work a lock, or null if it's beyond them. */
 export function pickTurns(w: World, p: Person, d: Door): number | null {
   if (d.lock >= 90) return null;
@@ -1006,16 +1019,45 @@ function floorSpot(i: Inside, l: Layout, used: ReadonlySet<number>, u: number): 
   const g = gridOf(l), { far } = reach(g, [l.start], (_a, b, what) => (what === 1 || g.solid[b] ? Infinity : 1)), free = [...far.keys()].filter((t) => far[t] < Infinity && !outdoors(i, t) && !used.has(t)).sort((a, b) => far[b] - far[a]);
   return { at: free[Math.floor(u * Math.min(free.length - 1, free.length * 0.4))] ?? l.start, on: -1 };
 }
-/** Asleep on their feet, in the dark ends of it, mostly in huddles. */
+/** Asleep on their feet, in huddles of two, three or four: about half of them out on the main floor, where they have to be got
+ *  past, and the rest in the dark ends of the place. No two huddles right on top of each other. They stand right over some of
+ *  what's worth having, but never more than a third of it: there's always a quiet way to the rest. */
 export function nest(w: World, i: Inside, l: Layout, n: number, awake: number) {
   const r = dice(w), g = gridOf(l), { far } = reach(g, [l.start], (_a, b, what) => (what === 1 || g.solid[b] ? Infinity : 1)), atDoor = new Set(l.doors.flatMap((d) => [d.a, d.b])), piles = new Set(i.piles.filter((p) => p.on < 0).map((p) => p.at));
   const free = [...far.keys()].filter((t) => far[t] < Infinity && far[t] > 4 && !outdoors(i, t) && !atDoor.has(t) && !piles.has(t));
   const shade = (t: number) => (i.dark || !l.rooms[l.room[t]].lit ? 3 : 1) * (0.4 + Math.min(1, far[t] / 14));
-  let nests: number[] = [];
+  const room = new Map<number, number>(), nests: number[] = [];
+  for (const t of free) room.set(l.room[t], (room.get(l.room[t]) ?? 0) + 1);
+  const main = [...room].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
+  const stood = new Set<number>(), shelves = i.piles.filter((p) => p.much > 0).map((p) => [p.at, ...sides(g, p.at).filter((t) => between(g, p.at, t) === OPEN)]), guarded = Math.floor(shelves.length / 3);
+  const cutOff = (one: number) => {
+    const { far: f } = reach(g, [l.start], (_a, b, what) => (what === WALL || g.solid[b] || stood.has(b) || b === one ? Infinity : 1));
+    return shelves.filter((s) => !s.some((t) => f[t] < Infinity)).length;
+  };
+  let by = -1, huddle = 0;
   for (let k = 0; k < n && free.length; k++) {
-    if (!nests.length || r.chance(0.3)) nests = [r.weighted(free, free.map(shade))];
-    const by = nests[0], near = free.filter((t) => l.room[t] === l.room[by] && steps(l.w, t, by) <= 3), at = near.length ? r.pick(near) : r.weighted(free, free.map(shade));
+    if (!huddle) {
+      const there = k < Math.ceil(n * I.onFloor) ? free.filter((t) => l.room[t] === main) : free, apart = there.filter((t) => nests.every((q) => l.room[q] !== l.room[t] || steps(l.w, q, t) > 4)), from = apart.length ? apart : there.length ? there : free;
+      by = r.weighted(from, from.map(shade));
+      nests.push(by);
+      huddle = r.int(2, 4);
+    }
+    huddle--;
+    let at = -1;
+    const no = new Set<number>();
+    while (at < 0 && no.size < 12) {
+      const some = free.filter((t) => !no.has(t)), near = some.filter((t) => l.room[t] === l.room[by] && steps(l.w, t, by) <= 2);
+      if (!some.length) break;
+      const t = near.length ? r.pick(near) : r.weighted(some, some.map(shade));
+      if (cutOff(t) <= guarded) at = t;
+      else no.add(t);
+    }
+    if (at < 0) {
+      i.more++; // no room for another: that one's upstairs
+      continue;
+    }
     free.splice(free.indexOf(at), 1);
+    stood.add(at);
     const o = anOther(w, i, at, r.chance(awake) ? 2 : 0);
     o.goal = null;
   }
@@ -1026,19 +1068,27 @@ export function goInside(w: World, g: Party): Inside {
   const id = g.to.id, at = PLACE[id], k = KINDS[at.kind], p = w.places[id], l = layoutOf(w, id), r = dice(w), size = Math.max(60, at.area * Math.min(3, at.floors)), floor = l.w * l.h;
   if (p.open) for (const d of l.doors) if (l.rooms[l.room[d.a]].out || l.rooms[l.room[d.b]].out) d.lock = 0;
   const i = setOut(w, l, g, { place: id, camp: null, called: at.called, kind: k.floor, want: g.why, clear: g.why === "clear" || g.why === "take" });
-  const share = clamp((floor * I.share) / size, 0.2, 1), most = canCarry(w, partyPeople(w, g)) * 2.4, goods: Partial<Record<Good, number>> = {};
+  const share = clamp((floor * I.share) / size, 0.2, 1), carry = canCarry(w, partyPeople(w, g)), most = carry * 2.4, goods: Partial<Record<Good, number>> = {}, order = [...new Set([g.why, ...GOODS])].filter((q): q is Good => (GOODS as readonly string[]).includes(q));
   let weight = 0;
-  for (const good of [...new Set([g.why, ...GOODS])].filter((q): q is Good => (GOODS as readonly string[]).includes(q))) {
+  for (const good of order) {
     const there = Math.floor(p.left[good] ?? 0), some = Math.min(there, Math.max(Math.min(there, 4), Math.round(there * share)), Math.max(1, Math.floor((most - weight) / N.heavy[good])));
     if (there < 1 || weight > most) continue;
     goods[good] = some;
     weight += some * N.heavy[good];
   }
+  // however big the place is and however little of it you see, there's never less to be had by taking them in than by leaving them to it
+  for (const good of order) {
+    const more = Math.min(Math.floor(p.left[good] ?? 0) - (goods[good] ?? 0), Math.ceil((carry * 1.2 - weight) / N.heavy[good]));
+    if (more < 1) continue;
+    goods[good] = (goods[good] ?? 0) + more;
+    weight += more * N.heavy[good];
+  }
   stock(w, i, l, goods, [...p.keys.map((key) => ({ of: "key" as const, more: { key } })), ...p.implants.slice(0, 3).map((implant) => ({ of: "implant" as const, more: { implant } })), ...p.paper.map((paper) => ({ of: "paper" as const, more: { paper } }))]);
-  const inHere = Math.min(p.asleep, Math.max(Math.min(p.asleep, 2), Math.round(p.asleep * clamp((floor * I.nest) / size, 0.12, 1))), Math.round(floor * I.nestMost));
+  // as many of them as there's room to get round; the rest are in the parts of the building you're not in
+  const inHere = Math.min(p.asleep, Math.max(Math.min(p.asleep, 3), Math.round(p.asleep * clamp((floor * I.nest) / size, 0.2, 1))), Math.round(floor * I.nestMost + p.asleep * 0.04));
   i.more = p.asleep - inHere;
-  if (i.more > 0 && i.stairs === null) i.stairs = endOf(l);
   nest(w, i, l, inHere, i.dark ? I.awakeAtNight : 0.03);
+  if (i.more > 0 && i.stairs === null) i.stairs = endOf(l);
   if (at.kind === "police") for (const o of i.others) if (r.chance(0.6)) toCell(i, l, o, r.next());
   // somebody had a proper look round before
   if (w.flags[`scouted:${id}`]) for (let t = 0; t < floor; t++) i.seen[t] = 1;

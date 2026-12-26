@@ -93,13 +93,17 @@ describe("somebody else's person, in there with you", () => {
           const o = anOther(w, i, t, 3, "");
           o.prey = m.who;
         }
-        for (let k = 0; k < 5; k++) turn(w);
-        if (m.off === "bolts") n++;
+        let went = false;
+        for (let k = 0; k < 5; k++) {
+          turn(w);
+          went ||= m.off === "bolts";
+        }
+        if (went) n++;
       }
       return n;
     };
     expect(ran(2)).toBe(0);
-    expect(ran(-2)).toBeGreaterThan(4); // the rest of the time there was no way out
+    expect(ran(-2)).toBeGreaterThan(8); // the rest of the time they never got the chance
   });
   it("won't go till everybody has, if they're loyal", () => {
     let last = 0;

@@ -88,13 +88,17 @@ export function ideas(w: World): Idea[] {
   return out.filter((x) => x.much > 1).sort((a, b) => b.much - a.much);
 }
 const PRESSING = 4.4;
+/** What somebody's just said, in answer to you or to nobody in particular, while it's still fresh. */
+export function justSaid(w: World): Note | null {
+  if (!w.passing?.says || w.t - w.passing.at > 1.5) return null;
+  const g = w.parties.find((p) => p.people.includes(w.passing!.who ?? ""));
+  const who = w.passing.who && w.people[w.passing.who] ? w.passing.who : w.passing.camp ? (w.camps[w.passing.camp]?.leader ?? null) : null;
+  return { who, where: who ? `${w.people[who].name}${g ? `, ${whereabouts(w, g)}` : ""}` : "", words: w.passing.says, party: g?.id };
+}
 /** Whose face goes on the note when nothing's being asked, and what they say. */
 export function idle(w: World): Note | null {
-  if (w.passing && w.t - w.passing.at < 4 && w.passing.says) {
-    const g = w.parties.find((p) => p.people.includes(w.passing!.who ?? ""));
-    const who = w.passing.who && w.people[w.passing.who] ? w.passing.who : w.passing.camp ? (w.camps[w.passing.camp]?.leader ?? null) : null;
-    return { who, where: g ? `${w.people[g.people[0]]?.name}, ${whereabouts(w, g)}` : who ? w.people[who].name : "", words: w.passing.says, party: g?.id };
-  }
+  const now = justSaid(w);
+  if (now) return now;
   const dark = isDark(w.t), part = partOf(w.t).at, all = ideas(w), gone = afterwards(w);
   // the day somebody's gone nobody talks about water tanks
   if (gone && !(all[0]?.much > 8.5)) return gone;

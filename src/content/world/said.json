@@ -45,6 +45,7 @@
   "road_hurt_me": ["It's over. It's my hand. It's only my hand.", "We're all right. I'm a bit less all right.", "That's that. I've sat down. I'm getting up again in a minute."],
   "road_lost": ["We couldn't get to {b}. We went back, and we couldn't get to {b}.", "{b}'s gone. I've got {b}'s bag. I don't know why I've got the bag.", "There's one less of us. It's {b}. Don't ask me yet."],
   "road_gutter": ["That gutter wasn't holding anything up. Me included.", "I got as far as the sill. Then I got as far as the ground.", "It'd have been all right if it'd been a drainpipe. It was only painted on, nearly."],
+  "road_nowhere": ["There's nowhere else like it, not that we know of. We're coming back.", "That was the only one worth the walk. Home, then.", "I've been through all the ones I know, and we'd be all day. Coming back."],
   "road_next": ["We'll try {place}.", "Not here. {place}, then. It isn't far.", "We're not going home with empty bags. We'll have a look at {place}."],
   "built_on": ["I'll get the saw.", "Right. Who's had my hammer?", "Somebody hold the other end of this.", "I've drawn it. It's not to scale. It's not to anything."],
   "built_long": ["That's a good week's swearing, that is.", "I'll get the saw. I'll get all the saws.", "We'll want everybody on the end of a rope."],
